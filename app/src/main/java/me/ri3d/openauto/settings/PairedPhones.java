@@ -50,9 +50,15 @@ public final class PairedPhones {
     }
 
     public void choose(Activity activity, OnSelection listener) {
+        select(activity, any, listener);
+    }
+    public void chooseTrigger(Activity activity, OnSelection listener) {
+        select(activity, activity.getString(R.string.trigger_disabled), listener);
+    }
+    private void select(Activity activity, String first, OnSelection listener) {
         String[] addresses = labels.keySet().toArray(new String[0]);
         String[] choices = new String[addresses.length + 1];
-        choices[0] = any;
+        choices[0] = first;
         for (int i = 0; i < addresses.length; i++) choices[i + 1] = label(addresses[i]);
         Dialogs.builder(activity, R.string.bt_pick_title).setItems(choices,
                 (d, index) -> listener.select(index == 0 ? null : addresses[index - 1])).show();

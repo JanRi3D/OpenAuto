@@ -44,6 +44,14 @@ public final class Hotspot {
     private final Handler main = new Handler(Looper.getMainLooper());
     private Object reservation; // WifiManager.LocalOnlyHotspotReservation on API 26+
     private boolean legacyStarted;
+    private DirectGroup direct;
+
+    public void startDirect(boolean prefer5, Callback cb) {
+        direct = new DirectGroup(ctx, cb);
+        direct.start(prefer5);
+    }
+
+    public int frequency() { return direct == null ? 0 : direct.frequency; }
 
     public Hotspot(Context ctx) {
         this.ctx = ctx.getApplicationContext();
@@ -177,6 +185,7 @@ public final class Hotspot {
     }
 
     public void stop() {
+        if (direct != null) { direct.stop(); return; }
         if (Build.VERSION.SDK_INT >= 26) {
             if (reservation != null) {
                 try {

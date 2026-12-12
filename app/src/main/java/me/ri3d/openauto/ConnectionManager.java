@@ -52,6 +52,7 @@ import me.ri3d.openauto.wireless.ManualAddress;
 import me.ri3d.openauto.wireless.PlaybackRecovery;
 import me.ri3d.openauto.wireless.PlaybackProfile;
 import me.ri3d.openauto.wireless.LinkInfo;
+import me.ri3d.openauto.wireless.DirectGroup;
 import me.ri3d.openauto.diag.Decoders;
 import me.ri3d.openauto.wireless.WirelessServer;
 
@@ -100,7 +101,7 @@ public final class ConnectionManager implements Session.Listener {
     private boolean wirelessMode;
     private Hotspot hotspot;
     private WirelessServer wireless;
-    private boolean userStopped;
+    private boolean userStopped, switchingPhone;
     private final PlaybackRecovery recovery = new PlaybackRecovery();
     private int recoveryId;
     private boolean reconnecting;
@@ -462,7 +463,7 @@ public final class ConnectionManager implements Session.Listener {
         usbMode = false;
         wirelessMode = true;
         if (!Perms.hasBluetooth(app)) { setPhase(Phase.ERROR, app.getString(R.string.bt_permission)); return; }
-        if (!Hotspot.supported(app)) { setPhase(Phase.ERROR, app.getString(R.string.err_hotspot_unsupported)); return; }
+        if (prefs.direct() ? !DirectGroup.supported(app) : !Hotspot.supported(app)) { setPhase(Phase.ERROR, app.getString(R.string.err_hotspot_unsupported)); return; }
         if (!Perms.hasHotspot(app)) { setPhase(Phase.ERROR, app.getString(R.string.err_location_permission)); return; }
         // The guide asks the user to enable Bluetooth. It can still turn off between screens.
         final BluetoothAdapter bt;
@@ -486,7 +487,7 @@ public final class ConnectionManager implements Session.Listener {
             prefs.put(Prefs.AP_PASS, String.format(Locale.ROOT, "%016x", rnd.nextLong()));
         }
         final Hotspot h = hotspot = new Hotspot(app);
-        h.start(prefs.apSsid(), prefs.apPass(), new Hotspot.Callback() {
+        Hotspot.Callback callback = new Hotspot.Callback() {
             @Override
             public void onStarted(String ssid, String passphrase, String bssid, String ip) {
                 if (h != hotspot || phase != Phase.HOTSPOT) {
@@ -534,7 +535,9 @@ public final class ConnectionManager implements Session.Listener {
                 // Also while waiting: Android 8+ can withdraw a running local-only hotspot (e.g. for tethering).
                 if (phase == Phase.HOTSPOT || phase == Phase.WIRELESS_WAITING) setPhase(Phase.ERROR, reason);
             }
-        });
+        };
+        if (prefs.direct()) h.startDirect(prefs.raw().getBoolean(Prefs.PREFER_5, true), callback);
+        else h.start(prefs.apSsid(), prefs.apPass(), callback);
     }
 
     private void stopWireless() {
@@ -543,7 +546,7 @@ public final class ConnectionManager implements Session.Listener {
     }
 
     public boolean wirelessCapable() {
-        return DeviceInfo.hasBluetooth() && Hotspot.supported(app);
+        return DeviceInfo.hasBluetooth() && (prefs.direct() ? DirectGroup.supported(app) : Hotspot.supported(app));
     }
 
     // ---- session ------------------------------------------------------------------------------
@@ -618,7 +621,7 @@ public final class ConnectionManager implements Session.Listener {
         media.video.setSurface(surface, surfaceCrop);
         final Session.Config cfg = new Session.Config();
         cfg.wifi = !isUsb() && !isSelfMode();
-        link = cfg.wifi && !wirelessMode ? LinkInfo.station(app) : new LinkInfo(0, 0);
+        link = cfg.wifi && !wirelessMode ? LinkInfo.station(app) : new LinkInfo(hotspot == null ? 0 : hotspot.frequency(), 0);
         linkKey = wirelessMode ? "bt/" + prefs.btPhone() : ManualAddress.endpoint(manualHost == null ? "" : manualHost, manualPort);
         boolean degraded = linkKey.equals(prefs.raw().getString(RETRY_QUALITY, ""));
         PlaybackProfile profile = new PlaybackProfile(prefs.res(), prefs.fps(), link.frequency, link.signal,
@@ -778,6 +781,12 @@ public final class ConnectionManager implements Session.Listener {
         if (userStopped || s.phoneEnded()) {
             resetRecovery();
             stopWireless();
+            if (switchingPhone) {
+                switchingPhone = false;
+                phase = Phase.IDLE;
+                connectSelected();
+                return;
+            }
             setPhase(Phase.IDLE, reason);
             return;
         }
@@ -919,8 +928,24 @@ public final class ConnectionManager implements Session.Listener {
         return phase == Phase.READY || phase == Phase.PROJECTING;
     }
 
+    private void connectSelected() {
+        if (prefs.wirelessAuto()) startWireless();
+        else connectTcp(prefs.manualIp(), prefs.manualPort());
+    }
+
+    void switchPhone() {
+        if (session != null) {
+            stop();
+            switchingPhone = true; // onClosed runs on the main looper
+        } else {
+            if (isBusy()) stop();
+            connectSelected();
+        }
+    }
+
     /** User-initiated stop: polite shutdown request, then close. */
     public void stop() {
+        switchingPhone = false;
         userStopped = true;
         resetRecovery();
         tcpAttempt++; // ignore a late result even when a new session is already connecting

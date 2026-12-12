@@ -17,7 +17,8 @@ public enum AutomaticSetup {
     @SuppressLint("MissingPermission") // Check the runtime grants before reading the adapter.
     public static AutomaticSetup check(Context context) {
         if (!DeviceInfo.hasBluetooth()) return NO_BLUETOOTH;
-        if (!Hotspot.supported(context)) return NO_HOTSPOT;
+        boolean direct = new me.ri3d.openauto.settings.Prefs(context).direct();
+        if (direct ? !DirectGroup.supported(context) : !Hotspot.supported(context)) return NO_HOTSPOT;
         if (!Perms.hasBluetooth(context)) return ALLOW_BLUETOOTH;
         try {
             BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
@@ -27,7 +28,7 @@ public enum AutomaticSetup {
             return NO_BLUETOOTH;
         }
         if (!Perms.hasHotspot(context)) return ALLOW_HOTSPOT;
-        if (Build.VERSION.SDK_INT >= 26 && Build.VERSION.SDK_INT < 33
+        if (Build.VERSION.SDK_INT >= (direct ? 23 : 26) && Build.VERSION.SDK_INT < 33
                 && Settings.Secure.getInt(context.getContentResolver(), Settings.Secure.LOCATION_MODE, -1)
                 == Settings.Secure.LOCATION_MODE_OFF) return ENABLE_LOCATION;
         return READY;

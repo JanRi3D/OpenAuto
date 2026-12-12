@@ -61,7 +61,7 @@ megabytes of RAM, the kind of radio that never got Android Auto from its manufac
 
 ## Quick start
 
-1. [Download the signed v0.9.0 APK](https://github.com/JanRi3D/OpenAuto/releases/download/v0.9.0/openauto-0.9.0-release.apk)
+1. [Download the signed v0.11.0 APK](https://github.com/JanRi3D/OpenAuto/releases/download/v0.11.0/openauto-0.11.0-release.apk)
    and install it on the radio.
 2. Open OpenAuto. **Test video playback** runs short clips at 480p, 720p and 1080p on the radio.
    Apply the suggested resolution at 30 fps or close to keep your settings. You can repeat this under **Settings › Video**.
@@ -101,8 +101,8 @@ The gear opens all settings. If a connection fails, tap **Details** for the full
    If the phone is hosting the network, tap the suggested gateway address when available.
    On shared Wi-Fi, use the IP in the phone’s Wi-Fi details or use the optional discovery step below.
 4. **Save** stores the address for the Wireless tile. **Connect** saves it and starts the session.
-   After a failed attempt, choose **Try again** or **Wireless setup**. To clear the saved address,
-   open **Settings › Wireless › Forget address**.
+   After a failed attempt, choose **Try again** or **Wireless setup**. To clear saved addresses,
+   open **Settings › Wireless › Forget all Wi-Fi addresses**.
 
 **Find a phone on Wi-Fi** can fill in the address and port for you. This option needs OpenAuto on
 both devices. After starting Android Auto’s head unit server, open **Manual Wi-Fi › Find a phone on Wi-Fi**
@@ -153,6 +153,22 @@ buffered music and, when available, the shared Wi-Fi signal. The overlay passes 
   reconnect enabled, OpenAuto can send one Play command if music was streaming immediately before
   a brief drop and has not restarted. It checks the address or selected Bluetooth phone and
   the name and brand reported by Android Auto.
+
+## Automatic startup and phone switching in 0.11.0
+
+- Hold **Wireless** on the dashboard to switch between up to six saved addresses or paired phones.
+  Changing the phone disables **Connect on launch**. **Forget all Wi-Fi addresses** clears the list.
+- **General** can open OpenAuto at boot or on screen wake. **Bluetooth** can trigger on a selected
+  paired device. Under **Wireless**, remember the current network to trigger when it connects.
+  Screen wake and Android 8+ network events require the app process to be alive. Android may
+  hide network names or restrict background starts. Allow notifications for the tap-to-open
+  fallback, or grant display-over-apps access for direct launch on compatible radios.
+- **Connect on launch** also works with automatic pairing. Enable it separately to start
+  projection when OpenAuto opens. The dashboard offers three seconds to cancel.
+- **Wireless › Automatic pairing network** can create a temporary Wi-Fi Direct group in place
+  of the hotspot. It still uses Bluetooth. Android 10+ can request 5 GHz first. Actual band
+  selection is up to the driver. This experimental mode may disconnect shared Wi-Fi.
+  Keep **Manual Wi-Fi** for an existing shared network.
 
 ## Wireless playback in 0.10.0
 

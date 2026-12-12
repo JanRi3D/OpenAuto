@@ -35,6 +35,7 @@ import me.ri3d.openauto.ui.IconView;
 import me.ri3d.openauto.ui.Insets;
 import me.ri3d.openauto.wireless.ManualAddress;
 import me.ri3d.openauto.wireless.ManualLaunch;
+import me.ri3d.openauto.wireless.DirectGroup;
 
 /** Left navigation + right content panel. Rows are built from the implemented settings only. */
 public class SettingsActivity extends Activity {
@@ -193,6 +194,17 @@ public class SettingsActivity extends Activity {
         }
         add(Rows.toggle(this, s(R.string.set_auto_start), s(R.string.set_auto_start_desc), prefs.autoStart(), null,
                 i -> prefs.put(Prefs.AUTO_START, i == 1)));
+        add(Rows.toggle(this, s(R.string.boot_start), s(R.string.boot_desc), prefs.raw().getBoolean(Prefs.BOOT, false),
+                null, i -> setTrigger(Prefs.BOOT, i == 1)));
+        add(Rows.toggle(this, s(R.string.wake_start), s(R.string.wake_desc), prefs.raw().getBoolean(Prefs.WAKE, false),
+                null, i -> setTrigger(Prefs.WAKE, i == 1)));
+        if (Build.VERSION.SDK_INT >= 29 && !android.provider.Settings.canDrawOverlays(this)) {
+            add(Rows.action(this, s(R.string.start_access), s(R.string.start_desc), v -> {
+                try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        android.net.Uri.parse("package:" + getPackageName()))); }
+                catch (RuntimeException missing) { Toast.makeText(this, R.string.setup_settings_missing, Toast.LENGTH_LONG).show(); }
+            }));
+        }
         int bars = Math.max(0, indexOf(BARS, prefs.systemBars()));
         LinearLayout barsRow = Rows.action(this, s(R.string.set_bars), s(BAR_LABELS[bars]), v -> pickBars(bars));
         Rows.note(barsRow, s(Build.VERSION.SDK_INT >= 19 ? R.string.bars_note : R.string.bars_old_android), R.color.muted);
@@ -210,6 +222,18 @@ public class SettingsActivity extends Activity {
             current = -1;
             show(GENERAL);
         }));
+    }
+
+    private void setTrigger(String key, boolean value) {
+        prefs.put(key, value);
+        if (value) requestNotifications();
+    }
+
+    private void requestNotifications() {
+        if (Build.VERSION.SDK_INT >= 33 && !android.provider.Settings.canDrawOverlays(this)
+                && !Perms.has(this, "android.permission.POST_NOTIFICATIONS")) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 6);
+        }
     }
 
     private void pickBars(int selected) {
@@ -379,9 +403,17 @@ public class SettingsActivity extends Activity {
             }
         }));
         PairedPhones paired = new PairedPhones(this);
+        String trigger = prefs.raw().getString(Prefs.TRIGGER_BT, null);
+        add(Rows.action(this, s(R.string.trigger_bt), trigger == null ? s(R.string.trigger_disabled) : paired.label(trigger),
+                v -> paired.chooseTrigger(this, address -> {
+                    prefs.put(Prefs.TRIGGER_BT, address);
+                    if (address != null) requestNotifications();
+                    refresh();
+                })));
         add(Rows.action(this, s(R.string.set_bt_phone), paired.label(prefs.btPhone()),
                 v -> paired.choose(this, address -> {
                     prefs.put(Prefs.BT_PHONE, address);
+                    if (prefs.wirelessAuto()) prefs.put(Prefs.CONNECT_ON_LAUNCH, false);
                     refresh();
                 })));
     }
@@ -398,12 +430,39 @@ public class SettingsActivity extends Activity {
                 v -> SetupActivity.open(this, SetupActivity.Page.WIRELESS)));
         add(Rows.action(this, s(R.string.setup_manual), address.isEmpty() ? s(R.string.setup_manual_desc) : address,
                 v -> SetupActivity.open(this, SetupActivity.Page.MANUAL)));
-        if (ManualLaunch.eligible(true, automatic, host, prefs.manualPort())) {
-            add(Rows.toggle(this, s(R.string.launch_wifi), getString(R.string.launch_desc, address),
+        if (prefs.phones().length > 0) add(Rows.action(this, s(R.string.recent_phones), s(R.string.recent_desc),
+                v -> PhonePicker.show(this, false)));
+        if (automatic || ManualLaunch.eligible(true, false, host, prefs.manualPort())) {
+            add(Rows.toggle(this, s(R.string.launch_wifi), automatic ? s(R.string.launch_auto_desc) : getString(R.string.launch_desc, address),
                     prefs.connectOnLaunch(), null, i -> prefs.put(Prefs.CONNECT_ON_LAUNCH, i == 1)));
         }
         add(Rows.action(this, s(R.string.setup_automatic), s(R.string.setup_automatic_desc),
                 v -> SetupActivity.open(this, SetupActivity.Page.AUTOMATIC)));
+        boolean direct = DirectGroup.supported(this);
+        add(Rows.choice(this, s(R.string.auto_network), s(R.string.auto_network_desc),
+                new CharSequence[]{s(R.string.hosted_ap), "Wi-Fi Direct"}, prefs.direct() && direct ? 1 : 0,
+                direct ? null : new String[]{null, s(R.string.direct_unavailable)}, i -> {
+                    prefs.put(Prefs.DIRECT, i == 1);
+                    refresh();
+                }));
+        if (prefs.direct() && Build.VERSION.SDK_INT >= 29) {
+            add(Rows.toggle(this, s(R.string.prefer_5), s(R.string.prefer_5_desc),
+                    prefs.raw().getBoolean(Prefs.PREFER_5, true), null, i -> prefs.put(Prefs.PREFER_5, i == 1)));
+        }
+        String ssid = prefs.raw().getString(Prefs.TRIGGER_WIFI, "");
+        add(Rows.toggle(this, s(R.string.trigger_wifi), ssid.isEmpty() ? s(R.string.trigger_hint) : ssid,
+                !ssid.isEmpty(), null, i -> {
+                    if (i == 0) prefs.put(Prefs.TRIGGER_WIFI, "");
+                    else if (!Perms.hasGps(this)) {
+                        if (Build.VERSION.SDK_INT >= 23) requestPermissions(new String[]{
+                                android.Manifest.permission.ACCESS_COARSE_LOCATION, android.Manifest.permission.ACCESS_FINE_LOCATION}, 7);
+                    } else {
+                        String name = StartupReceiver.network(this);
+                        if (name.isEmpty()) Toast.makeText(this, R.string.trigger_unknown, Toast.LENGTH_LONG).show();
+                        else { prefs.put(Prefs.TRIGGER_WIFI, name); requestNotifications(); }
+                    }
+                    refresh();
+                }));
         add(Rows.toggle(this, s(R.string.set_auto_reconnect), s(R.string.set_auto_reconnect_desc), prefs.autoReconnect(), null,
                 i -> prefs.put(Prefs.AUTO_RECONNECT, i == 1)));
         add(Rows.toggle(this, s(R.string.auto_quality), s(R.string.auto_quality_desc), prefs.autoQuality(),
@@ -417,10 +476,10 @@ public class SettingsActivity extends Activity {
             }));
         }
         if (!address.isEmpty()) {
-            add(Rows.action(this, s(R.string.setup_forget), address, v ->
-                    Dialogs.builder(this, R.string.setup_forget).setMessage(R.string.setup_forget_confirm)
+            add(Rows.action(this, s(R.string.forget_all), address, v ->
+                    Dialogs.builder(this, R.string.forget_all).setMessage(R.string.forget_all_desc)
                             .setNegativeButton(R.string.cancel, null)
-                            .setPositiveButton(R.string.setup_forget, (d, w) -> {
+                            .setPositiveButton(R.string.forget_all, (d, w) -> {
                                 prefs.forgetManual();
                                 refresh();
                             }).show()));

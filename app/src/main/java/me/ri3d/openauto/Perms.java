@@ -40,14 +40,14 @@ public final class Perms {
 
     /** Location is what startLocalOnlyHotspot demands on API 26-32; NEARBY_WIFI_DEVICES from 33. */
     public static boolean hasHotspot(Context ctx) {
-        if (Build.VERSION.SDK_INT < 26) return true;
+        if (Build.VERSION.SDK_INT < 26 && !new me.ri3d.openauto.settings.Prefs(ctx).direct()) return true;
         if (Build.VERSION.SDK_INT >= 33) return has(ctx, "android.permission.NEARBY_WIFI_DEVICES");
         return has(ctx, Manifest.permission.ACCESS_FINE_LOCATION);
     }
 
     public static void requestHotspot(Activity a) {
         if (Build.VERSION.SDK_INT >= 33) a.requestPermissions(new String[]{"android.permission.NEARBY_WIFI_DEVICES"}, REQ_HOTSPOT);
-        else if (Build.VERSION.SDK_INT >= 26) a.requestPermissions(new String[]{
+        else if (Build.VERSION.SDK_INT >= 23) a.requestPermissions(new String[]{
                 Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION}, REQ_HOTSPOT);
     }
 

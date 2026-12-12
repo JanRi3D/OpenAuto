@@ -2,6 +2,7 @@ package me.ri3d.openauto.settings;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import me.ri3d.openauto.wireless.SavedPhones;
 
 import me.ri3d.openauto.media.AudioMix;
 
@@ -118,9 +119,21 @@ public final class Prefs {
         change.apply();
     }
 
+    public static final String BOOT = "launch_boot", WAKE = "launch_wake", TRIGGER_BT = "launch_bt",
+            TRIGGER_WIFI = "launch_ssid", DIRECT = "wifi_direct", PREFER_5 = "prefer_5";
+    private static final String RECENT = "recent_phones";
+
+    private String recent() {
+        String list = sp.getString(RECENT, "");
+        return manualIp().isEmpty() ? list : SavedPhones.remember(list, manualIp(), manualPort());
+    }
+    public SavedPhones.Phone[] phones() { return SavedPhones.read(recent()); }
+    public boolean direct() { return sp.getBoolean(DIRECT, false); }
+
     public void saveManual(String host, int port) {
         SharedPreferences.Editor change = sp.edit();
-        if (!host.equalsIgnoreCase(manualIp()) || port != manualPort()) change.remove(CONNECT_ON_LAUNCH);
+        change.putString(RECENT, SavedPhones.remember(recent(), host, port));
+        if (wirelessAuto() || !host.equalsIgnoreCase(manualIp()) || port != manualPort()) change.remove(CONNECT_ON_LAUNCH);
         change.putString(MANUAL_IP, host).putInt(MANUAL_PORT, port)
                 .putBoolean(WIRELESS_AUTO, false).putBoolean(SETUP_FINISHED, true).apply();
     }
@@ -130,7 +143,7 @@ public final class Prefs {
                 .putBoolean(SETUP_FINISHED, true).apply();
     }
 
-    public void forgetManual() { sp.edit().remove(MANUAL_IP).remove(MANUAL_PORT).remove(CONNECT_ON_LAUNCH).apply(); }
+    public void forgetManual() { sp.edit().remove(RECENT).remove(MANUAL_IP).remove(MANUAL_PORT).remove(CONNECT_ON_LAUNCH).apply(); }
     public boolean connectOnLaunch() { return sp.getBoolean(CONNECT_ON_LAUNCH, false); }
 
     public String apSsid() { return sp.getString(AP_SSID, null); }

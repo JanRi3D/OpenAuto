@@ -55,3 +55,9 @@ framing code with a JSSE TLS server. It proves this side of the protocol, not Go
 ### 0.10.0
 
 The JVM tests cover HEVC configuration, Annex B queueing and Wi-Fi profile selection. Phone encoder negotiation, hardware decoding, link behaviour and automatic fallback still need radio testing.
+
+### 0.11.0
+
+The JVM suite checks trigger matching, saved phone order, incoming pairing selection and Wi-Fi
+Direct readiness. The app opened on the Android 4.1 emulator. Real boot and Bluetooth events,
+Wi-Fi Direct group formation and physical switching still need radio testing.

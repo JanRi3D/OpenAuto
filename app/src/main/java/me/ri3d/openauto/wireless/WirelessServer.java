@@ -121,9 +121,11 @@ public final class WirelessServer {
                     return;
                 }
                 try {
+                    if (!Startup.acceptPairing(phoneMac, s.getRemoteDevice().getAddress(),
+                            s.getRemoteDevice().getBondState() == BluetoothDevice.BOND_BONDED)) continue;
                     listener.onLog("wireless: phone connected over Bluetooth: " + s.getRemoteDevice().getAddress());
                     exchange(s.getInputStream(), s.getOutputStream(), info, listener::onLog);
-                } catch (IOException e) {
+                } catch (IOException | SecurityException e) {
                     listener.onLog("wireless: RFCOMM " + e.getMessage());
                 } finally {
                     try { s.close(); } catch (IOException ignored) { }

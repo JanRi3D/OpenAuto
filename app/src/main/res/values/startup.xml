@@ -1,0 +1,28 @@
+<resources>
+    <string name="direct_failed">Wi-Fi Direct unavailable. Check Wi-Fi and location, or choose Hotspot under Wireless.</string>
+    <string name="auto_network">Automatic pairing network</string>
+    <string name="auto_network_desc">The phone joins a network hosted by the radio. Wi-Fi Direct can disconnect the radio from its current network.</string>
+    <string name="hosted_ap">Hotspot</string>
+    <string name="direct_unavailable">This radio does not report Wi-Fi Direct support.</string>
+    <string name="prefer_5">Prefer 5 GHz</string>
+    <string name="prefer_5_desc">Ask for a 5 GHz group first. Let Android choose the band if the request fails.</string>
+    <string name="boot_start">Open after boot</string>
+    <string name="wake_start">Open on screen wake</string>
+    <string name="wake_desc">While the OpenAuto process is running. Android may show a notification instead.</string>
+    <string name="boot_desc">Use Connect on launch to start projection too. Android may require a tap on a notification.</string>
+    <string name="trigger_bt">Open on Bluetooth connection</string>
+    <string name="trigger_wifi">Open on this Wi-Fi network</string>
+    <string name="trigger_hint">Tap to remember the current network. Requires location access. On Android 8+ the app must still be running.</string>
+    <string name="trigger_unknown">Join a Wi-Fi network and enable location first.</string>
+    <string name="trigger_disabled">Disabled</string>
+    <string name="trigger_tap">Tap to open OpenAuto</string>
+    <string name="launch_auto_desc">Start automatic pairing three seconds after opening OpenAuto. Tap the countdown to cancel.</string>
+    <string name="recent_phones">Saved Wi-Fi phones</string>
+    <string name="recent_desc">Choose a saved address for the Wireless button.</string>
+    <string name="switch_phone">Switch phone</string>
+    <string name="switch_desc">End this connection and connect to %1$s?</string>
+    <string name="forget_all">Forget all Wi-Fi addresses</string>
+    <string name="forget_all_desc">Remove the saved addresses and turn off Connect on launch?</string>
+    <string name="start_access">Background start</string>
+    <string name="start_desc">Allow display over other apps to open directly. Without this access, look for a notification.</string>
+</resources>

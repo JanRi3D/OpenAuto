@@ -9,6 +9,14 @@ import android.util.Log;
  * tiny; media buffers belong to the active session and die with it.
  */
 public class OpenAutoApp extends Application {
+    @Override public void onCreate() {
+        super.onCreate();
+        android.content.IntentFilter filter = new android.content.IntentFilter(android.content.Intent.ACTION_SCREEN_ON);
+        if (android.os.Build.VERSION.SDK_INT >= 26) filter.addAction(android.net.wifi.WifiManager.NETWORK_STATE_CHANGED_ACTION);
+        if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(new StartupReceiver(), filter, RECEIVER_NOT_EXPORTED);
+        else registerReceiver(new StartupReceiver(), filter);
+    }
+
     @Override
     public void onTrimMemory(int level) {
         super.onTrimMemory(level);

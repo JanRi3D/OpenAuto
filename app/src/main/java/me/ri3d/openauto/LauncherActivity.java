@@ -26,6 +26,7 @@ import me.ri3d.openauto.ui.Ui;
 import me.ri3d.openauto.wireless.AutomaticSetup;
 import me.ri3d.openauto.wireless.ManualAddress;
 import me.ri3d.openauto.wireless.ManualLaunch;
+import me.ri3d.openauto.wireless.Startup;
 
 /** Dashboard with one launch target per connection mode. */
 public class LauncherActivity extends Activity implements ConnectionManager.Listener {
@@ -70,6 +71,11 @@ public class LauncherActivity extends Activity implements ConnectionManager.List
         statusBox.setOnClickListener(v -> Dialogs.info(this, getString(R.string.status_error), cm.detail()));
         self.setOnClickListener(v -> onSelfMode());
         wireless.setOnClickListener(v -> onWireless());
+        wireless.setOnLongClickListener(v -> {
+            cancelLaunch();
+            PhonePicker.show(this, true);
+            return true;
+        });
         wired.setOnClickListener(v -> onWired(null));
         minimize.setOnClickListener(v -> onMinimize());
         Intent launch = getIntent();
@@ -97,7 +103,7 @@ public class LauncherActivity extends Activity implements ConnectionManager.List
                 || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
                 || intent.hasExtra("connect_ip") || intent.hasExtra("dump_threads")
                 || cm.isBusy() || prefs.shouldShowSetup()
-                || !ManualLaunch.eligible(prefs.connectOnLaunch(), prefs.wirelessAuto(), prefs.manualIp(), prefs.manualPort())) return;
+                || !Startup.canConnect(prefs.connectOnLaunch(), prefs.wirelessAuto(), prefs.manualIp(), prefs.manualPort())) return;
         pending = new ManualLaunch(SystemClock.elapsedRealtime());
     }
 
@@ -122,11 +128,11 @@ public class LauncherActivity extends Activity implements ConnectionManager.List
 
     private void launchTick() {
         if (pending == null) return;
-        if (cm.isBusy() || !prefs.connectOnLaunch() || prefs.wirelessAuto()) {
+        if (cm.isBusy() || !Startup.canConnect(prefs.connectOnLaunch(), prefs.wirelessAuto(), prefs.manualIp(), prefs.manualPort())) {
             cancelLaunch();
             return;
         }
-        int step = pending.tick(SystemClock.elapsedRealtime(), hasWindowFocus() && wifiReady());
+        int step = pending.tick(SystemClock.elapsedRealtime(), hasWindowFocus() && (prefs.wirelessAuto() || wifiReady()));
         if (step == ManualLaunch.STOP || step == ManualLaunch.CONNECT) {
             cancelLaunch();
             if (step == ManualLaunch.CONNECT && cm.findUsbCandidate() == null) onWireless();
