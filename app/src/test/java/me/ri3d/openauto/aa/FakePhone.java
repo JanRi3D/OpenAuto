@@ -56,6 +56,10 @@ final class FakePhone implements Runnable {
     List<byte[]> aac;
     int ackDelayMs;
     volatile long audioSent, audioAcks;
+    // Send AV_START as usual, then withhold video until the receiver requests focus again.
+    int silentVideoStarts;
+    final CountDownLatch firstVideoFocus = new CountDownLatch(1);
+    private boolean videoConfigured;
     private volatile int streamGeneration;
     final Window videoWindow = new Window(), audioWindow = new Window();
 
@@ -292,13 +296,15 @@ final class FakePhone implements Runnable {
                     ProtoReader setup = new ProtoReader(d, off, len);
                     assertEquals(Wire.AV_SETUP_OK, setup.nextField(1).int32());
                     videoWindow.limit = setup.nextField(2).int32();
+                    videoConfigured = true;
+                    events.add("video-configured");
                     say("video setup OK, max_unacked " + videoWindow.limit);
                     send(ch, false, Wire.AV_START, proto(new ProtoWriter().int32(1, 7).uint(2, 0)), true);
                     if (video == null) {
                         byte[] frame = new byte[8 + 100_000];
                         rnd.nextBytes(frame);
                         send(ch, false, Wire.AV_MEDIA_WITH_TIMESTAMP, frame, true);
-                    } else {
+                    } else if (silentVideoStarts == 0) {
                         startStreaming();
                     }
                 } else if (id == Wire.AV_MEDIA_ACK) {
@@ -311,9 +317,15 @@ final class FakePhone implements Runnable {
                 } else if (id == Wire.VIDEO_FOCUS_INDICATION) {
                     int mode = new ProtoReader(d, off, len).nextField(1).int32();
                     say("video focus " + (mode == Wire.VIDEO_FOCUS_FOCUSED ? "FOCUSED" : "UNFOCUSED"));
-                    if (mode == Wire.VIDEO_FOCUS_FOCUSED) events.add("video-focused");
-                    if (video != null) {
-                        if (mode == Wire.VIDEO_FOCUS_FOCUSED && !streaming && streamer != null) startStreaming();
+                    if (mode == Wire.VIDEO_FOCUS_FOCUSED) {
+                        events.add("video-focused");
+                        firstVideoFocus.countDown();
+                    }
+                    if (video != null && videoConfigured) {
+                        if (mode == Wire.VIDEO_FOCUS_FOCUSED && !streaming) {
+                            if (silentVideoStarts > 0) silentVideoStarts--;
+                            else startStreaming();
+                        }
                         if (mode == Wire.VIDEO_FOCUS_UNFOCUSED) streaming = false;
                     }
                 }

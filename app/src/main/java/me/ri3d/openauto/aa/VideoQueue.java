@@ -86,7 +86,19 @@ public final class VideoQueue {
         unitsIn++;
         bytesIn += len;
         int split = parameterSetEnd(data, off, len, hevc);
-        if (split > 0) lastConfig = Arrays.copyOfRange(data, off, off + split);
+        if (split > 0) {
+            if (!hevc) {
+                // Android codecs expect the parameter sets themselves, without a leading AUD.
+                int first = H264.nalStart(data, off, off + split);
+                if ((data[first] & 31) == 9) {
+                    int skip = nextNalOffset(data, first, off + split) - off;
+                    off += skip;
+                    len -= skip;
+                    split -= skip;
+                }
+            }
+            rememberConfig(data, off, split);
+        }
         if (!open) { // nothing can decode it; the stream is restarted from a keyframe when a decoder appears
             unitsDiscarded++;
             acknowledge();
@@ -111,6 +123,29 @@ public final class VideoQueue {
         }
         if (split > 0 && !put(data, off, split, pts, true, !frame)) return;
         if (frame) put(data, off + split, len - split, pts, false, true);
+    }
+
+    // Some encoders deliver SPS and PPS in separate messages. Preserve both for a new decoder.
+    // Replace any older PPS instead of appending to the saved config on every update.
+    private void rememberConfig(byte[] data, int off, int len) {
+        byte[] previous = lastConfig;
+        if (!hevc && previous != null && (data[H264.nalStart(data, off, off + len)] & 31) == 8) {
+            int sps = H264.nalStart(previous, 0, previous.length);
+            if (sps >= 0 && (previous[sps] & 31) == 7) {
+                int prefix = nextNalOffset(previous, sps, previous.length);
+                byte[] combined = Arrays.copyOf(previous, prefix + len);
+                System.arraycopy(data, off, combined, prefix, len);
+                lastConfig = combined;
+                return;
+            }
+        }
+        lastConfig = Arrays.copyOfRange(data, off, off + len);
+    }
+
+    private static int nextNalOffset(byte[] data, int header, int end) {
+        int next = H264.nalStart(data, header + 1, end);
+        if (next < 0) return end;
+        return next - header > 4 && data[next - 4] == 0 ? next - 4 : next - 3;
     }
 
     private boolean put(byte[] data, int off, int len, long pts, boolean config, boolean ack) {
@@ -188,7 +223,7 @@ public final class VideoQueue {
 
     /**
      * If the unit starts with SPS/PPS NALs, returns the offset where the first slice NAL begins
-     * (or len when the unit holds parameter sets only); 0 when it does not start with SPS.
+     * (or len when the unit holds parameter sets only); 0 without leading parameter sets.
      */
     static int parameterSetEnd(byte[] d, int off, int len) {
         return parameterSetEnd(d, off, len, false);
@@ -197,8 +232,10 @@ public final class VideoQueue {
     private static int parameterSetEnd(byte[] d, int off, int len, boolean hevc) {
         int end = off + len;
         int p = H264.nalStart(d, off, end);
-        if (hevc && p >= 0 && ((d[p] >> 1) & 63) == 35) p = H264.nalStart(d, p + 2, end);
-        if (p < 0 || (hevc ? ((d[p] >> 1) & 63) != 32 : (d[p] & 0x1F) != 7)) return 0;
+        if (p >= 0 && (hevc ? ((d[p] >> 1) & 63) == 35 : (d[p] & 31) == 9)) {
+            p = H264.nalStart(d, p + (hevc ? 2 : 1), end);
+        }
+        if (p < 0 || (hevc ? ((d[p] >> 1) & 63) != 32 : (d[p] & 31) != 7 && (d[p] & 31) != 8)) return 0;
         while (true) {
             int next = H264.nalStart(d, p + 1, end);
             if (next < 0) return len;

@@ -2,7 +2,6 @@ package me.ri3d.openauto;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
-import android.bluetooth.BluetoothAdapter;
 import android.content.Intent;
 import android.net.DhcpInfo;
 import android.net.Uri;
@@ -345,9 +344,9 @@ public class SetupActivity extends LocalizedActivity {
                 break;
             case ENABLE_BLUETOOTH:
                 option(IconView.BLUETOOTH, R.string.setup_enable_bt, getString(R.string.setup_enable_bt_help),
-                        true, v -> openSystem(new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE)));
+                        true, v -> BluetoothScreen.ENABLE.open(this));
                 add(actions, button(R.string.setup_pair, false,
-                        v -> openSystem(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS))));
+                        v -> BluetoothScreen.SETTINGS.open(this)));
                 break;
             case ALLOW_HOTSPOT:
                 option(IconView.WIFI, nearby ? R.string.setup_allow_wifi : R.string.setup_allow_location,
@@ -363,7 +362,7 @@ public class SetupActivity extends LocalizedActivity {
                 PairedPhones paired = new PairedPhones(this);
                 boolean missing = phone != null && !paired.contains(phone);
                 option(IconView.BLUETOOTH, R.string.setup_pair, getString(R.string.setup_pair_help),
-                        paired.isEmpty(), v -> openSystem(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS)));
+                        paired.isEmpty(), v -> BluetoothScreen.SETTINGS.open(this));
                 if (missing) note(R.string.setup_pair_missing);
                 if (!paired.isEmpty() || missing) {
                     option(IconView.SELF, R.string.set_bt_phone, paired.label(phone), false,

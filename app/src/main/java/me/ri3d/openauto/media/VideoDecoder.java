@@ -59,6 +59,7 @@ public final class VideoDecoder implements Media.VideoOut {
     private volatile int maxInputSize; // 0: the decoder's default; raised when a unit did not fit
 
     public volatile long framesRendered;
+    private volatile long framesBeforeSurface;
     public volatile long firstFrameAtMs, lastFrameAtMs;
     public volatile String outputFormat;
     public volatile String codecName;
@@ -76,6 +77,7 @@ public final class VideoDecoder implements Media.VideoOut {
             this.crop = crop;
             Log.i(TAG, "surface " + (s == null ? "removed" : "set") + (opened ? " (stream open)" : " (no stream yet)"));
             if (surface != null) stopCodec(); // keep any units waiting for the first Surface
+            framesBeforeSurface = framesRendered;
             surface = s;
             if (opened && s != null) startCodec();
         }
@@ -90,6 +92,29 @@ public final class VideoDecoder implements Media.VideoOut {
     public boolean hasSurface() {
         synchronized (lock) {
             return surface != null;
+        }
+    }
+
+    /** A still map remains a valid picture until the output surface changes. */
+    public boolean hasPicture() {
+        return framesRendered > framesBeforeSurface;
+    }
+
+    /** Sender thread. Recheck the surface after waiting for any pending codec work. */
+    public boolean prepareFirstFrameRetry(Surface expected, boolean restartDecoder) {
+        synchronized (lock) {
+            if (!opened || surface != expected || surface == null || !surface.isValid() || hasPicture()) return false;
+            if (restartDecoder) {
+                boolean preferred = preferSoftware;
+                boolean useSoftware = codecName == null || !Decoders.isSoftware(codecName);
+                stopCodec();
+                restarts++;
+                error = null;
+                // Try another decoder for this surface without changing the saved preference.
+                preferSoftware = useSoftware;
+                try { startCodec(); } finally { preferSoftware = preferred; }
+            }
+            return running && !hasPicture();
         }
     }
 

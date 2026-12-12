@@ -39,6 +39,7 @@ import me.ri3d.openauto.aa.VideoGeometry;
 import me.ri3d.openauto.aa.Wire;
 import me.ri3d.openauto.diag.DeviceInfo;
 import me.ri3d.openauto.media.AndroidMedia;
+import me.ri3d.openauto.media.VideoDecoder;
 import me.ri3d.openauto.media.RadioAudio;
 import me.ri3d.openauto.media.NowPlaying;
 import me.ri3d.openauto.media.AudioMix;
@@ -788,7 +789,7 @@ public final class ConnectionManager implements Session.Listener {
         publishNav(navOff());
         if (media != null) {
             media.release();
-            if (media.video.framesRendered > 0) addLog(media.video.stats());
+            if (media.video.framesRendered > 0 || phase == Phase.PROJECTING) addLog(media.video.stats());
             if (media.mediaAudio.bytesPlayed > 0 || media.mediaAudio.writeErrors > 0) addLog(media.mediaAudio.stats());
             media = null;
         }
@@ -1050,6 +1051,22 @@ public final class ConnectionManager implements Session.Listener {
                 }
             });
         }
+    }
+
+    /** Request a fresh keyframe on the existing USB session. Never reopen the accessory or audio. */
+    void retryUsbVideo(boolean restartDecoder) {
+        final Session current = session;
+        if (!usbMode || phase != Phase.PROJECTING || current == null || media == null || userStopped) return;
+        final Surface output = surface;
+        final VideoDecoder decoder = media.video;
+        sender.post(() -> {
+            if (session != current || current.isClosed() || decoder.hasPicture()) return;
+            addLog("USB video: " + (restartDecoder ? "retrying decoder" : "requesting first picture")
+                    + " · " + decoder.stats());
+            if (decoder.prepareFirstFrameRetry(output, restartDecoder) && session == current && !current.isClosed()) {
+                current.video.needKeyframe();
+            }
+        });
     }
 
     void updateGps(boolean foreground) {

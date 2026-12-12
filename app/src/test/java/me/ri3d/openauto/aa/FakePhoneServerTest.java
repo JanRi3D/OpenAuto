@@ -59,6 +59,9 @@ public class FakePhoneServerTest {
         boolean checkResume = "1".equals(System.getenv("FAKE_PHONE_WAIT_FOR_PLAY"));
         while (!server.isClosed()) {
             final FakePhone phone = new FakePhone(creds, server, video, true);
+            if (System.getenv("FAKE_PHONE_SILENT_VIDEO_STARTS") != null) {
+                phone.silentVideoStarts = Integer.parseInt(System.getenv("FAKE_PHONE_SILENT_VIDEO_STARTS"));
+            }
             phone.badAacConfig = "1".equals(System.getenv("FAKE_PHONE_BAD_AAC"));
             phone.waitForPlay = !first && checkResume;
             phone.requestGps = "1".equals(System.getenv("FAKE_PHONE_GPS"));

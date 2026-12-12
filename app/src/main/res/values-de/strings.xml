@@ -126,6 +126,7 @@
     <string name="bt_permission_desc">Ab Android 12 ist für Bluetooth eine Freigabe erforderlich</string>
     <string name="set_bt_discoverable">Sichtbar machen</string>
     <string name="set_bt_discoverable_desc">Neues Smartphone über dessen Bluetooth-Einstellungen koppeln</string>
+    <string name="bt_pair_manually">Öffne die Bluetooth-App des Radios und kopple dort dein Smartphone. Für „Manuelles WLAN“ brauchst du kein Bluetooth.</string>
     <string name="set_bt_phone">Smartphone für Funkverbindung</string>
     <string name="bt_phone_any">Beliebiges gekoppeltes Gerät</string>
     <string name="bt_pick_title">Gekoppeltes Gerät wählen</string>
@@ -167,6 +168,12 @@
     <string name="phase_discovery">Funktionen werden abgeglichen…</string>
     <string name="phase_ready">Mit %1$s verbunden, Android Auto startet…</string>
     <string name="phase_waiting_video">Warte auf das Videosignal des Smartphones…</string>
+    <string name="usb_video_retrying">USB verbunden. Bild wird neu angefordert…</string>
+    <string name="usb_video_missing">USB verbunden, aber kein Bild</string>
+    <string name="usb_video_no_data">Vom Smartphone kommen keine Videodaten. Entsperre es und bestätige mögliche Rückfragen von Android Auto.</string>
+    <string name="usb_video_no_output">Der Decoder liefert kein Bild. Ändere unter „Video“ die Videoausgabe oder wähle eine niedrigere Auflösung. Verbinde dein Smartphone danach erneut.</string>
+    <string name="usb_video_no_surface">Die Bildausgabe des Radios ist nicht bereit. Probiere unter „Video“ eine andere Videoausgabe.</string>
+    <string name="usb_video_retry">Bild neu starten</string>
     <string name="phase_decoder_error">Fehler im Videodecoder (%1$s)</string>
     <string name="err_no_usb_device">Kein USB-Gerät angeschlossen. Smartphone mit dem USB-Anschluss des Radios verbinden.</string>
     <string name="err_aoa">Das Smartphone hat den Zubehörmodus abgelehnt (%1$s).</string>

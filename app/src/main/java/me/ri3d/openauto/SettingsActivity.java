@@ -509,16 +509,8 @@ public class SettingsActivity extends LocalizedActivity {
         stateRow.addView(Rows.text(this, state, Fonts.MEDIUM, R.dimen.row_desc, R.color.segment_text));
         add(stateRow);
         if (bt == null) return;
-        final BluetoothAdapter adapter = bt;
-        add(Rows.action(this, s(R.string.set_bt_discoverable), s(R.string.set_bt_discoverable_desc), v -> {
-            try {
-                Intent i = new Intent(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE);
-                i.putExtra(BluetoothAdapter.EXTRA_DISCOVERABLE_DURATION, 120);
-                startActivity(i);
-            } catch (RuntimeException e) {
-                Toast.makeText(this, e.getMessage(), Toast.LENGTH_SHORT).show();
-            }
-        }));
+        add(Rows.action(this, s(R.string.set_bt_discoverable), s(R.string.set_bt_discoverable_desc),
+                v -> BluetoothScreen.DISCOVERABLE.open(this)));
         PairedPhones paired = new PairedPhones(this);
         String trigger = prefs.raw().getString(Prefs.TRIGGER_BT, null);
         add(Rows.action(this, s(R.string.trigger_bt), trigger == null ? s(R.string.trigger_disabled) : paired.label(trigger),

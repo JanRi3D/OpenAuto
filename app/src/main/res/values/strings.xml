@@ -147,6 +147,7 @@
     <string name="bt_permission_desc">Android 12 and newer ask before an app may use Bluetooth</string>
     <string name="set_bt_discoverable">Make discoverable</string>
     <string name="set_bt_discoverable_desc">Pair a new phone from the phone’s Bluetooth settings</string>
+    <string name="bt_pair_manually">Open the Bluetooth app on your radio and pair your phone there. You can also use Manual Wi-Fi without Bluetooth.</string>
     <string name="set_bt_phone">Phone for wireless</string>
     <string name="bt_phone_any">Any paired phone</string>
     <string name="bt_pick_title">Choose a paired phone</string>
@@ -194,6 +195,12 @@
     <string name="phase_discovery">Exchanging capabilities…</string>
     <string name="phase_ready">Connected to %1$s, starting Android Auto…</string>
     <string name="phase_waiting_video">Waiting for video from the phone…</string>
+    <string name="usb_video_retrying">USB connected. Requesting a fresh picture…</string>
+    <string name="usb_video_missing">USB connected, no picture</string>
+    <string name="usb_video_no_data">No video received from the phone. Unlock it and check for Android Auto prompts.</string>
+    <string name="usb_video_no_output">The decoder has no picture. Try a different video output under Video or lower the resolution, then reconnect your phone.</string>
+    <string name="usb_video_no_surface">The display is not ready. Try a different video output in Video settings.</string>
+    <string name="usb_video_retry">Restart video</string>
     <string name="phase_decoder_error">Video decoder problem: %1$s</string>
     <string name="err_no_usb_device">No USB device attached. Plug the phone into the head unit’s USB port.</string>
     <string name="err_aoa">The phone did not accept accessory mode: %1$s</string>

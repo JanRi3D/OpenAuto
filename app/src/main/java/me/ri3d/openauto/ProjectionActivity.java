@@ -9,7 +9,6 @@ import android.graphics.SurfaceTexture;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
-import android.provider.Settings;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -34,6 +33,8 @@ import me.ri3d.openauto.settings.DisplayOptions;
 import me.ri3d.openauto.settings.Prefs;
 import me.ri3d.openauto.ui.Dialogs;
 import me.ri3d.openauto.media.VideoDecoder;
+import me.ri3d.openauto.media.UsbVideoStartup;
+import me.ri3d.openauto.ui.IconView;
 import me.ri3d.openauto.settings.MixerDialog;
 import me.ri3d.openauto.ui.BackGesture;
 import me.ri3d.openauto.ui.Insets;
@@ -55,6 +56,9 @@ public class ProjectionActivity extends LocalizedActivity implements ConnectionM
     private TextView status;
     private boolean askedForMic;
     private final Handler ui = new Handler();
+    private final UsbVideoStartup usbVideo = new UsbVideoStartup();
+    private VideoDecoder usbDecoder;
+    private boolean usbHelp;
     private final Runnable statsTick = this::updateStatus;
     private StreamStats measured;
     private StreamStats.Meter meter;
@@ -93,17 +97,27 @@ public class ProjectionActivity extends LocalizedActivity implements ConnectionM
             finish();
         });
         findViewById(R.id.fix_wireless).setOnClickListener(v -> {
+            if (cm.isUsb()) {
+                startActivity(new Intent(this, SettingsActivity.class)
+                        .putExtra(SettingsActivity.EXTRA_CATEGORY, SettingsActivity.DIAGNOSTICS));
+                return;
+            }
             cm.stop();
             SetupActivity.open(this, SetupActivity.Page.WIRELESS);
             finish();
         });
         findViewById(R.id.wireless_action).setOnClickListener(v -> {
-            if (cm.phase() == ConnectionManager.Phase.WIRELESS_WAITING) {
-                try {
-                    startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));
-                } catch (RuntimeException e) {
-                    Toast.makeText(this, R.string.setup_settings_missing, Toast.LENGTH_LONG).show();
+            if (cm.isUsb()) {
+                usbVideo.reset();
+                if (shown == null || !shown.isValid()) {
+                    videoView = null;
+                    layoutVideo();
+                } else {
+                    cm.retryUsbVideo(usbDecoder != null && usbDecoder.error() != null);
                 }
+                updateStatus();
+            } else if (cm.phase() == ConnectionManager.Phase.WIRELESS_WAITING) {
+                BluetoothScreen.SETTINGS.open(this);
             } else if (cm.isWireless()) {
                 cm.stop();
                 SetupActivity.open(this, SetupActivity.Page.MANUAL);
@@ -157,6 +171,7 @@ public class ProjectionActivity extends LocalizedActivity implements ConnectionM
 
     @Override protected void onPause() {
         resumed = false;
+        usbVideo.reset();
         cm.updateGps(false);
         super.onPause();
     }
@@ -531,6 +546,37 @@ public class ProjectionActivity extends LocalizedActivity implements ConnectionM
         updateStatus();
     }
 
+    private boolean usbVideoStatus(ConnectionManager.Phase phase, VideoDecoder decoder) {
+        if (decoder != usbDecoder) {
+            usbVideo.reset();
+            usbDecoder = decoder;
+            usbHelp = false;
+        }
+        Session session = cm.session();
+        boolean visible = started && resumed && phase == ConnectionManager.Phase.PROJECTING
+                && session != null && decoder != null;
+        boolean surfaceReady = shown != null && shown.isValid();
+        boolean hasInput = session != null && session.video.bytesReceived > 0;
+        UsbVideoStartup.Action action = usbVideo.tick(Session.monotonicMs(), visible, surfaceReady,
+                decoder != null && decoder.hasPicture(), hasInput || (decoder != null && decoder.error() != null));
+        if (action == UsbVideoStartup.Action.REQUEST || action == UsbVideoStartup.Action.RESTART_DECODER) {
+            cm.retryUsbVideo(action == UsbVideoStartup.Action.RESTART_DECODER);
+        }
+        if (action != UsbVideoStartup.Action.HELP) {
+            usbHelp = false;
+            return false;
+        }
+        if (!usbHelp) {
+            usbHelp = true;
+            cm.addLog("USB video: no picture · surface=" + surfaceReady + " · " + decoder.stats()
+                    + (decoder.error() == null ? "" : " · " + decoder.error()));
+        }
+        int help = !surfaceReady ? R.string.usb_video_no_surface : hasInput || decoder.error() != null
+                ? R.string.usb_video_no_output : R.string.usb_video_no_data;
+        showConnectionHelp(true, R.string.usb_video_missing, getString(help), R.string.usb_video_retry, true);
+        return true;
+    }
+
     private boolean wirelessStatus(ConnectionManager.Phase phase) {
         if (cm.isUsb() || cm.isSelfMode()) return false;
         int title;
@@ -555,17 +601,24 @@ public class ProjectionActivity extends LocalizedActivity implements ConnectionM
             default:
                 return false;
         }
+        boolean waiting = phase == ConnectionManager.Phase.WIRELESS_WAITING;
+        int label = waiting ? R.string.setup_pair : cm.isWireless() ? R.string.setup_fallback : R.string.setup_retry;
+        showConnectionHelp(false, title, help, label, phase == ConnectionManager.Phase.ERROR || waiting);
+        return true;
+    }
+
+    private void showConnectionHelp(boolean usb, int title, String help, int actionLabel, boolean actions) {
+        ((IconView) findViewById(R.id.connection_icon)).setIcon(usb ? IconView.USB : IconView.WIFI);
         ((TextView) findViewById(R.id.wireless_state)).setText(title);
         TextView detail = (TextView) findViewById(R.id.wireless_help);
         detail.setText(help);
         detail.setVisibility(help == null ? View.GONE : View.VISIBLE);
         TextView action = (TextView) findViewById(R.id.wireless_action);
-        boolean waiting = phase == ConnectionManager.Phase.WIRELESS_WAITING;
-        action.setText(waiting ? R.string.setup_pair : cm.isWireless() ? R.string.setup_fallback : R.string.setup_retry);
-        int visibility = phase == ConnectionManager.Phase.ERROR || waiting ? View.VISIBLE : View.GONE;
-        action.setVisibility(visibility);
-        findViewById(R.id.fix_wireless).setVisibility(visibility);
-        return true;
+        action.setText(actionLabel);
+        TextView secondary = (TextView) findViewById(R.id.fix_wireless);
+        secondary.setText(usb ? R.string.cat_diagnostics : R.string.setup_wireless);
+        action.setVisibility(actions ? View.VISIBLE : View.GONE);
+        secondary.setVisibility(actions ? View.VISIBLE : View.GONE);
     }
 
     @SuppressWarnings("deprecation") // WifiInfo on old radios
@@ -609,17 +662,18 @@ public class ProjectionActivity extends LocalizedActivity implements ConnectionM
         if (resumed) cm.updateGps(true);
         ConnectionManager.Phase p = cm.phase();
         VideoDecoder dec = cm.media() == null ? null : cm.media().video;
-        boolean videoFlowing = dec != null && dec.framesRendered > 0 && System.currentTimeMillis() - dec.lastFrameAtMs < 2000;
+        boolean videoFlowing = dec != null && (cm.isUsb() ? dec.hasPicture()
+                : dec.framesRendered > 0 && System.currentTimeMillis() - dec.lastFrameAtMs < 2000);
+        boolean panel = cm.isUsb() ? usbVideoStatus(p, dec) : !videoFlowing && wirelessStatus(p);
         updateBrightness();
-        findViewById(R.id.quick_button).setVisibility(!small && p == ConnectionManager.Phase.PROJECTING
+        findViewById(R.id.quick_button).setVisibility(!panel && !small && p == ConnectionManager.Phase.PROJECTING
                 && cm.prefs().raw().getBoolean(Prefs.QUICK, false) ? View.VISIBLE : View.GONE);
-        updateMeter(!small && p == ConnectionManager.Phase.PROJECTING && dec != null && dec.framesRendered > 0, dec);
+        boolean picture = dec != null && dec.hasPicture() && !panel && !small && p == ConnectionManager.Phase.PROJECTING;
+        updateMeter(picture, dec);
         findViewById(R.id.close).setVisibility(videoFlowing ? View.GONE : View.VISIBLE);
-        mixerButton.setVisibility(!small && showMixerButton && p == ConnectionManager.Phase.PROJECTING
-                && dec != null && dec.framesRendered > 0 ? View.VISIBLE : View.GONE);
-        boolean wireless = !videoFlowing && wirelessStatus(p);
-        findViewById(R.id.wireless_progress).setVisibility(wireless ? View.VISIBLE : View.GONE);
-        if (videoFlowing || wireless) {
+        mixerButton.setVisibility(picture && showMixerButton ? View.VISIBLE : View.GONE);
+        findViewById(R.id.wireless_progress).setVisibility(panel ? View.VISIBLE : View.GONE);
+        if (videoFlowing || panel) {
             status.setVisibility(View.GONE);
         } else {
             status.setVisibility(View.VISIBLE);
@@ -637,7 +691,8 @@ public class ProjectionActivity extends LocalizedActivity implements ConnectionM
                 case RECONNECTING: text = getString(R.string.phase_reconnecting, cm.detail() == null ? "" : cm.detail()); break;
                 case ERROR: text = getString(R.string.connection_failed, cm.detail() == null ? "" : cm.detail()); break;
                 case PROJECTING:
-                    text = dec != null && dec.error() != null ? getString(R.string.phase_decoder_error, dec.error())
+                    if (cm.isUsb() && usbVideo.retrying()) text = getString(R.string.usb_video_retrying);
+                    else text = dec != null && dec.error() != null ? getString(R.string.phase_decoder_error, dec.error())
                             : getString(R.string.phase_waiting_video);
                     break;
                 default: text = p.toString();

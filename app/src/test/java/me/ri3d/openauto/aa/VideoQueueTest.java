@@ -50,6 +50,41 @@ public class VideoQueueTest {
         assertEquals(26, config.len);
     }
 
+    @Test public void avcKeepsHeadersAfterAnAccessUnitDelimiter() throws Exception {
+        Counter c = new Counter();
+        VideoQueue q = queue(c, 4);
+        q.setOpen(true);
+        offer(q, hex("0000000109f0000000016742801fda0320f69a8080808368509a800000000168ce06e2"));
+        VideoQueue.Unit config = q.take(0);
+        assertNotNull(config);
+        assertTrue(config.config);
+        q.done(config);
+        assertEquals(1, c.acks);
+        assertEquals(0, c.keyframeRequests);
+    }
+
+    @Test public void splitAvcHeadersAreRememberedForARestartAndAckedIndividually() throws Exception {
+        Counter c = new Counter();
+        VideoQueue q = queue(c, 4);
+        q.setOpen(true);
+        for (byte[] part : new byte[][]{hex("000000016742801fda0320f69a8080808368509a80"), hex("0000000168ce06e2")}) {
+            offer(q, part);
+            VideoQueue.Unit u = q.take(0);
+            assertNotNull(u);
+            assertTrue(u.config);
+            q.done(u);
+        }
+        assertEquals(2, c.acks);
+        org.junit.Assert.assertArrayEquals(CONFIG, q.lastConfig());
+        offer(q, IDR);
+        VideoQueue.Unit frame = q.take(0);
+        assertNotNull(frame);
+        assertFalse(frame.config);
+        q.done(frame);
+        assertEquals(3, c.acks);
+        assertEquals(0, c.keyframeRequests);
+    }
+
     private static final class Counter implements Media.VideoOut.Feedback {
         int acks, keyframeRequests;
 

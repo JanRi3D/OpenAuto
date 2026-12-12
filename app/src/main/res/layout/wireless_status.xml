@@ -19,6 +19,7 @@
         android:paddingBottom="@dimen/panel_pad">
 
         <me.ri3d.openauto.ui.IconView
+            android:id="@+id/connection_icon"
             android:layout_width="@dimen/tile_icon"
             android:layout_height="@dimen/tile_icon"
             app:icon="wifi"

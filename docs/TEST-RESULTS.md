@@ -386,3 +386,19 @@ These short tests measure decoder and player behaviour under repeatable stalls. 
 not measure real shared Wi-Fi congestion, audible quality, or a phone’s choice of encoder.
 Automatic pairing, overlay behaviour on radio firmware, call audio, voice capture and
 physical controls still need hardware testing.
+
+## USB video startup and Bluetooth in 0.13.1
+
+On an Android 17 emulator, a scripted phone announced video startup but withheld the first
+stream. A test build used the USB playback settings, including a one-message video window,
+over local TCP. Before the fix the screen kept waiting until the app lost and regained focus.
+With the fix the receiver requested a new keyframe after three seconds. It rendered 375 of
+376 units at 30.0 fps by disconnect, acknowledged all 376 and recorded zero audio refills.
+
+With two silent starts, **Restart video** restored the picture. With only H.264 headers arriving,
+the receiver tried a second decoder once and then offered diagnostics. The protocol tests
+also check that an early surface cannot request video before channel setup.
+
+The standard Bluetooth prompt requested 120 seconds of visibility. Simulating a missing
+prompt opened the Bluetooth settings. Simulating both screens missing displayed manual
+pairing instructions. These checks do not cover a physical USB link or vendor radio firmware.

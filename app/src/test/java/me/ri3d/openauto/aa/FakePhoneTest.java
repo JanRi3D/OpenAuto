@@ -95,6 +95,51 @@ public class FakePhoneTest {
         assertTrue(window.full(120 + limit, 200 * periodNs));
     }
 
+    @Test(timeout = 20000)
+    public void usbSurfaceAtDiscoveryAndSilentVideoStartRecoverWithoutReconnecting() throws Exception {
+        TlsCredentials creds = LoopbackTlsServer.testCredentials();
+        try (ServerSocket server = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) {
+            FakePhone phone = new FakePhone(creds, server,
+                    Collections.singletonList(new byte[]{0, 0, 1, 0x65, 1}), false);
+            phone.silentVideoStarts = 1;
+            new Thread(phone, "fake-usb-phone").start();
+            StubMedia media = new StubMedia();
+            CountDownLatch started = new CountDownLatch(1);
+            Session.Config config = new Session.Config();
+            config.wifi = false;
+            Session session = new Session(TcpTransport.connect("127.0.0.1", server.getLocalPort(), 2000),
+                    creds, config, media, new Session.Listener() {
+                public void onLog(Session s, String line) { }
+                public void onState(Session s, Session.State state, String detail) {
+                    if (state == Session.State.READY) {
+                        // USB permission closes and the surface attaches before video setup.
+                        try { s.video.setFocus(true); }
+                        catch (java.io.IOException e) { throw new AssertionError(e); }
+                    }
+                    if (state == Session.State.PROJECTING) started.countDown();
+                }
+            });
+            try {
+                session.start();
+                assertTrue(started.await(8, TimeUnit.SECONDS));
+                assertTrue(phone.firstVideoFocus.await(2, TimeUnit.SECONDS));
+                assertTrue(phone.audioAcked.await(2, TimeUnit.SECONDS));
+                assertTrue(phone.events.toString(),
+                        phone.events.indexOf("video-configured") < phone.events.indexOf("video-focused"));
+                assertEquals(1, phone.videoWindow.limit);
+                assertEquals(0, media.videoFrames);
+                session.video.needKeyframe();
+                assertTrue(phone.mediaAcked.await(3, TimeUnit.SECONDS));
+                assertTrue(media.videoFrames > 0);
+                assertEquals(1, session.video.keyframeRequests);
+                assertEquals(Session.State.PROJECTING, session.state());
+            } finally {
+                session.close("test done");
+                phone.close();
+            }
+        }
+    }
+
     @Test(timeout = 30000)
     public void fullStartupVideoAudioMicAndShutdown() throws Exception {
         TlsCredentials creds = LoopbackTlsServer.testCredentials();

@@ -63,7 +63,7 @@ megabytes of RAM, the kind of radio that never got Android Auto from its manufac
 
 ## Quick start
 
-1. [Download the signed v0.13.0 APK](https://github.com/JanRi3D/OpenAuto/releases/download/v0.13.0/openauto-0.13.0-release.apk)
+1. [Download the signed v0.13.1 APK](https://github.com/JanRi3D/OpenAuto/releases/download/v0.13.1/openauto-0.13.1-release.apk)
    and install it on the radio.
 2. Open OpenAuto. **Test video playback** runs short clips at 480p, 720p and 1080p on the radio.
    Apply the suggested resolution at 30 fps or close to keep your settings. You can repeat this under **Settings › Video**.
@@ -341,6 +341,8 @@ and [measurements and limitations](docs/TEST-RESULTS.md#projection-and-audio-in-
 | Sound cuts out or video slows down on Wi-Fi | Turn on **Settings › Diagnostics › Live playback stats**. After disconnecting, include the final video, media and longest gaps entries from **Connection log** when reporting the issue. |
 | Squeezed or shifted picture, or low frame rate | Settings › Video › Video output: try the next option |
 | Corrupt or missing picture | Settings › Video › Decoder: Software |
+| Android Auto is active but USB shows no picture | OpenAuto requests a fresh frame after three seconds. If the picture stays blank, tap **Restart video** or open **Diagnostics** and check the USB video entries in the connection log. |
+| **Make discoverable** cannot open the Bluetooth dialog | OpenAuto tries the system Bluetooth settings. If the radio also lacks that screen, pair the phone in the radio’s Bluetooth app or use **Manual Wi-Fi**. |
 | The phone is not found on USB | Settings › Diagnostics lists each USB device with a "phone / not a phone" verdict; switch the phone to file transfer |
 | Wired says "USB unavailable" | Android does not report USB host support. Tap **Wired**, then **Wireless setup** to set up Wi-Fi |
 

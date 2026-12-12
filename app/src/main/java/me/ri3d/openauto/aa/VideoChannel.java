@@ -140,15 +140,18 @@ public final class VideoChannel extends Channel implements Media.VideoOut.Feedba
         focus.reset().uint(1, focused ? Wire.VIDEO_FOCUS_FOCUSED : Wire.VIDEO_FOCUS_UNFOCUSED).bool(2, unrequested);
         s.send(id, false, Wire.VIDEO_FOCUS_INDICATION, focus);
         lastFocus = focused;
+        focusSent = true;
     }
 
     /** Head-unit initiated focus change (Surface gone or back); sends only when the state really changes. */
     public synchronized void setFocus(boolean focused) throws IOException {
-        if (focused != lastFocus) sendFocus(focused, true);
+        // READY is service discovery. A USB permission dialog can release the surface
+        // before the channel even opens. AV_SETUP_RESPONSE must precede our first focus.
+        if (focusSent && focused != lastFocus) sendFocus(focused, true);
     }
 
     private final ProtoWriter focus = new ProtoWriter(8); // not the reader thread's writer: also used from the UI sender thread
-    private boolean lastFocus;
+    private boolean focusSent, lastFocus;
 
     public boolean isStarted() {
         return started;
