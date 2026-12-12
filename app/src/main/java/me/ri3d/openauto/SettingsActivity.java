@@ -38,13 +38,13 @@ import me.ri3d.openauto.wireless.ManualLaunch;
 import me.ri3d.openauto.wireless.DirectGroup;
 
 /** Left navigation + right content panel. Rows are built from the implemented settings only. */
-public class SettingsActivity extends Activity {
+public class SettingsActivity extends LocalizedActivity {
     public static final String EXTRA_CATEGORY = "category";
-    static final int GENERAL = 0, VIDEO = 1, AUDIO = 2, INPUT = 3, BLUETOOTH = 4, WIRELESS = 5, DIAGNOSTICS = 6;
+    static final int GENERAL = 0, VIDEO = 1, AUDIO = 2, INPUT = 3, BLUETOOTH = 4, WIRELESS = 5, DIAGNOSTICS = 6, DASHBOARD = 7;
     private static final int[] LABELS = {R.string.cat_general, R.string.cat_video, R.string.cat_audio, R.string.cat_input,
-            R.string.cat_bluetooth, R.string.cat_wireless, R.string.cat_diagnostics};
+            R.string.cat_bluetooth, R.string.cat_wireless, R.string.cat_diagnostics, R.string.dashboard};
     private static final int[] ICONS = {IconView.SLIDERS, IconView.MONITOR, IconView.SPEAKER, IconView.TARGET,
-            IconView.BLUETOOTH, IconView.WIFI, IconView.ACTIVITY};
+            IconView.BLUETOOTH, IconView.WIFI, IconView.ACTIVITY, IconView.MONITOR};
     static final int[][] RES_SIZES = {{800, 480}, {1280, 720}, {1920, 1080}};
     static final int[] RES_VALUES = {480, 720, 1080};
 
@@ -73,7 +73,7 @@ public class SettingsActivity extends Activity {
 
     @Override protected void onRestart() {
         super.onRestart();
-        if (current == WIRELESS || current == BLUETOOTH || current == VIDEO || current == GENERAL) refresh();
+        if (current == DASHBOARD || current == WIRELESS || current == BLUETOOTH || current == VIDEO || current == GENERAL) refresh();
     }
 
     private void refresh() {
@@ -143,6 +143,7 @@ public class SettingsActivity extends Activity {
         rows.removeAllViews();
         switch (cat) {
             case GENERAL: buildGeneral(); break;
+            case DASHBOARD: buildDashboard(); break;
             case VIDEO: buildVideo(); break;
             case AUDIO: buildAudio(); break;
             case INPUT: buildInput(); break;
@@ -168,6 +169,14 @@ public class SettingsActivity extends Activity {
     private static final int[] BAR_LABELS = {R.string.bars_notch, R.string.bars_status, R.string.bars_full, R.string.bars_normal};
 
     private void buildGeneral() {
+        String[] languages = {"", "en", "de"};
+        add(Rows.choice(this, s(R.string.lang_label), null,
+                new String[]{s(R.string.lang_default), "English", "Deutsch"},
+                Math.max(0, indexOf(languages, prefs.raw().getString(Prefs.LANGUAGE, ""))), null, i -> {
+                    prefs.put(Prefs.LANGUAGE, languages[i]);
+                    recreate();
+                }));
+        add(Rows.action(this, s(R.string.dashboard), s(R.string.dashboard_desc), v -> show(DASHBOARD)));
         add(Rows.action(this, s(R.string.setup_title), s(R.string.setup_desc),
                 v -> SetupActivity.open(this, SetupActivity.Page.WELCOME)));
         add(Rows.toggle(this, s(R.string.set_keep_screen_on), s(R.string.set_keep_screen_on_desc), prefs.keepScreenOn(), null,
@@ -215,13 +224,80 @@ public class SettingsActivity extends Activity {
                 Math.max(0, indexOf(minimize, prefs.minimize())), null, i -> prefs.put(Prefs.MINIMIZE, minimize[i])));
         add(Rows.action(this, s(R.string.set_diagnostics), s(R.string.set_diagnostics_desc), v -> show(DIAGNOSTICS)));
         add(Rows.action(this, s(R.string.set_reset), s(R.string.set_reset_desc), v -> {
+            if (homeEnabled()) setHome(false);
             prefs.reset();
             ConnectionManager.get(this).applyMix(prefs.audioMix());
             Insets.systemBars(getWindow());
             Toast.makeText(this, R.string.reset_done, Toast.LENGTH_SHORT).show();
-            current = -1;
-            show(GENERAL);
+            recreate();
         }));
+    }
+
+    private android.content.ComponentName homeAlias() {
+        return new android.content.ComponentName(this, getPackageName() + ".CarHome");
+    }
+
+    private boolean homeEnabled() {
+        return getPackageManager().getComponentEnabledSetting(homeAlias()) ==
+                android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
+    }
+
+    private void setHome(boolean enabled) {
+        getPackageManager().setComponentEnabledSetting(homeAlias(), enabled ?
+                android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED :
+                android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                android.content.pm.PackageManager.DONT_KILL_APP);
+    }
+
+    private void displaySwitch(String key, int title, int description) {
+        add(Rows.toggle(this, s(title), s(description), prefs.raw().getBoolean(key, false), null, i -> prefs.put(key, i == 1)));
+    }
+
+    private void buildDashboard() {
+        add(Rows.choice(this, s(R.string.accent_label), null,
+                new String[]{s(R.string.accent_amber), s(R.string.accent_mint), s(R.string.accent_ice)},
+                prefs.raw().getInt(Prefs.ACCENT, 0), null, i -> prefs.put(Prefs.ACCENT, i)));
+        displaySwitch(Prefs.CLOCK_24, R.string.clock_label, R.string.clock_desc);
+        displaySwitch(Prefs.QUICK, R.string.quick_button, R.string.quick_button_desc);
+        displaySwitch(Prefs.DIM, R.string.night_dim, R.string.night_dim_desc);
+        if (ProjectionActivity.supportsPip(this)) displaySwitch(Prefs.AUTO_PIP, R.string.pip_label, R.string.pip_desc);
+        boolean floating = prefs.raw().getBoolean(Prefs.FLOAT, false);
+        add(Rows.toggle(this, s(R.string.float_label), s(R.string.float_description), floating && FloatingLauncher.allowed(this),
+                null, i -> {
+                    if (i == 1 && Build.VERSION.SDK_INT >= 23 && !FloatingLauncher.allowed(this)) {
+                        Toast.makeText(this, R.string.float_permission, Toast.LENGTH_LONG).show();
+                        try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                android.net.Uri.parse("package:" + getPackageName()))); }
+                        catch (RuntimeException missing) { Toast.makeText(this, R.string.setup_settings_missing, Toast.LENGTH_LONG).show(); }
+                    } else prefs.put(Prefs.FLOAT, i == 1);
+                    refresh();
+                }));
+        if (floating) {
+            add(Rows.stepper(this, s(R.string.float_size), s(R.string.float_size_desc), 40, 96, 8,
+                    prefs.raw().getInt(Prefs.FLOAT_SIZE, 56), value -> prefs.put(Prefs.FLOAT_SIZE, value)));
+            add(Rows.stepper(this, s(R.string.float_alpha), s(R.string.float_alpha_desc), 30, 100, 10,
+                    prefs.raw().getInt(Prefs.FLOAT_OPACITY, 90), value -> prefs.put(Prefs.FLOAT_OPACITY, value)));
+        }
+        add(Rows.toggle(this, s(R.string.car_home), s(R.string.home_desc), homeEnabled(), null, i -> {
+            setHome(i == 1);
+            refresh();
+        }));
+        if (homeEnabled()) add(Rows.action(this, s(R.string.pick_home), s(R.string.home_active), v -> {
+            try { startActivity(new Intent("android.settings.HOME_SETTINGS")); }
+            catch (RuntimeException missing) { Toast.makeText(this, R.string.setup_settings_missing, Toast.LENGTH_LONG).show(); }
+        }));
+    }
+
+    private void swipe(String key, int title, int initial) {
+        int count = ProjectionActivity.SHORTCUTS.length - (ProjectionActivity.supportsPip(this) ? 0 : 1);
+        String[] labels = new String[count];
+        for (int i = 0; i < count; i++) labels[i] = s(ProjectionActivity.SHORTCUTS[i]);
+        int selected = Math.min(count - 1, prefs.raw().getInt(key, initial));
+        add(Rows.action(this, s(title), labels[selected], v -> Dialogs.builder(this, title)
+                .setItems(labels, (dialog, index) -> {
+                    prefs.put(key, index);
+                    refresh();
+                }).show()));
     }
 
     private void setTrigger(String key, boolean value) {
@@ -377,6 +453,15 @@ public class SettingsActivity extends Activity {
     // ---- Input --------------------------------------------------------------------------------
 
     private void buildInput() {
+        boolean gestures = prefs.raw().getBoolean(Prefs.GESTURES, false);
+        add(Rows.toggle(this, s(R.string.gesture_label), s(R.string.gesture_desc), gestures, null, i -> {
+            prefs.put(Prefs.GESTURES, i == 1);
+            refresh();
+        }));
+        if (gestures) {
+            swipe(Prefs.LEFT_SWIPE, R.string.swipe_l, 0);
+            swipe(Prefs.RIGHT_SWIPE, R.string.swipe_r, 1);
+        }
         add(Rows.toggle(this, s(R.string.set_media_keys), s(R.string.set_media_keys_desc), prefs.mediaKeys(), null,
                 i -> prefs.put(Prefs.MEDIA_KEYS, i == 1)));
         add(Rows.choice(this, s(R.string.set_back_key), s(R.string.set_back_key_desc),

@@ -28,7 +28,10 @@ public final class Insets {
 
     /** Shows or hides the system bars; call from onCreate and again whenever the window regains focus. */
     public static void systemBars(Window w) {
-        String mode = new Prefs(w.getContext()).systemBars();
+        systemBars(w, new Prefs(w.getContext()).systemBars());
+    }
+
+    public static void systemBars(Window w, String mode) {
         // The theme starts every window without a status bar; only "normal" brings it back.
         if ("normal".equals(mode)) {
             w.clearFlags(WindowManager.LayoutParams.FLAG_FULLSCREEN);

@@ -10,6 +10,11 @@ import me.ri3d.openauto.media.AudioMix;
 public final class Prefs {
     public static final String RES = "video_res";            // 480 | 720 | 1080
     public static final String FPS = "video_fps";            // 30 | 60
+    public static final String LANGUAGE = "language", ACCENT = "accent", QUICK = "quick_menu",
+            GESTURES = "edge_gestures", LEFT_SWIPE = "swipe_left", RIGHT_SWIPE = "swipe_right",
+            FLOAT = "floating_button", FLOAT_SIZE = "floating_size", FLOAT_OPACITY = "floating_opacity",
+            AUTO_PIP = "pip_home", CLOCK_24 = "clock_24", DIM = "night_dim";
+
     public static final String DPI = "video_dpi";            // 80..240
     public static final String FIT = "video_fit";            // fill | bars
     public static final String DECODER = "video_decoder";    // hw | sw
@@ -125,6 +130,7 @@ public final class Prefs {
 
     public static final String BOOT = "launch_boot", WAKE = "launch_wake", TRIGGER_BT = "launch_bt",
             TRIGGER_WIFI = "launch_ssid", DIRECT = "wifi_direct", PREFER_5 = "prefer_5";
+    public static final String RETRY_QUALITY = "retry_quality";
     private static final String RECENT = "recent_phones";
 
     private String recent() {
@@ -147,7 +153,10 @@ public final class Prefs {
                 .putBoolean(SETUP_FINISHED, true).apply();
     }
 
-    public void forgetManual() { sp.edit().remove(RECENT).remove(MANUAL_IP).remove(MANUAL_PORT).remove(CONNECT_ON_LAUNCH).apply(); }
+    public void forgetManual() {
+        sp.edit().remove(RECENT).remove(MANUAL_IP).remove(MANUAL_PORT)
+                .remove(CONNECT_ON_LAUNCH).remove(RETRY_QUALITY).apply();
+    }
     public boolean connectOnLaunch() { return sp.getBoolean(CONNECT_ON_LAUNCH, false); }
 
     public String apSsid() { return sp.getString(AP_SSID, null); }

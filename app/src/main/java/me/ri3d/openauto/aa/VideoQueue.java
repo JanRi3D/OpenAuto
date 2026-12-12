@@ -197,6 +197,7 @@ public final class VideoQueue {
     private static int parameterSetEnd(byte[] d, int off, int len, boolean hevc) {
         int end = off + len;
         int p = H264.nalStart(d, off, end);
+        if (hevc && p >= 0 && ((d[p] >> 1) & 63) == 35) p = H264.nalStart(d, p + 2, end);
         if (p < 0 || (hevc ? ((d[p] >> 1) & 63) != 32 : (d[p] & 0x1F) != 7)) return 0;
         while (true) {
             int next = H264.nalStart(d, p + 1, end);

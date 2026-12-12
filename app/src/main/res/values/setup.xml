@@ -41,7 +41,7 @@
 
     <string name="setup_wireless">Wireless setup</string>
     <string name="setup_wireless_title">Choose a wireless mode</string>
-    <string name="setup_wireless_desc">Manual Wi-Fi works on older radios too. Automatic pairing needs Bluetooth and a hotspot on this device.</string>
+    <string name="setup_wireless_desc">Manual Wi-Fi works on older radios too. Automatic pairing needs Bluetooth and either a hotspot or Wi-Fi Direct on this device.</string>
     <string name="setup_manual">Manual Wi-Fi</string>
     <string name="setup_manual_desc">Use a phone hotspot or shared Wi-Fi</string>
     <string name="setup_automatic">Automatic pairing</string>

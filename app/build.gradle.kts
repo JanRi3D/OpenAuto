@@ -13,8 +13,8 @@ android {
         applicationId = "me.ri3d.openauto"
         minSdk = 16
         targetSdk = 36
-        versionCode = 13
-        versionName = "0.12.0"
+        versionCode = 14
+        versionName = "0.13.0"
         ndk {
             abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
         }
@@ -43,6 +43,8 @@ android {
         }
     }
 
+    bundle.language.enableSplit = false // both in-app languages must be available offline
+
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("release")
@@ -66,7 +68,7 @@ android {
         // NewApi and MissingPermission stay fatal: they guard the API 16 baseline and runtime permissions.
         disable += listOf(
             "SpUsage",               // text sizes are dp on purpose: head units have no font scaling and fixed layouts
-            "RtlHardcoded",          // landscape head-unit UI, English, left-to-right only
+            "RtlHardcoded",          // landscape head-unit UI, English/German, left-to-right only
             "UnusedResources",       // strings are added one stage ahead of the code that uses them
             "DuplicateIncludedIds",  // tile_main and shortcut children are looked up via their parent
             "NestedWeights", "UselessParent", "RelativeOverlap",

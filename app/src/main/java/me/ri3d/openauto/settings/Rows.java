@@ -202,14 +202,14 @@ public final class Rows {
                 cb.onStep(n);
             }
         };
-        g.addView(stepButton(c, IconView.MINUS, -1, l));
+        g.addView(stepButton(c, IconView.MINUS, -1, l, title));
         g.addView(val);
-        g.addView(stepButton(c, IconView.PLUS, 1, l));
+        g.addView(stepButton(c, IconView.PLUS, 1, l, title));
         row.addView(g);
         return row;
     }
 
-    private static View stepButton(Context c, int icon, int dir, View.OnClickListener l) {
+    private static View stepButton(Context c, int icon, int dir, View.OnClickListener l, CharSequence title) {
         FrameLayout f = new FrameLayout(c);
         f.setBackgroundResource(R.drawable.bg_stepper);
         f.setLayoutParams(lp(px(c, R.dimen.stepper_w), px(c, R.dimen.seg_h)));
@@ -221,7 +221,7 @@ public final class Rows {
         f.addView(iv, ilp);
         f.setTag(dir);
         f.setFocusable(true);
-        f.setContentDescription(c.getString(dir > 0 ? R.string.dpi_increase : R.string.dpi_decrease));
+        f.setContentDescription(title + (dir > 0 ? " +" : " −"));
         f.setOnClickListener(l);
         f.setClickable(true);
         return f;

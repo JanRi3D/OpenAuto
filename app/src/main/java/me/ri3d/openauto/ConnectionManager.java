@@ -74,6 +74,7 @@ public final class ConnectionManager implements Session.Listener {
 
     public interface Listener {
         void onConnectionChanged(ConnectionManager m);
+        default void onProjectionVisibilityChanged(ConnectionManager m) { }
     }
 
     private static ConnectionManager instance;
@@ -108,7 +109,6 @@ public final class ConnectionManager implements Session.Listener {
     private int recoveryId;
     private boolean reconnecting;
     private boolean forcePcm, forceAvc;
-    private static final String RETRY_QUALITY = "retry_quality";
     private LinkInfo link;
     private String linkKey;
     private String manualHost;
@@ -250,7 +250,7 @@ public final class ConnectionManager implements Session.Listener {
         wirelessMode = false;
         if (device == null) device = findUsbCandidate();
         if (device == null) {
-            setPhase(Phase.ERROR, app.getString(R.string.err_no_usb_device));
+            setPhase(Phase.ERROR, LocalizedActivity.strings(app).getString(R.string.err_no_usb_device));
             return;
         }
         proceedUsb(device);
@@ -300,7 +300,7 @@ public final class ConnectionManager implements Session.Listener {
             if (phase != Phase.USB_PERMISSION) return;
             UsbDevice d = usb.getDeviceList().get(permissionDevice);
             if (d == null) {
-                setPhase(Phase.ERROR, app.getString(R.string.err_usb_detached));
+                setPhase(Phase.ERROR, LocalizedActivity.strings(app).getString(R.string.err_usb_detached));
                 return;
             }
             if (usb.hasPermission(d)) {
@@ -349,7 +349,7 @@ public final class ConnectionManager implements Session.Listener {
             main.post(() -> {
                 if (phase != Phase.USB_SWITCHING) return;
                 if (error != null) {
-                    setPhase(Phase.ERROR, app.getString(R.string.err_aoa, error));
+                    setPhase(Phase.ERROR, LocalizedActivity.strings(app).getString(R.string.err_aoa, error));
                     return;
                 }
                 // The phone now re-enumerates as 18D1:2D00/2D01; ATTACHED arrives via the receiver.
@@ -361,7 +361,7 @@ public final class ConnectionManager implements Session.Listener {
                     if (acc != null && Aoa.isAccessory(acc)) {
                         proceedUsb(acc);
                     } else if (System.currentTimeMillis() - switchStartedAt > SWITCH_TIMEOUT_MS) {
-                        setPhase(Phase.ERROR, app.getString(R.string.err_aoa_timeout));
+                        setPhase(Phase.ERROR, LocalizedActivity.strings(app).getString(R.string.err_aoa_timeout));
                     } else {
                         main.postDelayed(pollAccessory, 500);
                     }
@@ -385,7 +385,7 @@ public final class ConnectionManager implements Session.Listener {
                 boolean granted = intent.getBooleanExtra(UsbManager.EXTRA_PERMISSION_GRANTED, false);
                 if (phase != Phase.USB_PERMISSION) return;
                 if (!granted || device == null) {
-                    setPhase(Phase.ERROR, app.getString(R.string.err_usb_permission));
+                    setPhase(Phase.ERROR, LocalizedActivity.strings(app).getString(R.string.err_usb_permission));
                 } else {
                     proceedUsb(device);
                 }
@@ -399,7 +399,7 @@ public final class ConnectionManager implements Session.Listener {
             } else if (UsbManager.ACTION_USB_DEVICE_DETACHED.equals(action) && device != null) {
                 addLog("USB detached " + device.getDeviceName());
                 if (session != null && usbMode && Aoa.isAccessory(device)) {
-                    session.close(app.getString(R.string.err_usb_detached));
+                    session.close(LocalizedActivity.strings(app).getString(R.string.err_usb_detached));
                 } else if (phase == Phase.IDLE || phase == Phase.ERROR) {
                     for (Listener l : new ArrayList<>(listeners)) l.onConnectionChanged(ConnectionManager.this);
                 }
@@ -439,8 +439,8 @@ public final class ConnectionManager implements Session.Listener {
                 main.post(() -> {
                     if (phase != Phase.CONNECTING || attempt != tcpAttempt) return;
                     addLog("TCP " + endpoint + ": " + e);
-                    String reason = isSelfMode() ? app.getString(R.string.err_self_tcp)
-                            : app.getString(R.string.err_tcp, endpoint);
+                    String reason = isSelfMode() ? LocalizedActivity.strings(app).getString(R.string.err_self_tcp)
+                            : LocalizedActivity.strings(app).getString(R.string.err_tcp, endpoint);
                     if (!reconnecting || !retryDropped(reason, false)) setPhase(Phase.ERROR, reason);
                 });
             }
@@ -467,17 +467,17 @@ public final class ConnectionManager implements Session.Listener {
         resetRecovery();
         usbMode = false;
         wirelessMode = true;
-        if (!Perms.hasBluetooth(app)) { setPhase(Phase.ERROR, app.getString(R.string.bt_permission)); return; }
-        if (prefs.direct() ? !DirectGroup.supported(app) : !Hotspot.supported(app)) { setPhase(Phase.ERROR, app.getString(R.string.err_hotspot_unsupported)); return; }
-        if (!Perms.hasHotspot(app)) { setPhase(Phase.ERROR, app.getString(R.string.err_location_permission)); return; }
+        if (!Perms.hasBluetooth(app)) { setPhase(Phase.ERROR, LocalizedActivity.strings(app).getString(R.string.bt_permission)); return; }
+        if (prefs.direct() ? !DirectGroup.supported(app) : !Hotspot.supported(app)) { setPhase(Phase.ERROR, LocalizedActivity.strings(app).getString(R.string.err_hotspot_unsupported)); return; }
+        if (!Perms.hasHotspot(app)) { setPhase(Phase.ERROR, LocalizedActivity.strings(app).getString(R.string.err_location_permission)); return; }
         // The guide asks the user to enable Bluetooth. It can still turn off between screens.
         final BluetoothAdapter bt;
         try {
             bt = BluetoothAdapter.getDefaultAdapter();
-            if (bt == null) { setPhase(Phase.ERROR, app.getString(R.string.err_bt_none)); return; }
-            if (!bt.isEnabled()) { setPhase(Phase.ERROR, app.getString(R.string.err_bt_off)); return; }
+            if (bt == null) { setPhase(Phase.ERROR, LocalizedActivity.strings(app).getString(R.string.err_bt_none)); return; }
+            if (!bt.isEnabled()) { setPhase(Phase.ERROR, LocalizedActivity.strings(app).getString(R.string.err_bt_off)); return; }
         } catch (SecurityException e) {
-            setPhase(Phase.ERROR, app.getString(R.string.bt_permission));
+            setPhase(Phase.ERROR, LocalizedActivity.strings(app).getString(R.string.bt_permission));
             return;
         }
         setPhase(Phase.HOTSPOT, null);
@@ -617,7 +617,7 @@ public final class ConnectionManager implements Session.Listener {
         } catch (Exception e) {
             try { t.close(); } catch (IOException ignored) { }
             if (wirelessMode) stopWireless();
-            setPhase(Phase.ERROR, app.getString(R.string.err_credentials, e.getMessage()));
+            setPhase(Phase.ERROR, LocalizedActivity.strings(app).getString(R.string.err_credentials, e.getMessage()));
             return;
         }
         media = new AndroidMedia(app);
@@ -629,7 +629,7 @@ public final class ConnectionManager implements Session.Listener {
         cfg.wifi = !isUsb() && !isSelfMode();
         link = cfg.wifi && !wirelessMode ? LinkInfo.station(app) : new LinkInfo(hotspot == null ? 0 : hotspot.frequency(), 0);
         linkKey = wirelessMode ? "bt/" + prefs.btPhone() : ManualAddress.endpoint(manualHost == null ? "" : manualHost, manualPort);
-        boolean degraded = linkKey.equals(prefs.raw().getString(RETRY_QUALITY, ""));
+        boolean degraded = linkKey.equals(prefs.raw().getString(Prefs.RETRY_QUALITY, ""));
         PlaybackProfile profile = new PlaybackProfile(prefs.res(), prefs.fps(), link.frequency, link.signal,
                 cfg.wifi && prefs.autoQuality(), degraded);
         cfg.setResolution(profile.height);
@@ -766,12 +766,12 @@ public final class ConnectionManager implements Session.Listener {
         if (!s.config().wifi || media == null) return;
         boolean troubled = PlaybackProfile.troubled(media.mediaAudio.refills, media.video.restarts, s.stats.audio.interruptions);
         if (media.video.framesRendered > 0) {
-            if (troubled && prefs.autoQuality()) prefs.put(RETRY_QUALITY, linkKey);
-            else if (linkKey.equals(prefs.raw().getString(RETRY_QUALITY, ""))) prefs.raw().edit().remove(RETRY_QUALITY).apply();
+            if (troubled && prefs.autoQuality()) prefs.put(Prefs.RETRY_QUALITY, linkKey);
+            else if (linkKey.equals(prefs.raw().getString(Prefs.RETRY_QUALITY, ""))) prefs.raw().edit().remove(Prefs.RETRY_QUALITY).apply();
         }
         String report = s.config().videoHeight + "p" + (s.config().hevc ? " HEVC" : " AVC") + link
                 + "\n" + s.stats.summary() + "\n" + media.video.stats() + "\n" + media.mediaAudio.stats()
-                + "\n" + app.getString(troubled ? (prefs.autoQuality() ? R.string.backoff_active : R.string.backoff_hint)
+                + "\n" + LocalizedActivity.strings(app).getString(troubled ? (prefs.autoQuality() ? R.string.backoff_active : R.string.backoff_hint)
                         : R.string.health_stable);
         prefs.put(Prefs.PLAYBACK_REPORT, report);
     }
@@ -927,8 +927,13 @@ public final class ConnectionManager implements Session.Listener {
     private Runnable leaveProjection;
 
     /** The projection screen registers how to close itself when the phone asks for native focus (its Exit entry). */
+    boolean projectionVisible() { return leaveProjection != null; }
+
     public void setLeaveProjectionHandler(Runnable r) {
         leaveProjection = r;
+        for (Listener listener : new ArrayList<>(listeners)) {
+            listener.onProjectionVisibilityChanged(this);
+        }
     }
 
     @Override public void onTrack(Session s, String title, String artist, String album, byte[] art) {
@@ -1000,7 +1005,7 @@ public final class ConnectionManager implements Session.Listener {
         cancelSwitchWait();
         final Session ses = session;
         if (ses != null) {
-            sender.post(() -> ses.requestShutdown(app.getString(R.string.stopped_by_user)));
+            sender.post(() -> ses.requestShutdown(LocalizedActivity.strings(app).getString(R.string.stopped_by_user)));
         } else if (phase != Phase.IDLE) {
             stopWireless();
             setPhase(Phase.IDLE, null);

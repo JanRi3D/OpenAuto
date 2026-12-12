@@ -349,3 +349,40 @@ one refill in 17 seconds (longest gap 481 ms). The adaptive reserve now includes
 interval at startup for packets longer than 30 ms. A 21-second repeat showed 30.1 fps, 632
 video acknowledgements, no video discards, audio refills, dropped PCM or write errors (longest
 gap 461 ms). These were two short local TCP runs, not a radio or physical Wi-Fi measurement.
+
+## Projection and audio in 0.13.0
+
+A scripted phone streamed 720p at 30 fps over the emulator’s local TCP connection. The test
+delayed acknowledgements by 130 ms and held music for 420 ms every five seconds, then sent
+the backlog in a burst. Music used 1,024-frame stereo PCM blocks at 48 kHz. The AVC run
+looped the bundled trial clip. The HEVC run used a synthetic one-second 720p test pattern
+with repeated headers and no B-frames.
+
+| Emulator and codec | Time | Rendered / received | Mean fps | Longest music gap | Music refills |
+|---|---:|---:|---:|---:|---:|
+| Android 4.1, AVC before mixer adjustment | 21 s | 635 / 636 | 30.1 | 445 ms | 1 |
+| Android 4.1, AVC after mixer adjustment | 72 s | 2,151 / 2,151 | 30.0 | 444 ms | 0 |
+| Android 17, AVC | 69 s | 2,067 / 2,068 | 30.0 | 443 ms | 0 |
+| Android 17, HEVC | 58 s | 1,725 / 1,726 | 30.1 | 444 ms | 0 |
+
+All four sessions reported zero discarded video units, dropped PCM frames and audio write
+errors. Counts reflect the instant of disconnect. The first legacy run refilled once
+during the first burst. For Android versions before 5.0, wireless adaptive music now
+starts with up to 100 ms of extra audio based on the driver’s minimum buffer (47 ms here).
+The player counts the actual frames queued before starting playback. Its target still
+falls during stable playback.
+
+On Android 17 the projection entered picture-in-picture from Quick settings and from Home
+with AVC. With HEVC the emulator selected `c2.goldfish.hevc.decoder`, entered pinned mode
+on Home and returned to full projection. The German dashboard and settings were checked
+on both Android versions.
+
+In a separate Android 4.1 check, pressing Home displayed the floating return button.
+Tapping it reopened projection and removed the button. The peer logged video focus lost
+and regained. Video paused for 9.48 s while the launcher was in front, so the session
+average of 15.6 fps includes that intentional pause. Music continued with no refills.
+
+These short tests measure decoder and player behaviour under repeatable stalls. They do
+not measure real shared Wi-Fi congestion, audible quality, or a phone’s choice of encoder.
+Automatic pairing, overlay behaviour on radio firmware, call audio, voice capture and
+physical controls still need hardware testing.

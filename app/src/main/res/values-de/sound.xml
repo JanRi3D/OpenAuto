@@ -1,0 +1,28 @@
+<resources>
+    <string name="music_output">Musikausgabe</string>
+    <string name="voice_output">Navigation und Assistent</string>
+    <string name="alert_output">Ausgabe der Systemtöne</string>
+    <string name="output_stream_desc">Android-Lautstärkeregler für diesen Kanal wählen. Manche Radios fassen Kanäle zusammen.</string>
+    <string name="stream_music">Musik</string>
+    <string name="stream_call">Anruf</string>
+    <string name="stream_alert">Hinweise</string>
+    <string name="system_focus">Andere Tonquellen pausieren</string>
+    <string name="system_focus_desc">Während der Wiedergabe Audiofokus anfordern. Kann auf unterstützten Geräten den UKW-Ton stummschalten.</string>
+    <string name="now_playing">Android-Mediensteuerung</string>
+    <string name="now_playing_desc">Titel, Interpret und Cover an Android übergeben und Medientasten nutzen. Gilt nicht im lokalen Modus.</string>
+    <string name="call_audio">Vorrang für Anrufe</string>
+    <string name="call_audio_desc">Bei Anrufen Projektion stummschalten und Mikrofon freigeben. Telefonate laufen über das Smartphone oder die Bluetooth-Freisprechanlage.</string>
+    <string name="call_screen">Bei Anrufen in Android Auto bleiben</string>
+    <string name="call_screen_desc">Karte während des Anrufs sichtbar halten. Manche Radios zeigen immer ihre Telefon-App.</string>
+    <string name="speed_level">Tempoabhängige Lautstärke</string>
+    <string name="speed_level_desc">Bei GPS-Freigabe im Stand mit 80% des Musikpegels beginnen und bei 108 km/h den vollen Pegel erreichen.</string>
+    <string name="mic_source">Mikrofonquelle</string>
+    <string name="mic_source_desc">Anderen Eingang wählen, wenn der Assistent nichts hört.</string>
+    <string name="source_speech">Sprache</string>
+    <string name="source_mic">Mikro</string>
+    <string name="source_voice">Sprachchat</string>
+    <string name="echo_cancel">Echounterdrückung</string>
+    <string name="noise_suppress">Rauschunterdrückung</string>
+    <string name="auto_gain">Automatische Mikrofonverstärkung</string>
+    <string name="mic_effect_desc">Nutzt den Audioprozessor des Radios, falls verfügbar. Bei verzerrter Sprache ausschalten.</string>
+</resources>

@@ -39,6 +39,17 @@ public class VideoQueueTest {
         assertEquals(2, c.acks);
     }
 
+    @Test public void hevcAcceptsAccessUnitDelimiterBeforeVps() throws Exception {
+        VideoQueue q = queue(new Counter(), 4);
+        q.useHevc();
+        q.setOpen(true);
+        offer(q, hex("00000001460150000000014001aa0000014201bb0000014401cc0000012601dd"));
+        assertEquals(2, q.size());
+        VideoQueue.Unit config = q.take(5);
+        assertTrue(config.config);
+        assertEquals(26, config.len);
+    }
+
     private static final class Counter implements Media.VideoOut.Feedback {
         int acks, keyframeRequests;
 

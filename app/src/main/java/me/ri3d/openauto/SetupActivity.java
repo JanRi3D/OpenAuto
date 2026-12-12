@@ -39,7 +39,7 @@ import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 
 /** Shared first-run and connection guide. Changes stay local until Save or Connect. */
-public class SetupActivity extends Activity {
+public class SetupActivity extends LocalizedActivity {
     enum Page { WELCOME, WIRELESS, MANUAL, FIND, AUTOMATIC, WIRED, SELF }
     private PhoneSearch search;
 

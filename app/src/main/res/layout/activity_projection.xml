@@ -30,6 +30,25 @@
 
     <include layout="@layout/wireless_status" />
 
+    <FrameLayout
+        android:id="@+id/quick_button"
+        android:layout_width="@dimen/back_h"
+        android:layout_height="@dimen/back_h"
+        android:layout_gravity="bottom|left"
+        android:layout_margin="8dp"
+        android:background="@drawable/bg_back"
+        android:contentDescription="@string/quick_title"
+        android:focusable="false"
+        android:visibility="gone">
+
+        <me.ri3d.openauto.ui.IconView
+            android:layout_width="@dimen/back_icon"
+            android:layout_height="@dimen/back_icon"
+            android:layout_gravity="center"
+            app:icon="sliders"
+            app:iconColor="@color/fg" />
+    </FrameLayout>
+
     <TextView
         android:id="@+id/stats_overlay"
         android:layout_width="wrap_content"

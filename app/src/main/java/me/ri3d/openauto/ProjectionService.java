@@ -16,7 +16,22 @@ import android.util.Log;
  * Foreground service that exists only while a session is alive, so the process keeps its priority
  * when the projection activity is paused and the connection is not torn down by memory pressure.
  */
-public class ProjectionService extends Service {
+public class ProjectionService extends Service implements ConnectionManager.Listener,
+        android.content.SharedPreferences.OnSharedPreferenceChangeListener {
+    private FloatingLauncher floating;
+    private ConnectionManager manager;
+
+    @Override public void onProjectionVisibilityChanged(ConnectionManager connection) {
+        onConnectionChanged(connection);
+    }
+
+    @Override public void onConnectionChanged(ConnectionManager connection) {
+        floating.update(connection.isConnected() && !connection.projectionVisible());
+    }
+
+    @Override public void onSharedPreferenceChanged(android.content.SharedPreferences prefs, String key) {
+        if (key == null || key.startsWith("floating_")) onConnectionChanged(manager);
+    }
     private static final int NOTIFICATION_ID = 1;
     private static final String CHANNEL = "projection";
     private static final String WIFI_CLIENT = "wifi_client";
@@ -35,6 +50,11 @@ public class ProjectionService extends Service {
     public void onCreate() {
         super.onCreate();
         startForeground(NOTIFICATION_ID, buildNotification());
+        manager = ConnectionManager.get(this);
+        floating = new FloatingLauncher(this, manager.prefs());
+        manager.prefs().raw().registerOnSharedPreferenceChangeListener(this);
+        manager.addListener(this);
+        onConnectionChanged(manager);
     }
 
     @Override
@@ -81,7 +101,7 @@ public class ProjectionService extends Service {
             b = new Notification.Builder(this);
         }
         b.setContentTitle(getString(R.string.app_name))
-                .setContentText(getString(R.string.notification_text))
+                .setContentText(LocalizedActivity.strings(this).getString(R.string.notification_text))
                 .setSmallIcon(R.drawable.ic_stat_openauto)
                 .setContentIntent(pi)
                 .setOngoing(true);
@@ -90,6 +110,9 @@ public class ProjectionService extends Service {
 
     @Override
     public void onDestroy() {
+        manager.removeListener(this);
+        manager.prefs().raw().unregisterOnSharedPreferenceChangeListener(this);
+        floating.hide();
         setWifiActive(false);
         stopForeground(true);
         super.onDestroy();

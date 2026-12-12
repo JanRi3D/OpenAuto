@@ -18,6 +18,7 @@ import android.widget.TextView;
 
 import me.ri3d.openauto.settings.PairedPhones;
 import me.ri3d.openauto.settings.Prefs;
+import me.ri3d.openauto.settings.DashboardStyle;
 import me.ri3d.openauto.ui.ClockView;
 import me.ri3d.openauto.ui.Dialogs;
 import me.ri3d.openauto.ui.IconView;
@@ -29,7 +30,7 @@ import me.ri3d.openauto.wireless.ManualLaunch;
 import me.ri3d.openauto.wireless.Startup;
 
 /** Dashboard with one launch target per connection mode. */
-public class LauncherActivity extends Activity implements ConnectionManager.Listener {
+public class LauncherActivity extends LocalizedActivity implements ConnectionManager.Listener {
     private View wireless, wired, self;
     private View minimize;
     private View statusBox, statusDot;
@@ -99,7 +100,12 @@ public class LauncherActivity extends Activity implements ConnectionManager.List
     /** Only an explicit launcher start can schedule a connection. Returning from a child screen cannot. */
     private void prepareLaunch(Intent intent) {
         cancelLaunch();
-        if (!Intent.ACTION_MAIN.equals(intent.getAction()) || !intent.hasCategory(Intent.CATEGORY_LAUNCHER)
+        boolean home = intent.hasCategory(Intent.CATEGORY_HOME);
+        if (home && cm.isConnected()) {
+            ProjectionActivity.open(this);
+            return;
+        }
+        if (!Intent.ACTION_MAIN.equals(intent.getAction()) || (!home && !intent.hasCategory(Intent.CATEGORY_LAUNCHER))
                 || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
                 || intent.hasExtra("connect_ip") || intent.hasExtra("dump_threads")
                 || cm.isBusy() || prefs.shouldShowSetup()
@@ -194,6 +200,7 @@ public class LauncherActivity extends Activity implements ConnectionManager.List
     @Override
     protected void onStart() {
         super.onStart();
+        ((ClockView) findViewById(R.id.clock)).refresh();
         String action = prefs.minimize();
         minimize.setVisibility("off".equals(action) ? View.GONE : View.VISIBLE);
         minimize.setContentDescription(getString("close".equals(action) ? R.string.minimize_close : R.string.minimize));
@@ -328,6 +335,10 @@ public class LauncherActivity extends Activity implements ConnectionManager.List
     }
 
     private void render() {
+        int accent = DashboardStyle.accent(prefs.raw().getInt(Prefs.ACCENT, 0));
+        for (int id : new int[]{R.id.quick_video, R.id.quick_audio, R.id.quick_bluetooth}) {
+            ((IconView) findViewById(id).findViewById(R.id.icon)).setColor(accent);
+        }
         boolean usbHost = cm.usbHostAvailable();
         boolean phoneOnUsb = usbHost && cm.findUsbCandidate() != null;
         if (phoneOnUsb || cm.isBusy()) cancelLaunch();
@@ -397,8 +408,10 @@ public class LauncherActivity extends Activity implements ConnectionManager.List
         Resources r = getResources();
         int fg = r.getColor(accent ? R.color.on_accent : R.color.fg);
         int sub = r.getColor(accent ? R.color.on_accent_sub : R.color.muted);
-        tile.setBackgroundResource(accent ? R.drawable.bg_tile_accent : R.drawable.bg_tile);
-        ((IconView) tile.findViewById(R.id.icon)).setColor(accent ? fg : r.getColor(R.color.accent));
+        int palette = prefs.raw().getInt(Prefs.ACCENT, 0);
+        if (accent && palette > 0) DashboardStyle.apply(tile, palette);
+        else tile.setBackgroundResource(accent ? R.drawable.bg_tile_accent : R.drawable.bg_tile);
+        ((IconView) tile.findViewById(R.id.icon)).setColor(accent ? fg : DashboardStyle.accent(palette));
         ((IconView) tile.findViewById(R.id.arrow)).setColor(sub);
         ((TextView) tile.findViewById(R.id.title)).setTextColor(fg);
         TextView status = (TextView) tile.findViewById(R.id.status);

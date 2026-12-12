@@ -1,0 +1,34 @@
+<resources>
+    <string name="radio_gps">Radio-GPS teilen</string>
+    <string name="radio_gps_desc">Bei sichtbarer Projektion den genauen Standort auf Anfrage von Android Auto an das verbundene Smartphone senden.</string>
+    <string name="gps_missing">Dieses Radio hat kein GPS. Android Auto kann den Standort des Smartphones verwenden.</string>
+    <string name="gps_off">Standort aktivieren</string>
+    <string name="gps_off_desc">Standorteinstellungen des Radios öffnen, um GPS zu aktivieren</string>
+    <string name="gps_denied">Ohne Zugriff auf den genauen Standort bleibt die GPS-Freigabe aus.</string>
+    <string name="rotary">Drehregler und Pfeiltasten</string>
+    <string name="rotary_desc">Mit Regler oder Pfeiltasten navigieren. Zum Auswählen den Regler oder die Eingabetaste drücken.</string>
+    <string name="reverse_wheel">Drehrichtung umkehren</string>
+    <string name="reverse_wheel_desc">Scrollrichtung des Drehreglers umkehren</string>
+    <string name="learn_button">Taste belegen</string>
+    <string name="learn_button_desc">Funktion einer Lenkrad-, Radio- oder Tastaturtaste während der Projektion festlegen.</string>
+    <string name="press_button">Taste drücken und loslassen</string>
+    <string name="learn_hint">Nur Tasten, die Android an OpenAuto weitergibt, können belegt werden. Mit Zurück abbrechen.</string>
+    <string name="key_label">Taste %1$s</string>
+    <string name="scan_label">Scan-Code %1$d</string>
+    <string name="choose_mapping">Aktion für %1$s wählen</string>
+    <string name="action_toggle_play">Wiedergabe oder Pause</string>
+    <string name="action_next">Nächster Titel</string>
+    <string name="action_previous">Vorheriger Titel</string>
+    <string name="action_assistant">Sprachassistent</string>
+    <string name="action_home">Android Auto-Startseite</string>
+    <string name="action_back">Zurück in Android Auto</string>
+    <string name="action_enter">Auswählen</string>
+    <string name="action_previous_item">Zurückscrollen</string>
+    <string name="action_next_item">Weiterscrollen</string>
+    <string name="action_up">Nach oben</string>
+    <string name="action_down">Nach unten</string>
+    <string name="action_left">Links</string>
+    <string name="action_right">Rechts</string>
+    <string name="action_ignore">Keine Aktion</string>
+    <string name="remove_mapping">Belegung entfernen</string>
+</resources>

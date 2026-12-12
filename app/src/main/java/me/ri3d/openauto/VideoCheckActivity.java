@@ -30,7 +30,7 @@ import me.ri3d.openauto.ui.Insets;
 import me.ri3d.openauto.ui.Ui;
 
 /** A disposable decoder and Surface, independent of the phone's projection session. */
-public final class VideoCheckActivity extends Activity implements SurfaceHolder.Callback {
+public final class VideoCheckActivity extends LocalizedActivity implements SurfaceHolder.Callback {
     private Thread worker;
     private TextView progress, apply;
     private LinearLayout results;

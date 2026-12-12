@@ -82,12 +82,25 @@
             android:windowSoftInputMode="adjustPan" />
         <activity
             android:name=".ProjectionActivity"
+            android:resizeableActivity="true"
+            android:supportsPictureInPicture="true"
             android:configChanges="orientation|screenSize|keyboard|keyboardHidden|navigation|screenLayout|uiMode"
             android:exported="false"
             android:launchMode="singleTask"
             android:screenOrientation="landscape"
             android:theme="@style/Theme.OpenAuto.Projection" />
 
+        <activity-alias
+            android:name=".CarHome"
+            android:enabled="false"
+            android:exported="true"
+            android:targetActivity=".LauncherActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.HOME" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity-alias>
         <receiver android:name=".StartupReceiver" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

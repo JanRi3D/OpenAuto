@@ -7,13 +7,15 @@ import android.content.IntentFilter;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.format.DateFormat;
-import android.text.format.DateUtils;
 import android.text.style.RelativeSizeSpan;
 import android.util.AttributeSet;
 import android.widget.TextView;
 
 import java.text.DateFormatSymbols;
 import java.util.Date;
+import java.util.Locale;
+import java.text.SimpleDateFormat;
+import me.ri3d.openauto.settings.Prefs;
 
 /**
  * Clock and optional launcher date. Updated by ACTION_TIME_TICK (once a minute) instead of a
@@ -39,17 +41,18 @@ public class ClockView extends TextView {
         refresh();
     }
 
-    private void refresh() {
+    public void refresh() {
         Date now = new Date();
-        String time = DateFormat.getTimeFormat(getContext()).format(now);
+        boolean force24 = new Prefs(getContext()).raw().getBoolean(Prefs.CLOCK_24, false);
+        Locale locale = getResources().getConfiguration().locale;
+        String time = force24 ? new SimpleDateFormat("HH:mm", locale).format(now) : DateFormat.getTimeFormat(getContext()).format(now);
         if (date == null) {
             setText(time);
             return;
         }
-        date.setText(DateUtils.formatDateTime(getContext(), now.getTime(),
-                DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_WEEKDAY | DateUtils.FORMAT_NO_YEAR));
+        date.setText(new SimpleDateFormat("de".equals(locale.getLanguage()) ? "EEEE, d. MMMM" : "EEEE, MMMM d", locale).format(now));
         SpannableString display = new SpannableString(time);
-        if (!DateFormat.is24HourFormat(getContext())) {
+        if (!force24 && !DateFormat.is24HourFormat(getContext())) {
             for (String period : DateFormatSymbols.getInstance().getAmPmStrings()) {
                 int start = time.indexOf(period);
                 if (start >= 0 && !period.isEmpty()) {

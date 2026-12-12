@@ -17,6 +17,26 @@ public class PlayoutTest {
         assertTrue("stable sessions should still shed excess latency", p.targetMs() < 543);
     }
 
+    @Test public void legacyMixerHasOneExtraBufferAtStartupAndStillSettles() {
+        Playout p = new Playout();
+        p.legacyMixer(48000, 2229);
+        assertEquals(547, p.targetMs());
+        p.legacyMixer(48000, 2229);
+        assertEquals(547, p.targetMs());
+        for (int i = 0; i < 1000; i++) p.arrival(1000L + i * 21);
+        assertTrue(p.targetMs() < 500);
+        p.legacyMixer(48000, 19200);
+        assertEquals(600, p.targetMs());
+    }
+
+    @Test public void reserveCountsHardwareFramesAlreadyQueuedInsteadOfAssumingFullTrack() {
+        Playout p = new Playout();
+        // 500 ms of usable music above the driver's 46 ms low-water area at 48 kHz.
+        assertEquals(24000, p.reserve(48000, 2205, 2205));
+        assertEquals(15360, p.reserve(48000, 10845, 2205));
+        assertEquals(0, p.reserve(48000, 30000, 2205));
+    }
+
     @Test public void stableMusicShrinksReserveAndAGapRebuildsIt() {
         Playout p = new Playout();
         int initial = p.targetMs();

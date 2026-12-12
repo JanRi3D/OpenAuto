@@ -35,7 +35,9 @@ megabytes of RAM, the kind of radio that never got Android Auto from its manufac
 ## Contents
 
 [Features](#features) · [Quick start](#quick-start) · [Connecting a phone](#connecting-a-phone) ·
-[New in 0.9.0](#new-in-090) ·
+[Dashboard](#dashboard-and-projection-in-0130) · [Audio](#sound-and-calls-in-0120) ·
+[Startup](#automatic-startup-and-phone-switching-in-0110) · [Playback](#wireless-playback-in-0100) ·
+[Controls](#new-in-090) ·
 [Settings](#settings) · [How it works](#how-it-works) · [Status](#status) ·
 [Troubleshooting](#troubleshooting) · [Building](#building) · [Development](#development) ·
 [License](#license)
@@ -44,12 +46,12 @@ megabytes of RAM, the kind of radio that never got Android Auto from its manufac
 
 | | |
 |---|---|
-| **Three ways to connect** | USB cable, Wi-Fi by IP address, or automatic wireless over Bluetooth and a hotspot (experimental) |
+| **Three ways to connect** | USB cable, Wi-Fi by IP address, or automatic wireless over Bluetooth with a hotspot or Wi-Fi Direct (experimental) |
 | **Self Mode** | Runs against Android Auto on the same device (Android 9+) |
-| **Video** | H.264 through the hardware decoder straight to the screen, 480p to 1080p, 30 or 60 fps |
+| **Video** | H.264, optional H.265 over Wi-Fi, 480p to 1080p at 30 or 60 fps |
 | **Any screen shape** | The phone lays out for the radio's aspect ratio, so wide 8:3 screens are filled without stretching |
 | **Audio** | Music, navigation, assistant and microphone, with adaptive buffering and optional AAC for Wi-Fi music |
-| **Controls** | Touch and media keys. Version 0.9.0 adds multi-touch, button mapping and rotary navigation. |
+| **Controls** | Multi-touch, two-finger edge swipes, media keys, button mapping and rotary navigation |
 | **Fast on old hardware** | Encryption runs through the system's own OpenSSL on Android 4.1–5.1 |
 | **Robust** | Reconnects after a dropped connection; clean stop from either side |
 | **Diagnostics** | Optional live playback stats, a video test, device details, USB devices and a connection log |
@@ -61,7 +63,7 @@ megabytes of RAM, the kind of radio that never got Android Auto from its manufac
 
 ## Quick start
 
-1. [Download the signed v0.12.0 APK](https://github.com/JanRi3D/OpenAuto/releases/download/v0.12.0/openauto-0.12.0-release.apk)
+1. [Download the signed v0.13.0 APK](https://github.com/JanRi3D/OpenAuto/releases/download/v0.13.0/openauto-0.13.0-release.apk)
    and install it on the radio.
 2. Open OpenAuto. **Test video playback** runs short clips at 480p, 720p and 1080p on the radio.
    Apply the suggested resolution at 30 fps or close to keep your settings. You can repeat this under **Settings › Video**.
@@ -146,13 +148,34 @@ buffered music and, when available, the shared Wi-Fi signal. The overlay passes 
 
 - **Settings › Audio › Adaptive Wi-Fi audio** is on by default. It adjusts the music buffer to
   absorb late packets and corrects timing gradually. For a shared network, start with 720p at 30 fps.
-- **AAC music over Wi-Fi** under Audio is experimental and off by default. It reduces music
+- **AAC music over Wi-Fi** under Audio is experimental. The switch is off by default, but
+  **Adaptive Wi-Fi quality** can request AAC on a limited link. It reduces music
   bandwidth on compatible phones. A decoder error triggers one reconnect with PCM.
   Voice and guidance keep using PCM. Reconnect after changing either audio setting.
 - **Settings › Wireless › Resume music after reconnecting** is off by default. With automatic
   reconnect enabled, OpenAuto can send one Play command if music was streaming immediately before
   a brief drop and has not restarted. It checks the address or selected Bluetooth phone and
   the name and brand reported by Android Auto.
+
+## Dashboard and projection in 0.13.0
+
+Choose **System**, **English** or **Deutsch** in **Settings › General › Language**.
+Open **General › Dashboard** for the accent colour, 24-hour clock, night dimming and shortcuts.
+
+- Hold the mixer button during projection or enable the **Quick settings button** at the lower
+  left. From there you can change brightness, show live stats, switch phones or end a session.
+- On supported Android 8+ devices, choose **Picture-in-picture** in Quick settings. Enable
+  it in Dashboard to shrink the map automatically when you press Home.
+- Under **Settings › Input**, enable **Two-finger edge swipes** and assign an action to each
+  side. Start both fingers close to the same edge and swipe inward. Pinch elsewhere to zoom.
+- Enable **Floating launcher** to return from another app. Allow display over other apps when
+  Android asks. Drag the button to move it. It disappears when projection ends.
+- To use OpenAuto as the radio’s Home screen, enable **Use as car launcher** and choose
+  OpenAuto in Android’s Home app settings. You can switch back there at any time.
+
+<p align="center">
+  <img src="docs/images/dashboard-de.png" width="760" alt="German dashboard on an Android 17 emulator">
+</p>
 
 ## Sound and calls in 0.12.0
 
@@ -250,13 +273,14 @@ map a physical button to **Audio mixer**. The on-screen shortcut is off by defau
 
 | Category | What it holds |
 |---|---|
-| General | Connection setup, keep screen on, radio GPS, USB auto-start, system bars, minimize button, reset |
+| Dashboard | Colours, clock, dimming, quick settings, picture-in-picture, floating launcher, Home app choice |
+| General | Language, dashboard, startup triggers, connection setup, keep screen on, radio GPS, USB auto-start, system bars, minimize button, reset |
 | Video | Resolution, frame rate, DPI, screen fit, video output, decoder, day and night colours, playback test |
-| Audio | Mixer and shortcut, media, adaptive Wi-Fi audio, AAC, navigation and assistant audio, microphone |
-| Input | Media keys, Back key behaviour, button mapping, rotary and direction keys |
+| Audio | Routing, call handling, media session, mixer and shortcut, media, adaptive Wi-Fi audio, AAC, navigation and assistant audio, microphone |
+| Input | Two-finger swipes, media keys, Back key behaviour, button mapping, rotary and direction keys |
 | Bluetooth | Adapter state, discoverable, phone for wireless |
-| Wireless | Guided setup, manual Wi-Fi, connect on launch, phone discovery, automatic pairing, reconnect, resume music, forget address |
-| Diagnostics | Live playback stats, device information, decoder details and connection log |
+| Wireless | Adaptive quality, saved phones, Wi-Fi Direct, guided setup, manual Wi-Fi, connect on launch, phone discovery, automatic pairing, reconnect, resume music, forget address |
+| Diagnostics | Last Wi-Fi report, live playback stats, device information, decoder details and connection log |
 
 Head units differ, so three Video settings are there to adapt:
 
@@ -282,7 +306,7 @@ flowchart LR
     phone <--> transport
 ```
 
-The phone is the server and does the heavy lifting: it renders its interface, encodes it as H.264
+The phone is the server and does the heavy lifting: it renders its interface, encodes it as H.264 or H.265
 and sends it together with audio (PCM by default). The head unit authenticates with TLS, announces its screen,
 audio and input capabilities, decodes what arrives and sends touch and microphone data back. Each
 kind of data has its own channel inside one multiplexed, encrypted connection.
@@ -302,11 +326,12 @@ dependencies. More in the [design notes](docs/DESIGN.md) and the
 | Microphone | Channel works; capture not yet exercised with the assistant |
 | Button mapping, rotary controls, multi-touch, radio GPS and system theme | [Tested with a scripted phone](docs/TEST-RESULTS.md#3e-controls-gps-and-theme-in-090-dev) in 0.9.0 |
 | Audio mixer and connect on launch | [Tested on emulators](docs/TEST-RESULTS.md#3f-audio-mixer-and-connect-on-launch) in 0.9.0 |
-| Phone calls, start on boot | Not implemented |
+| Boot and Bluetooth triggers, call handling | Implemented, awaiting radio testing |
+| Picture-in-picture and H.265 | [Tested with a scripted phone](docs/TEST-RESULTS.md#projection-and-audio-in-0130) on Android 17 |
 
-The 0.8.0 wireless changes have been tested with a scripted phone on Android emulators.
+The latest wireless changes have been tested with a scripted phone on Android emulators.
 Testing on a physical radio is still open. See [feature status](docs/STATUS.md)
-and [measurements and limitations](docs/TEST-RESULTS.md#3d-wireless-playback-in-080).
+and [measurements and limitations](docs/TEST-RESULTS.md#projection-and-audio-in-0130).
 
 ## Troubleshooting
 
@@ -382,7 +407,7 @@ Documentation: [design notes](docs/DESIGN.md) · [dependencies](docs/DEPENDENCIE
   Android sends the key event to the app.
 - The client certificate the phone requires is the one all open-source receivers embed; see
   docs/DESIGN.md §1. It is a replaceable asset under `app/src/main/assets/tls/`.
-- Text is English only.
+- Menus are available in English and German. Technical logs and some device details remain in English.
 
 ## Acknowledgements
 

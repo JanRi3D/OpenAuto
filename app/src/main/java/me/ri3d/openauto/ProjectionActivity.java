@@ -29,6 +29,10 @@ import me.ri3d.openauto.aa.VideoGeometry;
 import me.ri3d.openauto.aa.Wire;
 import me.ri3d.openauto.diag.Decoders;
 import me.ri3d.openauto.input.Controls;
+import me.ri3d.openauto.input.EdgeGesture;
+import me.ri3d.openauto.settings.DisplayOptions;
+import me.ri3d.openauto.settings.Prefs;
+import me.ri3d.openauto.ui.Dialogs;
 import me.ri3d.openauto.media.VideoDecoder;
 import me.ri3d.openauto.settings.MixerDialog;
 import me.ri3d.openauto.ui.BackGesture;
@@ -40,7 +44,7 @@ import me.ri3d.openauto.ui.Insets;
  * (video margins), and the video view shows exactly that area. Touch is converted to content
  * coordinates. The optional performance overlay leaves touch handling to the projection.
  */
-public class ProjectionActivity extends Activity implements ConnectionManager.Listener {
+public class ProjectionActivity extends LocalizedActivity implements ConnectionManager.Listener {
     private ConnectionManager cm;
     private FrameLayout stage;
     private View videoView;      // SurfaceView, or TextureView when this app crops the margins itself
@@ -61,7 +65,11 @@ public class ProjectionActivity extends Activity implements ConnectionManager.Li
     private Session gestureSession;
     private MixerDialog mixer;
     private View mixerButton;
-    private boolean showMixerButton;
+    private boolean showMixerButton, gestures, small, enteringPip, systemPip;
+    private Boolean dimOverride;
+    private final EdgeGesture edge = new EdgeGesture();
+    private android.app.AlertDialog quick;
+    private String bars;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -74,6 +82,8 @@ public class ProjectionActivity extends Activity implements ConnectionManager.Li
         stage = (FrameLayout) findViewById(R.id.stage);
         mixerButton = findViewById(R.id.mixer_button);
         mixerButton.setOnClickListener(v -> openMixer());
+        mixerButton.setOnLongClickListener(v -> { quickSettings(); return true; });
+        findViewById(R.id.quick_button).setOnClickListener(v -> quickSettings());
         status = (TextView) findViewById(R.id.status);
         stage.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (r - l != or - ol || b - t != ob - ot) ui.post(this::onStageSized); // adds a view: not during layout
@@ -120,13 +130,14 @@ public class ProjectionActivity extends Activity implements ConnectionManager.Li
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         cm.setUiFocused(hasFocus);
-        if (hasFocus) Insets.systemBars(getWindow());
+        if (hasFocus && !small) Insets.systemBars(getWindow(), bars == null ? cm.prefs().systemBars() : bars);
     }
 
     @Override
     protected void onStart() {
         super.onStart();
         started = true;
+        gestures = cm.prefs().raw().getBoolean(Prefs.GESTURES, false);
         String edge = cm.prefs().mixerButton();
         showMixerButton = !"off".equals(edge);
         FrameLayout.LayoutParams button = (FrameLayout.LayoutParams) mixerButton.getLayoutParams();
@@ -153,6 +164,7 @@ public class ProjectionActivity extends Activity implements ConnectionManager.Li
     @Override
     protected void onStop() {
         started = false;
+        if (quick != null) quick.dismiss();
         if (mixer != null) mixer.dismiss();
         if (shown != null) cm.setSurface(null, VideoDecoder.CROP_NONE); // not visible: give up video focus, like a SurfaceView does
         cm.setLeaveProjectionHandler(null);
@@ -165,7 +177,7 @@ public class ProjectionActivity extends Activity implements ConnectionManager.Li
 
     private void onStageSized() {
         if (stage.getWidth() <= 0 || stage.getHeight() <= 0) return;
-        cm.setProjectionArea(stage.getWidth(), stage.getHeight());
+        if (!small && !enteringPip) cm.setProjectionArea(stage.getWidth(), stage.getHeight());
         layoutVideo();
     }
 
@@ -179,6 +191,19 @@ public class ProjectionActivity extends Activity implements ConnectionManager.Li
     private void layoutVideo() {
         int w = stage.getWidth(), h = stage.getHeight();
         if (w <= 0 || h <= 0) return;
+        if (Build.VERSION.SDK_INT >= 31 && !small && supportsPip(this)) {
+            boolean auto = cm.phase() == ConnectionManager.Phase.PROJECTING && cm.prefs().raw().getBoolean(Prefs.AUTO_PIP, false);
+            android.graphics.Rect bounds = new android.graphics.Rect();
+            stage.getGlobalVisibleRect(bounds);
+            try {
+                setPictureInPictureParams(new android.app.PictureInPictureParams.Builder()
+                        .setAutoEnterEnabled(auto)
+                        .setSourceRectHint(bounds)
+                        .setAspectRatio(new android.util.Rational(Math.round(DisplayOptions.pipRatio(w, h) * 1000), 1000))
+                        .build());
+                systemPip = auto;
+            } catch (RuntimeException unavailable) { systemPip = false; }
+        }
         Session s = cm.session();
         Session.Config c = s != null ? s.config() : cm.previewConfig();
         boolean cropped = c.marginWidth != 0 || c.marginHeight != 0;
@@ -298,6 +323,23 @@ public class ProjectionActivity extends Activity implements ConnectionManager.Li
         int action = e.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN) gestureSession = s;
         if (gestureSession != s) return true;
+        if (gestures) {
+            float density = getResources().getDisplayMetrics().density;
+            int result = edge.event(action, e.getPointerCount(), e.getX() / density, e.getY() / density,
+                    (e.getPointerCount() > 1 ? e.getX(1) : 0) / density, v.getWidth() / density, e.getEventTime());
+            if (result != EdgeGesture.PASS) {
+                if (result == EdgeGesture.CAPTURE) {
+                    VideoGeometry.toContent(s.config(), v.getWidth(), v.getHeight(), e.getX(), e.getY(), point);
+                    cm.touch(MotionEvent.ACTION_CANCEL, point[0], point[1], e.getPointerId(0));
+                } else if (result == EdgeGesture.LEFT || result == EdgeGesture.RIGHT) {
+                    boolean left = result == EdgeGesture.LEFT;
+                    int choice = cm.prefs().raw().getInt(left ? Prefs.LEFT_SWIPE : Prefs.RIGHT_SWIPE, left ? 0 : 1);
+                    ui.post(() -> { if (started && cm.session() == s) runShortcut(choice); });
+                }
+                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) gestureSession = null;
+                return true;
+            }
+        }
         if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) gestureSession = null;
         // Android and the projection protocol use the same masked action and pointer index.
         if (action > Wire.TOUCH_POINTER_UP || action == MotionEvent.ACTION_OUTSIDE) return true;
@@ -316,6 +358,87 @@ public class ProjectionActivity extends Activity implements ConnectionManager.Li
             cm.touchMany(action, e.getActionIndex(), contacts);
         }
         return true;
+    }
+
+    static boolean supportsPip(android.content.Context c) {
+        return Build.VERSION.SDK_INT >= 26 && c.getPackageManager().hasSystemFeature("android.software.picture_in_picture");
+    }
+
+    private void showPip() {
+        if (Build.VERSION.SDK_INT >= 26 && supportsPip(this) && !small && cm.isConnected()) {
+            float ratio = DisplayOptions.pipRatio(stage.getWidth(), stage.getHeight());
+            try {
+                enteringPip = true;
+                if (enterPictureInPictureMode(new android.app.PictureInPictureParams.Builder()
+                        .setAspectRatio(new android.util.Rational(Math.round(ratio * 1000), 1000)).build())) return;
+            } catch (RuntimeException unavailable) { cm.addLog("PiP unavailable"); }
+            enteringPip = false;
+        }
+        Toast.makeText(this, R.string.pip_error, Toast.LENGTH_SHORT).show();
+    }
+
+    @Override public void onPictureInPictureModeChanged(boolean active, Configuration newConfig) {
+        if (Build.VERSION.SDK_INT >= 26) super.onPictureInPictureModeChanged(active, newConfig);
+        small = active;
+        enteringPip = false;
+        if (!active) Insets.systemBars(getWindow(), bars == null ? cm.prefs().systemBars() : bars);
+        if (started) updateStatus();
+    }
+
+    @Override protected void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        if (resumed && !systemPip && !small && !isFinishing() && cm.phase() == ConnectionManager.Phase.PROJECTING
+                && cm.prefs().raw().getBoolean(Prefs.AUTO_PIP, false) && supportsPip(this)) showPip();
+    }
+
+    private boolean dimmed() {
+        return dimOverride != null ? dimOverride : cm.prefs().raw().getBoolean(Prefs.DIM, false) && cm.isNight();
+    }
+
+    private void updateBrightness() {
+        float target = !small && dimmed() ? .12f : WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE;
+        WindowManager.LayoutParams params = getWindow().getAttributes();
+        if (params.screenBrightness == target) return;
+        params.screenBrightness = target;
+        getWindow().setAttributes(params);
+    }
+
+    static final int[] SHORTCUTS = {R.string.quick_title, R.string.mixer, R.string.dim_screen,
+            R.string.toggle_full, R.string.quick_stats, R.string.pip_label};
+
+    private void runShortcut(int choice) {
+        switch (choice) {
+            case 1: openMixer(); break;
+            case 2: dimOverride = !dimmed(); updateBrightness(); break;
+            case 3:
+                String previous = bars == null ? cm.prefs().systemBars() : bars;
+                bars = "full".equals(previous) || "notch".equals(previous) ? "normal" : "notch";
+                Insets.systemBars(getWindow(), bars);
+                break;
+            case 4: cm.prefs().put(Prefs.OVERLAY, !cm.prefs().overlay()); updateStatus(); break;
+            case 5: showPip(); break;
+            default: quickSettings();
+        }
+    }
+
+    private void quickSettings() {
+        if (small || !cm.isConnected() || (quick != null && quick.isShowing())) return;
+        java.util.ArrayList<String> labels = new java.util.ArrayList<>();
+        java.util.ArrayList<Runnable> actions = new java.util.ArrayList<>();
+        for (int i = 1; i < SHORTCUTS.length; i++) {
+            if (i == 5 && !supportsPip(this)) continue;
+            int option = i;
+            labels.add(getString(i == 2 && dimmed() ? R.string.restore_screen : SHORTCUTS[i]));
+            actions.add(() -> runShortcut(option));
+        }
+        labels.add(getString(R.string.switch_phone));
+        actions.add(() -> PhonePicker.show(this, true));
+        labels.add(getString(R.string.to_dashboard));
+        actions.add(this::finish);
+        labels.add(getString(R.string.disconnect_aa));
+        actions.add(() -> { cm.stop(); finish(); });
+        quick = Dialogs.builder(this, R.string.quick_title).setItems(labels.toArray(new String[0]),
+                (dialog, i) -> actions.get(i).run()).show();
     }
 
     private void openMixer() {
@@ -487,9 +610,12 @@ public class ProjectionActivity extends Activity implements ConnectionManager.Li
         ConnectionManager.Phase p = cm.phase();
         VideoDecoder dec = cm.media() == null ? null : cm.media().video;
         boolean videoFlowing = dec != null && dec.framesRendered > 0 && System.currentTimeMillis() - dec.lastFrameAtMs < 2000;
-        updateMeter(p == ConnectionManager.Phase.PROJECTING && dec != null && dec.framesRendered > 0, dec);
+        updateBrightness();
+        findViewById(R.id.quick_button).setVisibility(!small && p == ConnectionManager.Phase.PROJECTING
+                && cm.prefs().raw().getBoolean(Prefs.QUICK, false) ? View.VISIBLE : View.GONE);
+        updateMeter(!small && p == ConnectionManager.Phase.PROJECTING && dec != null && dec.framesRendered > 0, dec);
         findViewById(R.id.close).setVisibility(videoFlowing ? View.GONE : View.VISIBLE);
-        mixerButton.setVisibility(showMixerButton && p == ConnectionManager.Phase.PROJECTING
+        mixerButton.setVisibility(!small && showMixerButton && p == ConnectionManager.Phase.PROJECTING
                 && dec != null && dec.framesRendered > 0 ? View.VISIBLE : View.GONE);
         boolean wireless = !videoFlowing && wirelessStatus(p);
         findViewById(R.id.wireless_progress).setVisibility(wireless ? View.VISIBLE : View.GONE);

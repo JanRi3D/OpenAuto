@@ -90,6 +90,7 @@ public final class AudioOutput implements Media.AudioOut {
         applyVolume();
         PcmBuffer pending = new PcmBuffer(sampleRate * (playout == null ? BURST_MS : 1400) / 1000, frameBytes);
         queue = pending;
+        if (playout != null && Build.VERSION.SDK_INT < 21) playout.legacyMixer(sampleRate, min / frameBytes);
         AudioTrack output = track;
         thread = new Thread(() -> loop(output, pending, sampleRate, min / frameBytes), "audio-" + name);
         thread.start();
@@ -135,7 +136,9 @@ public final class AudioOutput implements Media.AudioOut {
                     off += n;
                     if (off < len) {
                         if (playout != null && t.getPlayState() != AudioTrack.PLAYSTATE_PLAYING) {
-                            pending.awaitReserve((playout.targetMs() - TRACK_MS) * sampleRate / 1000, 150);
+                            int occupied = written + off / frameBytes - t.getPlaybackHeadPosition();
+                            int reserve = playout.reserve(sampleRate, occupied, minFrames);
+                            pending.awaitReserve(reserve, 200);
                             if (queue != pending) return;
                         }
                         t.play();

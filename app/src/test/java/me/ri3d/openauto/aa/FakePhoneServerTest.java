@@ -20,6 +20,13 @@ import java.util.concurrent.TimeUnit;
  */
 public class FakePhoneServerTest {
 
+    @Test public void separatesHevcTestFramesWithoutSplittingParameterSets() {
+        byte[] two = {0,0,1,64,1,2, 0,0,1,66,1,3, 0,0,1,68,1,4, 0,0,1,38,1,5, 0,0,1,2,1,6};
+        List<byte[]> units = splitAccessUnits(two, true);
+        org.junit.Assert.assertEquals(2, units.size());
+        org.junit.Assert.assertEquals(24, units.get(0).length);
+    }
+
     @Test
     public void serve() throws Exception {
         String portEnv = System.getenv("FAKE_PHONE_PORT");
@@ -29,7 +36,7 @@ public class FakePhoneServerTest {
         List<byte[]> video = null;
         String videoPath = System.getenv("FAKE_PHONE_VIDEO");
         if (videoPath != null) {
-            video = splitAccessUnits(Files.readAllBytes(new File(videoPath).toPath()));
+            video = splitAccessUnits(Files.readAllBytes(new File(videoPath).toPath()), videoPath.endsWith(".hevc"));
             log(video.size() + " access units from " + videoPath);
         }
         TlsCredentials creds = LoopbackTlsServer.testCredentials();
@@ -105,6 +112,10 @@ public class FakePhoneServerTest {
 
     /** Splits an Annex B stream into access units: an AUD (type 9) starts one, else each VCL NAL ends one. */
     static List<byte[]> splitAccessUnits(byte[] s) {
+        return splitAccessUnits(s, false);
+    }
+
+    static List<byte[]> splitAccessUnits(byte[] s, boolean hevc) {
         List<Integer> starts = new ArrayList<>();
         for (int i = 0; i + 3 < s.length; i++) {
             if (s[i] == 0 && s[i + 1] == 0 && s[i + 2] == 1) {
@@ -119,9 +130,9 @@ public class FakePhoneServerTest {
             int nalStart = starts.get(n);
             int nalEnd = n + 1 < starts.size() ? starts.get(n + 1) : s.length;
             int hdr = nalStart + ((s[nalStart + 2] == 1) ? 3 : 4);
-            int type = s[hdr] & 0x1F;
-            boolean vcl = type >= 1 && type <= 5;
-            boolean nextIsAud = n + 1 < starts.size() && (s[starts.get(n + 1) + ((s[starts.get(n + 1) + 2] == 1) ? 3 : 4)] & 0x1F) == 9;
+            int type = hevc ? (s[hdr] >> 1) & 63 : s[hdr] & 0x1F;
+            boolean vcl = hevc ? type <= 31 : type >= 1 && type <= 5;
+            boolean nextIsAud = !hevc && n + 1 < starts.size() && (s[starts.get(n + 1) + ((s[starts.get(n + 1) + 2] == 1) ? 3 : 4)] & 0x1F) == 9;
             if (vcl || nextIsAud || n + 1 == starts.size()) {
                 units.add(java.util.Arrays.copyOfRange(s, auStart, nalEnd));
                 auStart = nalEnd;
