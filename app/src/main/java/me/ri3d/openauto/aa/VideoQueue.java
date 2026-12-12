@@ -46,6 +46,21 @@ public final class VideoQueue {
 
     public volatile long unitsIn, bytesIn, unitsQueued, unitsDiscarded, keyframeRequests;
 
+    private boolean hevc;
+
+    /** Set before opening a new queue. The codec is fixed for the session. */
+    public void useHevc() { hevc = true; }
+
+    private boolean randomAccess(byte[] d, int off, int len) {
+        if (!hevc) return H264.isKeyframe(d, off, len);
+        int end = off + len;
+        for (int p = H264.nalStart(d, off, end); p >= 0 && p + 1 < end; p = H264.nalStart(d, p + 2, end)) {
+            int type = (d[p] >> 1) & 63;
+            if (type <= 31) return type >= 16 && type <= 21; // BLA, IDR or CRA
+        }
+        return false;
+    }
+
     public VideoQueue(int capacity) {
         queue = new ArrayBlockingQueue<>(capacity);
         pool = new ArrayBlockingQueue<>(capacity);
@@ -70,7 +85,7 @@ public final class VideoQueue {
     public void offer(byte[] data, int off, int len, long pts) {
         unitsIn++;
         bytesIn += len;
-        int split = parameterSetEnd(data, off, len);
+        int split = parameterSetEnd(data, off, len, hevc);
         if (split > 0) lastConfig = Arrays.copyOfRange(data, off, off + split);
         if (!open) { // nothing can decode it; the stream is restarted from a keyframe when a decoder appears
             unitsDiscarded++;
@@ -79,7 +94,7 @@ public final class VideoQueue {
         }
         boolean frame = split < len;
         if (frame && awaitingKeyframe) {
-            if (H264.isKeyframe(data, off + split, len - split)) {
+            if (randomAccess(data, off + split, len - split)) {
                 awaitingKeyframe = false;
                 unanswered = 0;
             } else {
@@ -176,14 +191,18 @@ public final class VideoQueue {
      * (or len when the unit holds parameter sets only); 0 when it does not start with SPS.
      */
     static int parameterSetEnd(byte[] d, int off, int len) {
+        return parameterSetEnd(d, off, len, false);
+    }
+
+    private static int parameterSetEnd(byte[] d, int off, int len, boolean hevc) {
         int end = off + len;
         int p = H264.nalStart(d, off, end);
-        if (p < 0 || (d[p] & 0x1F) != 7) return 0;
+        if (p < 0 || (hevc ? ((d[p] >> 1) & 63) != 32 : (d[p] & 0x1F) != 7)) return 0;
         while (true) {
             int next = H264.nalStart(d, p + 1, end);
             if (next < 0) return len;
-            int type = d[next] & 0x1F;
-            if (type != 7 && type != 8 && type != 6) { // first non-parameter NAL (slice/IDR)
+            int type = hevc ? (d[next] >> 1) & 63 : d[next] & 0x1F;
+            if (hevc ? (type < 32 || type > 34) : (type != 7 && type != 8 && type != 6)) { // first non-parameter NAL (slice/IDR)
                 int startCode = next - 3;
                 if (startCode > off && d[startCode - 1] == 0) startCode--; // 4-byte start code
                 return startCode - off;

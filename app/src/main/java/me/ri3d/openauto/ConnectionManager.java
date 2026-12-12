@@ -50,6 +50,9 @@ import me.ri3d.openauto.transport.UsbTransport;
 import me.ri3d.openauto.wireless.Hotspot;
 import me.ri3d.openauto.wireless.ManualAddress;
 import me.ri3d.openauto.wireless.PlaybackRecovery;
+import me.ri3d.openauto.wireless.PlaybackProfile;
+import me.ri3d.openauto.wireless.LinkInfo;
+import me.ri3d.openauto.diag.Decoders;
 import me.ri3d.openauto.wireless.WirelessServer;
 
 /**
@@ -101,7 +104,10 @@ public final class ConnectionManager implements Session.Listener {
     private final PlaybackRecovery recovery = new PlaybackRecovery();
     private int recoveryId;
     private boolean reconnecting;
-    private boolean forcePcm;
+    private boolean forcePcm, forceAvc;
+    private static final String RETRY_QUALITY = "retry_quality";
+    private LinkInfo link;
+    private String linkKey;
     private String manualHost;
     private int manualPort;
     private int tcpAttempt;
@@ -611,6 +617,16 @@ public final class ConnectionManager implements Session.Listener {
         media.video.preferSoftware = "sw".equals(prefs.decoder());
         media.video.setSurface(surface, surfaceCrop);
         final Session.Config cfg = new Session.Config();
+        cfg.wifi = !isUsb() && !isSelfMode();
+        link = cfg.wifi && !wirelessMode ? LinkInfo.station(app) : new LinkInfo(0, 0);
+        linkKey = wirelessMode ? "bt/" + prefs.btPhone() : ManualAddress.endpoint(manualHost == null ? "" : manualHost, manualPort);
+        boolean degraded = linkKey.equals(prefs.raw().getString(RETRY_QUALITY, ""));
+        PlaybackProfile profile = new PlaybackProfile(prefs.res(), prefs.fps(), link.frequency, link.signal,
+                cfg.wifi && prefs.autoQuality(), degraded);
+        cfg.setResolution(profile.height);
+        cfg.fpsEnum = profile.fps == 60 ? Wire.FPS_60 : Wire.FPS_30;
+        cfg.hevc = cfg.wifi && !forceAvc && prefs.hevc() && Decoders.hevcAvailable();
+        if (cfg.hevc) media.video.useHevc();
         applyVideo(cfg);
         final AndroidMedia m = media;
         m.video.setMargins(cfg.marginWidth, cfg.marginHeight);
@@ -619,13 +635,13 @@ public final class ConnectionManager implements Session.Listener {
             m.video.setMargins(cfg.marginWidth, cfg.marginHeight);
         };
         cfg.prepareTls = this::prepareNativeTls;
-        cfg.fpsEnum = prefs.fps() == 60 ? Wire.FPS_60 : Wire.FPS_30;
-        cfg.wifi = !isUsb() && !isSelfMode();
         if (cfg.wifi) media.video.enableStallRecovery();
         if (cfg.wifi && prefs.adaptiveAudio()) media.mediaAudio.enableAdaptiveMusic();
         cfg.dpi = prefs.dpi();
         cfg.media = prefs.audioMedia();
-        cfg.aac = cfg.wifi && cfg.media && prefs.aac() && !forcePcm;
+        cfg.aac = cfg.wifi && cfg.media && (prefs.aac() || (profile.compress && Build.VERSION.SDK_INT >= 21)) && !forcePcm;
+        if (cfg.wifi) addLog("Wi-Fi" + link + " · " + profile.height + "p/" + profile.fps
+                + (cfg.hevc ? " HEVC" : " AVC") + (cfg.aac ? " AAC" : " PCM"));
         cfg.speech = prefs.audioSpeech();
         cfg.gps = prefs.radioGps() && Perms.hasGps(app) && gpsTarget(t) && RadioGps.supported(app);
         if (cfg.gps) gps = new RadioGps(app, sender, prefs);
@@ -648,7 +664,6 @@ public final class ConnectionManager implements Session.Listener {
 
     /** Resolution from the settings and margins that give the content area the shape of the projection stage. */
     private void applyVideo(Session.Config cfg) {
-        cfg.setResolution(prefs.res());
         int w = areaW, h = areaH;
         if (w <= 0 || h <= 0) {
             w = prefs.areaW();
@@ -668,6 +683,7 @@ public final class ConnectionManager implements Session.Listener {
     /** The video config a session started now would use; lets the projection screen lay out before connecting. */
     public Session.Config previewConfig() {
         Session.Config cfg = new Session.Config();
+        cfg.setResolution(prefs.res());
         applyVideo(cfg);
         return cfg;
     }
@@ -700,7 +716,10 @@ public final class ConnectionManager implements Session.Listener {
                 case VERSION: setPhase(Phase.VERSION, null); break;
                 case HANDSHAKE: setPhase(Phase.HANDSHAKE, null); break;
                 case DISCOVERY: setPhase(Phase.DISCOVERY, null); break;
-                case READY: setPhase(Phase.READY, d); break;
+                case READY:
+                    setPhase(Phase.READY, d);
+                    if (s.config().hevc) checkFirstFrame(s);
+                    break;
                 case PROJECTING:
                     setPhase(Phase.PROJECTING, s.phoneLabel());
                     if (reconnecting) {
@@ -717,7 +736,33 @@ public final class ConnectionManager implements Session.Listener {
         });
     }
 
+    private void checkFirstFrame(Session s) {
+        main.postDelayed(() -> {
+            if (session != s || s.isClosed() || userStopped || media.video.framesRendered != 0) return;
+            if (surface == null) { checkFirstFrame(s); return; }
+            sender.post(() -> s.close("H.265 produced no picture"));
+        }, 12000);
+    }
+
+    /** The next connection to this phone gets a single lower-quality trial. */
+    private void rememberPlayback(Session s) {
+        if (!s.config().wifi || media == null) return;
+        boolean troubled = PlaybackProfile.troubled(media.mediaAudio.refills, media.video.restarts, s.stats.audio.interruptions);
+        if (media.video.framesRendered > 0) {
+            if (troubled && prefs.autoQuality()) prefs.put(RETRY_QUALITY, linkKey);
+            else if (linkKey.equals(prefs.raw().getString(RETRY_QUALITY, ""))) prefs.raw().edit().remove(RETRY_QUALITY).apply();
+        }
+        String report = s.config().videoHeight + "p" + (s.config().hevc ? " HEVC" : " AVC") + link
+                + "\n" + s.stats.summary() + "\n" + media.video.stats() + "\n" + media.mediaAudio.stats()
+                + "\n" + app.getString(troubled ? (prefs.autoQuality() ? R.string.backoff_active : R.string.backoff_hint)
+                        : R.string.health_stable);
+        prefs.put(Prefs.PLAYBACK_REPORT, report);
+    }
+
     private void onClosed(Session s, String reason) {
+        boolean noPicture = s.config().hevc && media != null && media.video.framesRendered == 0
+                && (phase == Phase.READY || phase == Phase.PROJECTING);
+        if (phase == Phase.PROJECTING || noPicture) rememberPlayback(s);
         if (gps != null) { gps.stop(); gps = null; }
         session = null;
         publishNav(navOff());
@@ -739,14 +784,19 @@ public final class ConnectionManager implements Session.Listener {
         if (wasProjecting && s.config().wifi && prefs.resumeMusic() && s.stats.audio.bytes > 0) {
             recovery.remember(phoneKey(s), Session.monotonicMs(), s.stats.audio.lastMs);
         }
-        boolean fallback = s.needsPcm() && s.config().aac;
-        if (fallback) {
+        boolean audioFailure = s.needsPcm() && s.config().aac;
+        boolean fallback = audioFailure || noPicture;
+        if (noPicture) {
+            forceAvc = true;
+            addLog("No HEVC output. Retrying once with H.264.");
+        }
+        if (audioFailure) {
             forcePcm = true;
             addLog("AAC decoder failed. Retrying once with PCM.");
-            if (!wirelessMode) {
-                dial(manualHost, manualPort);
-                return;
-            }
+        }
+        if (fallback && !wirelessMode) {
+            dial(manualHost, manualPort);
+            return;
         }
         if (wirelessMode && wireless != null && (fallback || (prefs.autoReconnect() && wasProjecting))) {
             // Keep the hotspot and servers up: the phone reconnects over Wi-Fi by itself.
@@ -766,7 +816,7 @@ public final class ConnectionManager implements Session.Listener {
 
     private void resetRecovery() {
         recoveryId++;
-        forcePcm = false;
+        forcePcm = forceAvc = false;
         recovery.reset();
         reconnecting = false;
     }

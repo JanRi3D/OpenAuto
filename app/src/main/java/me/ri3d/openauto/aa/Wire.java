@@ -39,7 +39,7 @@ public final class Wire {
             AUDIO_FOCUS_STATE_GAIN_TRANSIENT_GUIDANCE_ONLY = 7;
 
     // §3 channel descriptor enums
-    public static final int STREAM_AUDIO = 1, STREAM_AAC_LC = 2, STREAM_VIDEO = 3;
+    public static final int STREAM_AUDIO = 1, STREAM_AAC_LC = 2, STREAM_VIDEO = 3, STREAM_HEVC = 7;
     public static final int AUDIO_TYPE_SPEECH = 1, AUDIO_TYPE_SYSTEM = 2, AUDIO_TYPE_MEDIA = 3;
     public static final int RES_480P = 1, RES_720P = 2, RES_1080P = 3;
     // aasdk names these _30 = 1 and _60 = 2, but a real phone (protocol 1.7) sent ~55-59 fps for value 1.

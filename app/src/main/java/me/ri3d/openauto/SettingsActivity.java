@@ -260,6 +260,10 @@ public class SettingsActivity extends Activity {
         add(Rows.choice(this, s(R.string.set_fps), s(R.string.set_fps_desc),
                 new CharSequence[]{s(R.string.fps_30), s(R.string.fps_60)}, prefs.fps() == 60 ? 1 : 0, null,
                 i -> prefs.put(Prefs.FPS, i == 1 ? 60 : 30)));
+        boolean hevc = Decoders.hevcAvailable();
+        add(Rows.choice(this, s(R.string.wifi_codec), s(R.string.wifi_codec_desc),
+                new CharSequence[]{"H.264", "H.265"}, prefs.hevc() && hevc ? 1 : 0,
+                hevc ? null : new String[]{null, s(R.string.no_hevc)}, i -> prefs.put(Prefs.HEVC, i == 1)));
         add(Rows.stepper(this, s(R.string.set_dpi), s(R.string.set_dpi_desc), 80, 240, 10, prefs.dpi(),
                 v -> prefs.put(Prefs.DPI, v)));
         add(Rows.choice(this, s(R.string.set_fit), s(R.string.set_fit_desc),
@@ -402,6 +406,8 @@ public class SettingsActivity extends Activity {
                 v -> SetupActivity.open(this, SetupActivity.Page.AUTOMATIC)));
         add(Rows.toggle(this, s(R.string.set_auto_reconnect), s(R.string.set_auto_reconnect_desc), prefs.autoReconnect(), null,
                 i -> prefs.put(Prefs.AUTO_RECONNECT, i == 1)));
+        add(Rows.toggle(this, s(R.string.auto_quality), s(R.string.auto_quality_desc), prefs.autoQuality(),
+                null, i -> prefs.put(Prefs.AUTO_QUALITY, i == 1)));
         add(Rows.toggle(this, s(R.string.resume_music), s(R.string.resume_desc), prefs.resumeMusic(),
                 null, i -> prefs.put(Prefs.RESUME_MUSIC, i == 1)));
         if (automatic) {
@@ -427,6 +433,10 @@ public class SettingsActivity extends Activity {
         add(Rows.toggle(this, s(R.string.overlay_title), s(R.string.overlay_desc), prefs.overlay(),
                 null, i -> prefs.put(Prefs.OVERLAY, i == 1)));
         final int gen = generation;
+        String report = prefs.raw().getString(Prefs.PLAYBACK_REPORT, "");
+        if (!report.isEmpty()) add(Rows.action(this, s(R.string.wifi_report), report, v ->
+                startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain")
+                        .putExtra(Intent.EXTRA_TEXT, report), s(R.string.wifi_report)))));
         for (String[] kv : DeviceInfo.collect(this)) add(Rows.info(this, kv[0], kv[1]));
         final LinearLayout probe = Rows.info(this, s(R.string.diag_probe), s(R.string.diag_probe_running));
         add(probe);

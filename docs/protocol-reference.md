@@ -1433,3 +1433,10 @@ app's head unit server (TCP 5277), traced by `RealPhoneProbeTest`. These are mea
     Declaring `touch_screen_config` as 800x480 or as 800x370 made no difference.
 16. **Leaving Android Auto from the phone UI.** Tapping its "Exit" entry sends `VIDEO_FOCUS_REQUEST` with field 2
     (`focus_mode`) = 2: `10 02 18 00`. At start it sends the same message with mode 1.
+
+### HEVC option in 0.10.0
+
+OpenAuto requests one Wi-Fi video codec per session. For HEVC the AV stream type and
+VideoConfig field 10 carry codec 7, following the [protocol field reference](https://github.com/mrmees/open-android-auto/blob/main/docs/protocol-reference.md).
+The AVC default preserves the old discovery message. HEVC parameter sets are VPS/SPS/PPS,
+with random access at BLA, IDR or CRA pictures. Only H.264 uses SPS cropping.

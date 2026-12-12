@@ -5,9 +5,10 @@ import java.util.Locale;
 /** One instance per session. Only the reader writes the inbound counters. Times are monotonic ms. */
 public final class StreamStats {
     public static final class Stream {
-        public volatile long lastMs, maxGapMs, bytes;
+        public volatile long lastMs, maxGapMs, bytes, interruptions;
 
         void record(long now, int length) {
+            if (lastMs != 0 && now - lastMs >= 350 && now - lastMs <= 3000) interruptions++;
             if (lastMs != 0) maxGapMs = Math.max(maxGapMs, now - lastMs);
             lastMs = now;
             bytes += length;

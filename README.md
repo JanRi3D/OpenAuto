@@ -154,6 +154,20 @@ buffered music and, when available, the shared Wi-Fi signal. The overlay passes 
   a brief drop and has not restarted. It checks the address or selected Bluetooth phone and
   the name and brand reported by Android Auto.
 
+## Wireless playback in 0.10.0
+
+**Wireless › Adaptive Wi-Fi quality** limits a weak or detected 2.4 GHz connection to at most
+720p/30 and requests AAC on Android 5 and newer. It preserves your saved video settings.
+After repeated music gaps, buffer refills or decoder restarts, the next connection to that
+endpoint tries a lower resolution, down to 480p. Turn the option off to use fixed settings.
+Under **Video › Wi-Fi video codec**, H.265 is optional on compatible radios. OpenAuto retries
+with H.264 if the first picture fails after discovery. USB and Self Mode stay on H.264.
+
+**Diagnostics** offers a shareable last Wi-Fi playback report. The live overlay shows frame age,
+decoder queue depth and restarts, audio buffer and refills, app CPU usage (100% per core),
+and station frequency and signal where available. A static map can have a low frame rate.
+Compare audio gaps and refills with decoder restarts before changing resolution.
+
 ## New in 0.9.0
 
 Version 0.9.0 adds the controls and settings below to the wireless changes in 0.8.0.

@@ -46,6 +46,14 @@ public final class VideoDecoder implements Media.VideoOut {
     private volatile String error;
     private boolean configFed; // decoder thread only
     private DecoderProgress progress;
+    private String mime = Decoders.AVC;
+    public volatile long restarts;
+
+    public void useHevc() {
+        mime = Decoders.HEVC;
+        queue.useHevc();
+    }
+    public int backlog() { return queue.size(); }
 
     public void enableStallRecovery() { progress = new DecoderProgress(); }
     private volatile int maxInputSize; // 0: the decoder's default; raised when a unit did not fit
@@ -102,9 +110,9 @@ public final class VideoDecoder implements Media.VideoOut {
             height = h;
             opened = true;
             error = null;
-            // Fail SETUP only when the device has no H.264 decoder at all; a missing Surface just waits.
-            if (Decoders.avcDecoders().isEmpty()) {
-                error = "no H.264 decoder on this device";
+            // Fail SETUP only when the device has no suitable decoder at all; a missing Surface just waits.
+            if (Decoders.decoders(mime).isEmpty()) {
+                error = "no " + mime + " decoder on this device";
                 Log.e(TAG, error);
                 return false;
             }
@@ -122,7 +130,7 @@ public final class VideoDecoder implements Media.VideoOut {
      */
     private void startCodec() {
         List<String> names = new ArrayList<>();
-        for (String n : Decoders.avcDecoders()) { // hardware first
+        for (String n : Decoders.decoders(mime)) { // hardware first
             if (preferSoftware && Decoders.isSoftware(n)) names.add(0, n); else names.add(n);
         }
         String failures = "";
@@ -130,7 +138,7 @@ public final class VideoDecoder implements Media.VideoOut {
             MediaCodec c = null;
             try {
                 c = MediaCodec.createByCodecName(name);
-                MediaFormat f = MediaFormat.createVideoFormat("video/avc", width, height);
+                MediaFormat f = MediaFormat.createVideoFormat(mime, width, height);
                 if (maxInputSize > 0) f.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, maxInputSize);
                 c.configure(f, surface, null, 0);
                 c.start();
@@ -148,7 +156,7 @@ public final class VideoDecoder implements Media.VideoOut {
         }
         if (codec == null) {
             queue.setOpen(false);
-            error = names.isEmpty() ? "no H.264 decoder on this device" : "no decoder could start (" + failures + ")";
+            error = names.isEmpty() ? "no " + mime + " decoder on this device" : "no decoder could start (" + failures + ")";
             Log.e(TAG, error);
             return;
         }
@@ -249,7 +257,7 @@ public final class VideoDecoder implements Media.VideoOut {
      */
     private void feedConfig(MediaCodec c, byte[] data, int len) throws InterruptedException {
         int mw = marginWidth, mh = marginHeight;
-        if (crop == CROP_STREAM && (mw | mh) != 0) {
+        if (Decoders.AVC.equals(mime) && crop == CROP_STREAM && (mw | mh) != 0) {
             byte[] cropped = H264.cropSps(data, 0, len, mw, mh);
             if (cropped != null) {
                 data = cropped;
@@ -264,6 +272,7 @@ public final class VideoDecoder implements Media.VideoOut {
     private void feed(MediaCodec c, byte[] data, int len, long pts, int flags) throws InterruptedException {
         while (running) {
             if (progress != null && flags == 0 && progress.stalled(System.nanoTime() / 1_000_000L, framesRendered)) {
+                restarts++;
                 Log.w(TAG, "No video output for 2.5 seconds with input pending, restarting decoder");
                 restart(c);
                 return;

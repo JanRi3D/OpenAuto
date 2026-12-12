@@ -54,7 +54,7 @@ public class ProjectionActivity extends Activity implements ConnectionManager.Li
     private final Runnable statsTick = this::updateStatus;
     private StreamStats measured;
     private StreamStats.Meter meter;
-    private long nextSignal;
+    private long nextSignal, lastCpu, cpuAt;
     private String signal = "";
     private final int[] point = new int[2];
     private Controls.Wheel wheel = new Controls.Wheel();
@@ -464,19 +464,18 @@ public class ProjectionActivity extends Activity implements ConnectionManager.Li
         if (line.isEmpty()) return;
         if (now >= nextSignal) {
             nextSignal = now + 3000;
-            signal = "";
-            if (session.config().wifi && !cm.isWireless()) {
-                try {
-                    android.net.wifi.WifiManager wifi = (android.net.wifi.WifiManager)
-                            getApplicationContext().getSystemService(WIFI_SERVICE);
-                    android.net.wifi.WifiInfo info = wifi == null ? null : wifi.getConnectionInfo();
-                    int rssi = info == null ? 0 : info.getRssi();
-                    if (rssi < 0 && rssi > -127) signal = "   " + rssi + " dBm";
-                } catch (RuntimeException ignored) { }
-            }
+            signal = session.config().wifi && !cm.isWireless()
+                    ? me.ri3d.openauto.wireless.LinkInfo.station(this).toString() : "";
+            long cpu = android.os.Process.getElapsedCpuTime();
+            if (cpuAt > 0 && now > cpuAt) signal += "  CPU " + (cpu - lastCpu) * 100 / (now - cpuAt) + "%";
+            cpuAt = now;
+            lastCpu = cpu;
         }
+        line += "\n" + (session.config().hevc ? "HEVC" : "AVC") + "  "
+                + Math.max(0, System.currentTimeMillis() - decoder.lastFrameAtMs) + " ms  Q " + decoder.backlog()
+                + "  ↻ " + decoder.restarts;
         if (measured.audio.lastMs != 0 && now - measured.audio.lastMs < 1200) {
-            line += "\nAudio " + cm.media().mediaAudio.bufferedMs + " ms";
+            line += "\nAudio " + cm.media().mediaAudio.bufferedMs + " ms  ↻ " + cm.media().mediaAudio.refills;
         }
         view.setText(line.concat(signal));
         view.setVisibility(View.VISIBLE);

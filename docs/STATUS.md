@@ -50,3 +50,8 @@ framing code with a JSSE TLS server. It proves this side of the protocol, not Go
 | Wireless stall recovery | unit tested | Tests cover blocked sends and stalled decoder progress, quiet streams and bounded retries. Recovery from a hardware codec hang needs a physical test. |
 | Real phone acceptance on a physical radio | two runs done; speed, picture shape and wired mode confirmed; fixes for video artifacts, audio-only sessions and the USB permission wait not yet confirmed there | TEST-RESULTS §4b, §4c. Automatic wireless and the microphone are still unexercised there |
 | Phone calls, boot autostart | not planned | |
+
+
+### 0.10.0
+
+The JVM tests cover HEVC configuration, Annex B queueing and Wi-Fi profile selection. Phone encoder negotiation, hardware decoding, link behaviour and automatic fallback still need radio testing.

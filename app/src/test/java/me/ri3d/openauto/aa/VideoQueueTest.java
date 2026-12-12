@@ -17,6 +17,28 @@ public class VideoQueueTest {
     private static final byte[] IDR = hex("0000000165888400");
     private static final byte[] P = hex("00000001419a0000");
 
+    @Test public void hevcSplitsParameterSetsAndRejectsPredictedSlicesUntilRandomAccess() throws Exception {
+        Counter c = new Counter();
+        VideoQueue q = queue(c, 6);
+        q.useHevc();
+        q.setOpen(true);
+        offer(q, hex("0000010201ff"));
+        assertEquals(1, c.acks);
+        assertEquals(0, q.size());
+        offer(q, hex("0000014001aa0000014201bb0000014401cc0000012601dd"));
+        VideoQueue.Unit config = q.take(5);
+        assertNotNull(config);
+        assertTrue(config.config);
+        assertEquals(18, config.len);
+        q.done(config);
+        assertEquals(1, c.acks);
+        VideoQueue.Unit frame = q.take(5);
+        assertFalse(frame.config);
+        assertEquals(6, frame.len);
+        q.done(frame);
+        assertEquals(2, c.acks);
+    }
+
     private static final class Counter implements Media.VideoOut.Feedback {
         int acks, keyframeRequests;
 

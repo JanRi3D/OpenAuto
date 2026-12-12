@@ -67,6 +67,9 @@ public final class Prefs {
     public String mixerButton() { return sp.getString(MIXER_BUTTON, "off"); }
     public boolean aac() { return sp.getBoolean(AAC, false); }
     public boolean adaptiveAudio() { return sp.getBoolean(ADAPTIVE_AUDIO, true); }
+    public static final String HEVC = "hevc", AUTO_QUALITY = "auto_quality", PLAYBACK_REPORT = "playback_report";
+    public boolean autoQuality() { return sp.getBoolean(AUTO_QUALITY, true); }
+    public boolean hevc() { return sp.getBoolean(HEVC, false); }
     public boolean overlay() { return sp.getBoolean(OVERLAY, false); }
     public boolean resumeMusic() { return sp.getBoolean(RESUME_MUSIC, false); }
     public boolean audioSpeech() { return sp.getBoolean(AUDIO_SPEECH, true); }

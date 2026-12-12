@@ -18,6 +18,12 @@ import java.util.Map;
  * the format, not that it keeps up at that rate; that is measured during projection.
  */
 public final class Decoders {
+    public static final String HEVC = "video/hevc";
+
+    public static boolean hevcAvailable() {
+        return android.os.Build.VERSION.SDK_INT >= 21 && !decoders(HEVC).isEmpty();
+    }
+
     public static final String AVC = "video/avc";
     private static final Map<String, Boolean> PROBES = new HashMap<>();
 
@@ -25,7 +31,10 @@ public final class Decoders {
 
     /** Names of all H.264 decoders, hardware first (OMX.google.* is the software decoder). */
     @SuppressWarnings("deprecation")
-    public static List<String> avcDecoders() {
+    public static List<String> avcDecoders() { return decoders(AVC); }
+
+    @SuppressWarnings("deprecation")
+    public static List<String> decoders(String mime) {
         List<String> hw = new ArrayList<>(), sw = new ArrayList<>();
         try {
             int n = MediaCodecList.getCodecCount();
@@ -33,7 +42,7 @@ public final class Decoders {
                 MediaCodecInfo info = MediaCodecList.getCodecInfoAt(i);
                 if (info.isEncoder()) continue;
                 for (String t : info.getSupportedTypes()) {
-                    if (AVC.equalsIgnoreCase(t)) {
+                    if (mime.equalsIgnoreCase(t) && !info.getName().endsWith(".secure")) {
                         (isSoftware(info.getName()) ? sw : hw).add(info.getName());
                     }
                 }

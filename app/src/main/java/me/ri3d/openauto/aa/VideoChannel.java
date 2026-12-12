@@ -22,11 +22,16 @@ public final class VideoChannel extends Channel implements Media.VideoOut.Feedba
         sinkAcknowledges = out.feedback(this);
     }
 
+    static void describeVideo(ProtoWriter video, Session.Config c) {
+        video.uint(1, c.resEnum).uint(2, c.fpsEnum).uint(3, c.marginWidth).uint(4, c.marginHeight).uint(5, c.dpi);
+        if (c.hevc) video.uint(10, Wire.STREAM_HEVC);
+    }
+
     @Override
     void describe(ProtoWriter d) {
-        Session.Config c = s.cfg;
-        ProtoWriter video = new ProtoWriter(32).uint(1, c.resEnum).uint(2, c.fpsEnum).uint(3, c.marginWidth).uint(4, c.marginHeight).uint(5, c.dpi);
-        ProtoWriter av = new ProtoWriter(64).uint(1, Wire.STREAM_VIDEO).message(4, video).bool(5, true);
+        ProtoWriter video = new ProtoWriter(32);
+        describeVideo(video, s.cfg);
+        ProtoWriter av = new ProtoWriter(64).uint(1, s.cfg.hevc ? Wire.STREAM_HEVC : Wire.STREAM_VIDEO).message(4, video).bool(5, true);
         d.message(3, av);
     }
 

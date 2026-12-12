@@ -47,7 +47,7 @@ public final class Session implements FrameAssembler.Sink {
         public boolean media = true, speech = true, mic = true;
         /** Manual Wi-Fi or the radio's hotspot. USB and local Self Mode retain one outstanding packet. */
         public boolean wifi;
-        public boolean aac;
+        public boolean aac, hevc;
         public boolean gps;
 
         public boolean night;
