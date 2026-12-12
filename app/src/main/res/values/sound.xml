@@ -1,0 +1,28 @@
+<resources>
+    <string name="music_output">Music output</string>
+    <string name="voice_output">Guidance and assistant output</string>
+    <string name="alert_output">System sound output</string>
+    <string name="output_stream_desc">Choose the Android volume control for this channel. Some radios combine streams.</string>
+    <string name="stream_music">Music</string>
+    <string name="stream_call">Voice call</string>
+    <string name="stream_alert">Alerts</string>
+    <string name="system_focus">Pause other audio</string>
+    <string name="system_focus_desc">Request Android audio focus during playback. Can silence the FM radio on compatible units.</string>
+    <string name="now_playing">Android media controls</string>
+    <string name="now_playing_desc">Show the track, artist and artwork to Android and accept system media controls. Excludes Self Mode.</string>
+    <string name="call_audio">Make room for calls</string>
+    <string name="call_audio_desc">Mute projection audio and release the assistant microphone during phone calls. Calls use the phone or its Bluetooth hands-free connection.</string>
+    <string name="call_screen">Stay in Android Auto during calls</string>
+    <string name="call_screen_desc">Ask for the map to stay visible during a call. Some radios always show their own dialer.</string>
+    <string name="speed_level">Speed-dependent volume</string>
+    <string name="speed_level_desc">While sharing GPS, play music at 80% of its mixer level when stopped and reach full level at 108 km/h.</string>
+    <string name="mic_source">Microphone source</string>
+    <string name="mic_source_desc">Try another input if the assistant cannot hear you.</string>
+    <string name="source_speech">Speech</string>
+    <string name="source_mic">Mic</string>
+    <string name="source_voice">Voice chat</string>
+    <string name="echo_cancel">Echo cancellation</string>
+    <string name="noise_suppress">Noise suppression</string>
+    <string name="auto_gain">Automatic microphone gain</string>
+    <string name="mic_effect_desc">Uses the radio’s audio processor where available. Turn off if speech sounds distorted.</string>
+</resources>

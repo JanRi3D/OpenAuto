@@ -4,6 +4,19 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class PlayoutTest {
+    @Test public void largePacketsCoverHalfSecondGapPlusOnePacket() {
+        Playout p = new Playout();
+        p.packetSize(1024, 48000);
+        assertEquals(500, p.targetMs());
+        p.packetSize(2048, 48000);
+        assertTrue(p.targetMs() >= 543);
+        for (int i = 0; i < 320; i++) {
+            p.packetSize(2048, 48000);
+            p.arrival(1000L + i * 43);
+        }
+        assertTrue("stable sessions should still shed excess latency", p.targetMs() < 543);
+    }
+
     @Test public void stableMusicShrinksReserveAndAGapRebuildsIt() {
         Playout p = new Playout();
         int initial = p.targetMs();

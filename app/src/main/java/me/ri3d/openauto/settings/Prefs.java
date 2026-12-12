@@ -27,6 +27,10 @@ public final class Prefs {
     public static final String AUDIO_SPEECH = "audio_speech";
     private static final String MUSIC_LEVEL = "music_level", SPEECH_LEVEL = "speech_level",
             SYSTEM_LEVEL = "system_level", PROMPT_LEVEL = "prompt_level";
+    public static final String MUSIC_STREAM = "music_stream", VOICE_STREAM = "voice_stream", ALERT_STREAM = "alert_stream",
+            INPUT_SOURCE = "input_source", ECHO = "mic_echo", NOISE = "mic_noise", GAIN = "mic_gain",
+            AUDIO_FOCUS = "request_focus", NOW_PLAYING = "now_playing", CALLS = "handle_calls",
+            CALL_SCREEN = "call_screen", SPEED = "speed_volume";
     public static final String MIC = "mic";
     public static final String MEDIA_KEYS = "media_keys";
     public static final String ROTARY = "rotary", REVERSE_WHEEL = "reverse_wheel";

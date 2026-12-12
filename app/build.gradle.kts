@@ -13,8 +13,8 @@ android {
         applicationId = "me.ri3d.openauto"
         minSdk = 16
         targetSdk = 36
-        versionCode = 12
-        versionName = "0.11.0"
+        versionCode = 13
+        versionName = "0.12.0"
         ndk {
             abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
         }

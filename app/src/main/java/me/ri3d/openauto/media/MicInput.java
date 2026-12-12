@@ -5,6 +5,10 @@ import android.content.Context;
 import android.media.AudioFormat;
 import android.media.AudioRecord;
 import android.media.MediaRecorder;
+import android.media.audiofx.AcousticEchoCanceler;
+import android.media.audiofx.AutomaticGainControl;
+import android.media.audiofx.AudioEffect;
+import android.media.audiofx.NoiseSuppressor;
 import android.util.Log;
 
 import me.ri3d.openauto.Perms;
@@ -29,6 +33,30 @@ public final class MicInput implements Media.MicIn {
      * none); the Settings switch only decides whether an open request from the phone is honoured.
      */
     public volatile boolean enabled = true;
+
+    private int source = MediaRecorder.AudioSource.VOICE_RECOGNITION;
+    private boolean echo, noise, gain;
+
+    public void configure(int input, boolean echo, boolean noise, boolean gain) {
+        source = AudioPolicy.input(input);
+        this.echo = echo;
+        this.noise = noise;
+        this.gain = gain;
+    }
+
+    private AudioEffect[] effects(int session) {
+        AudioEffect[] active = new AudioEffect[3];
+        try { if (echo && AcousticEchoCanceler.isAvailable()) active[0] = AcousticEchoCanceler.create(session); }
+        catch (RuntimeException unavailable) { Log.w(TAG, "Echo cancellation unavailable"); }
+        try { if (noise && NoiseSuppressor.isAvailable()) active[1] = NoiseSuppressor.create(session); }
+        catch (RuntimeException unavailable) { Log.w(TAG, "Noise suppression unavailable"); }
+        try { if (gain && AutomaticGainControl.isAvailable()) active[2] = AutomaticGainControl.create(session); }
+        catch (RuntimeException unavailable) { Log.w(TAG, "Gain control unavailable"); }
+        for (AudioEffect effect : active) {
+            try { if (effect != null) effect.setEnabled(true); } catch (RuntimeException ignored) { }
+        }
+        return active;
+    }
 
     public MicInput(Context ctx) {
         this.ctx = ctx.getApplicationContext();
@@ -76,7 +104,9 @@ public final class MicInput implements Media.MicIn {
             Log.w(TAG, error);
             return;
         }
+        AudioEffect[] effects = effects(r.getAudioSessionId());
         try {
+            if (current != me) return;
             r.startRecording();
             opens++;
             captureRate = inRate;
@@ -104,20 +134,30 @@ public final class MicInput implements Media.MicIn {
             Log.w(TAG, error);
         } finally {
             try { r.stop(); } catch (IllegalStateException ignored) { }
+            for (AudioEffect effect : effects) {
+                try { if (effect != null) effect.release(); } catch (RuntimeException ignored) { }
+            }
             r.release();
         }
     }
 
     @SuppressLint("MissingPermission")
     private AudioRecord tryOpen(int rate) {
+        AudioRecord record = trySource(rate, source);
+        return record == null && source != MediaRecorder.AudioSource.VOICE_RECOGNITION
+                ? trySource(rate, MediaRecorder.AudioSource.VOICE_RECOGNITION) : record;
+    }
+
+    @SuppressLint("MissingPermission")
+    private AudioRecord trySource(int rate, int input) {
         int min = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
         if (min <= 0) return null;
         try {
-            AudioRecord r = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, rate, AudioFormat.CHANNEL_IN_MONO,
+            AudioRecord r = new AudioRecord(input, rate, AudioFormat.CHANNEL_IN_MONO,
                     AudioFormat.ENCODING_PCM_16BIT, Math.max(min * 2, 8192));
             if (r.getState() == AudioRecord.STATE_INITIALIZED) return r;
             r.release();
-        } catch (IllegalArgumentException ignored) {
+        } catch (RuntimeException ignored) {
         }
         return null;
     }

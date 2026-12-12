@@ -5,6 +5,16 @@ final class Playout {
     private volatile int target = 500;
     private long previous = -1, quietSince = -1;
 
+    private int largestPacketMs;
+
+    /** A coarse packet can arrive a full packet interval later than the network hold itself. */
+    synchronized void packetSize(int frames, int rate) {
+        int packetMs = (frames * 1000 + rate - 1) / rate;
+        if (packetMs <= largestPacketMs) return;
+        largestPacketMs = packetMs;
+        if (packetMs > 30) target = Math.max(target, Math.min(800, 500 + packetMs));
+    }
+
     int targetMs() { return target; }
 
     synchronized void arrival(long now) {

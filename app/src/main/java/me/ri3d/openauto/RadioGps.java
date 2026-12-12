@@ -17,6 +17,7 @@ import java.net.InetAddress;
 import me.ri3d.openauto.aa.GpsFix;
 import me.ri3d.openauto.aa.Session;
 import me.ri3d.openauto.settings.Prefs;
+import me.ri3d.openauto.media.RadioAudio;
 
 /** Foreground only. Each registration and queued fix belongs to one projection session. */
 final class RadioGps {
@@ -27,7 +28,10 @@ final class RadioGps {
     private volatile Watch active;
     private Session failed;
 
-    RadioGps(Context app, Handler sender, Prefs prefs) {
+    private final RadioAudio audio;
+
+    RadioGps(Context app, Handler sender, Prefs prefs, RadioAudio audio) {
+        this.audio = audio;
         this.app = app;
         this.sender = sender;
         this.prefs = prefs;
@@ -94,6 +98,7 @@ final class RadioGps {
         Watch previous = active;
         active = null;
         if (previous != null) {
+            audio.speed(-1);
             try { manager.removeUpdates(previous); } catch (RuntimeException ignored) { }
         }
     }
@@ -114,6 +119,7 @@ final class RadioGps {
                     location.hasSpeed() ? location.getSpeed() : Double.NaN,
                     location.hasBearing() ? location.getBearing() : Double.NaN);
             if (fix == null) return;
+            if (prefs.raw().getBoolean(Prefs.SPEED, false)) audio.speed(location.hasSpeed() ? location.getSpeed() : -1);
             sender.post(() -> {
                 if (active == this && prefs.radioGps() && Perms.hasGps(app)
                         && age + SystemClock.elapsedRealtime() - received <= 10000) session.sensor.sendGps(fix);

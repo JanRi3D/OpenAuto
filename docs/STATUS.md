@@ -61,3 +61,9 @@ The JVM tests cover HEVC configuration, Annex B queueing and Wi-Fi profile selec
 The JVM suite checks trigger matching, saved phone order, incoming pairing selection and Wi-Fi
 Direct readiness. The app opened on the Android 4.1 emulator. Real boot and Bluetooth events,
 Wi-Fi Direct group formation and physical switching still need radio testing.
+
+### 0.12.0
+
+Unit tests exercise call and track updates, volume limits and source selection. The Android 4.1
+emulator ran the playback test described in TEST-RESULTS. Call handoff, audio focus with FM,
+effects and metadata from a real phone still need hardware testing.

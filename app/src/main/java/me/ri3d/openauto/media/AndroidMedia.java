@@ -36,6 +36,18 @@ public final class AndroidMedia implements Media {
         return mic;
     }
 
+    public void configure(int music, int speech, int alerts, Runnable activity) {
+        mediaAudio.configure(music, activity);
+        speechAudio.configure(speech, activity);
+        systemAudio.configure(alerts, activity);
+    }
+
+    public void setEnvironment(float focus, boolean call, float speed) {
+        mediaAudio.environment(focus, call, speed);
+        speechAudio.environment(focus, call, -1);
+        systemAudio.environment(focus, call, -1);
+    }
+
     public void setMix(AudioMix mix) {
         mediaAudio.setMix(mix);
         speechAudio.setMix(mix);

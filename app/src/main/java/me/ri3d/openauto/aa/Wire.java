@@ -9,7 +9,8 @@ public final class Wire {
 
     // §1.1 channel ids
     public static final int CH_CONTROL = 0, CH_INPUT = 1, CH_SENSOR = 2, CH_VIDEO = 3, CH_MEDIA_AUDIO = 4,
-            CH_SPEECH_AUDIO = 5, CH_SYSTEM_AUDIO = 6, CH_AV_INPUT = 7, CH_BLUETOOTH = 8, CH_NAVIGATION = 9;
+            CH_SPEECH_AUDIO = 5, CH_SYSTEM_AUDIO = 6, CH_AV_INPUT = 7, CH_BLUETOOTH = 8, CH_NAVIGATION = 9,
+            CH_PLAYBACK = 10, CH_PHONE = 11;
 
     // §1.1 frame flags (byte 1)
     public static final int FRAME_MIDDLE = 0, FRAME_FIRST = 1, FRAME_LAST = 2, FRAME_BULK = 3;
@@ -90,6 +91,8 @@ public final class Wire {
             case CH_AV_INPUT: return "mic";
             case CH_BLUETOOTH: return "bluetooth";
             case CH_NAVIGATION: return "navigation";
+            case CH_PLAYBACK: return "now-playing";
+            case CH_PHONE: return "call-state";
             default: return "ch" + ch;
         }
     }

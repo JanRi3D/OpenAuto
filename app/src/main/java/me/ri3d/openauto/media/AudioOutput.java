@@ -39,7 +39,22 @@ public final class AudioOutput implements Media.AudioOut {
     private int frameBytes, lowFrames;
     private final int channel;
     private AudioMix mix = AudioMix.DEFAULT;
-    private boolean ducked;
+    private boolean ducked, mutedForCall;
+    private float focus = 1f, speed = -1;
+    private int stream = AudioManager.STREAM_MUSIC;
+    private Runnable activity;
+
+    void configure(int route, Runnable activity) {
+        stream = AudioPolicy.route(route);
+        this.activity = activity;
+    }
+
+    synchronized void environment(float focus, boolean call, float speed) {
+        this.focus = focus;
+        this.mutedForCall = call;
+        this.speed = speed;
+        applyVolume();
+    }
     public volatile long bytesPlayed, framesDropped, writeErrors, refills;
 
     AudioOutput(String name, int channel) {
@@ -59,17 +74,19 @@ public final class AudioOutput implements Media.AudioOut {
         frameBytes = channels * 2;
         lowFrames = min / 2 / frameBytes; // the minimum buffer holds two or more mixer periods; a track below one period is starving
         int size = min + sampleRate * frameBytes * (playout == null ? CUSHION_MS : TRACK_MS) / 1000;
-        try {
-            track = new AudioTrack(AudioManager.STREAM_MUSIC, sampleRate, chCfg, AudioFormat.ENCODING_PCM_16BIT, size, AudioTrack.MODE_STREAM);
-        } catch (IllegalArgumentException e) {
-            Log.e(TAG, name + ": " + e);
-            return false;
+        for (int attempt = 0; attempt < 2; attempt++) {
+            try {
+                track = new AudioTrack(stream, sampleRate, chCfg, AudioFormat.ENCODING_PCM_16BIT, size, AudioTrack.MODE_STREAM);
+                if (track.getState() == AudioTrack.STATE_INITIALIZED) break;
+                track.release();
+                track = null;
+            } catch (RuntimeException e) {
+                Log.w(TAG, name + ": " + e);
+            }
+            if (stream == AudioManager.STREAM_MUSIC) return false;
+            stream = AudioManager.STREAM_MUSIC;
         }
-        if (track.getState() != AudioTrack.STATE_INITIALIZED) {
-            track.release();
-            track = null;
-            return false;
-        }
+        if (track == null) return false;
         applyVolume();
         PcmBuffer pending = new PcmBuffer(sampleRate * (playout == null ? BURST_MS : 1400) / 1000, frameBytes);
         queue = pending;
@@ -156,6 +173,7 @@ public final class AudioOutput implements Media.AudioOut {
     }
 
     @Override public void write(byte[] data, int off, int len) {
+        if (activity != null && len > 0) activity.run();
         AacPlayer decoder = aac;
         if (decoder != null) decoder.offer(data, off, len);
         else writePcm(data, off, len);
@@ -164,7 +182,10 @@ public final class AudioOutput implements Media.AudioOut {
     private void writePcm(byte[] data, int off, int len) {
         PcmBuffer pending = queue;
         if (pending != null) {
-            if (playout != null) playout.arrival(System.nanoTime() / 1_000_000L);
+            if (playout != null) {
+                playout.packetSize(len / frameBytes, 48000); // only the stereo music channel is adaptive
+                playout.arrival(System.nanoTime() / 1_000_000L);
+            }
             framesDropped += pending.write(data, off, len);
         }
     }
@@ -214,7 +235,7 @@ public final class AudioOutput implements Media.AudioOut {
     private void applyVolume() {
         AudioTrack t = track;
         if (t == null) return;
-        float v = mix.gain(channel, ducked);
+        float v = AudioPolicy.gain(mix.gain(channel, ducked), focus, mutedForCall, speed);
         if (Build.VERSION.SDK_INT >= 21) t.setVolume(v); else t.setStereoVolume(v, v);
     }
 }

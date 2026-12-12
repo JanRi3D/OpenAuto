@@ -1440,3 +1440,12 @@ OpenAuto requests one Wi-Fi video codec per session. For HEVC the AV stream type
 VideoConfig field 10 carry codec 7, following the [protocol field reference](https://github.com/mrmees/open-android-auto/blob/main/docs/protocol-reference.md).
 The AVC default preserves the old discovery message. HEVC parameter sets are VPS/SPS/PPS,
 with random access at BLA, IDR or CRA pictures. Only H.264 uses SPS cropping.
+
+### Optional status services in 0.12.0
+
+[Media status](https://github.com/mrmees/open-android-auto/blob/main/docs/channels/media.md)
+uses descriptor field 9 and local channel 10. Messages 0x8001 and 0x8003 carry playback state
+and metadata. [Phone status](https://github.com/mrmees/open-android-auto/blob/main/docs/channels/phone.md)
+uses field 10 and local channel 11. OpenAuto reads the repeated call states from message 0x8001,
+skips caller details and excludes both channels from payload traces. Media controls travel on the
+existing input channel.

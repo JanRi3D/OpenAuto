@@ -39,6 +39,8 @@ import me.ri3d.openauto.aa.VideoGeometry;
 import me.ri3d.openauto.aa.Wire;
 import me.ri3d.openauto.diag.DeviceInfo;
 import me.ri3d.openauto.media.AndroidMedia;
+import me.ri3d.openauto.media.RadioAudio;
+import me.ri3d.openauto.media.NowPlaying;
 import me.ri3d.openauto.media.AudioMix;
 import me.ri3d.openauto.settings.Prefs;
 import me.ri3d.openauto.settings.NightMode;
@@ -124,6 +126,9 @@ public final class ConnectionManager implements Session.Listener {
     private static final int MSG_TOUCH = 1, MSG_BUTTON = 2, MSG_SCROLL = 3;
     private final Handler sender;
     private RadioGps gps;
+    private RadioAudio radioAudio;
+    private NowPlaying nowPlaying;
+    private boolean inCall;
     private volatile int areaW, areaH; // size of the projection stage in pixels, once known
 
     @SuppressLint("UnspecifiedRegisterReceiverFlag") // flag passed on API 33+; older APIs have no flag parameter
@@ -617,6 +622,7 @@ public final class ConnectionManager implements Session.Listener {
         }
         media = new AndroidMedia(app);
         media.setMix(prefs.audioMix());
+        radioAudio = new RadioAudio(app, media, prefs.raw());
         media.video.preferSoftware = "sw".equals(prefs.decoder());
         media.video.setSurface(surface, surfaceCrop);
         final Session.Config cfg = new Session.Config();
@@ -647,7 +653,9 @@ public final class ConnectionManager implements Session.Listener {
                 + (cfg.hevc ? " HEVC" : " AVC") + (cfg.aac ? " AAC" : " PCM"));
         cfg.speech = prefs.audioSpeech();
         cfg.gps = prefs.radioGps() && Perms.hasGps(app) && gpsTarget(t) && RadioGps.supported(app);
-        if (cfg.gps) gps = new RadioGps(app, sender, prefs);
+        if (cfg.gps) gps = new RadioGps(app, sender, prefs, radioAudio);
+        cfg.calls = prefs.raw().getBoolean(Prefs.CALLS, false) && !isSelfMode();
+        cfg.nowPlaying = Build.VERSION.SDK_INT >= 21 && prefs.raw().getBoolean(Prefs.NOW_PLAYING, false) && !isSelfMode();
         // Always declare the microphone: a real phone closes the connection right after discovery when the
         // head unit has no audio input channel. Whether capture actually starts is decided when it asks.
         cfg.mic = true;
@@ -659,6 +667,12 @@ public final class ConnectionManager implements Session.Listener {
         cfg.manufacturer = Build.MANUFACTURER;
         try { cfg.swVersion = app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionName; } catch (Exception ignored) { }
         session = new Session(t, creds, cfg, media, this);
+        if (Build.VERSION.SDK_INT >= 21 && cfg.nowPlaying) {
+            Session current = session;
+            try { nowPlaying = new NowPlaying(app, code -> {
+                if (current == session && !current.isClosed() && prefs.mediaKeys()) click(code);
+            }); } catch (RuntimeException unavailable) { addLog("System media controls unavailable"); }
+        }
         publishNav(navOff()); // clears a route left behind by a session that died with the process
         ProjectionService.start(app, cfg.wifi && !wirelessMode); // a client lock has no effect on a hosted hotspot
         setPhase(Phase.CONNECTING, t.describe());
@@ -767,6 +781,9 @@ public final class ConnectionManager implements Session.Listener {
                 && (phase == Phase.READY || phase == Phase.PROJECTING);
         if (phase == Phase.PROJECTING || noPicture) rememberPlayback(s);
         if (gps != null) { gps.stop(); gps = null; }
+        if (radioAudio != null) { radioAudio.close(); radioAudio = null; }
+        if (Build.VERSION.SDK_INT >= 21 && nowPlaying != null) { nowPlaying.close(); nowPlaying = null; }
+        inCall = false;
         session = null;
         publishNav(navOff());
         if (media != null) {
@@ -914,10 +931,41 @@ public final class ConnectionManager implements Session.Listener {
         leaveProjection = r;
     }
 
+    @Override public void onTrack(Session s, String title, String artist, String album, byte[] art) {
+        main.post(() -> {
+            if (Build.VERSION.SDK_INT >= 21 && session == s && nowPlaying != null) nowPlaying.track(title, artist, album, art);
+        });
+    }
+
+    @Override public void onPlayback(Session s, int state, long positionMs) {
+        main.post(() -> {
+            if (Build.VERSION.SDK_INT >= 21 && session == s && nowPlaying != null) nowPlaying.state(state, positionMs);
+        });
+    }
+
+    @Override public void onCall(Session s, boolean active) {
+        main.post(() -> {
+            if (session != s || inCall == active || radioAudio == null) return;
+            inCall = active;
+            radioAudio.call(active);
+            media.mic.enabled = !active && prefs.mic();
+            if (active) media.mic.close();
+            if (active && prefs.raw().getBoolean(Prefs.CALL_SCREEN, false) && phase == Phase.PROJECTING) {
+                bringProjectionToFront();
+            }
+        });
+    }
+
     @Override
     public void onVideoFocusRequest(final Session s, final boolean projected) {
         main.post(() -> {
             if (s != session) return;
+            if (!projected && inCall && prefs.raw().getBoolean(Prefs.CALL_SCREEN, false)) {
+                if (surface != null) sender.post(() -> {
+                    try { if (!s.isClosed()) s.video.setFocus(true); } catch (IOException ignored) { }
+                });
+                return;
+            }
             if (!projected && leaveProjection != null) leaveProjection.run(); // session stays up; the launcher tile returns
             else if (projected) bringProjectionToFront();
         });

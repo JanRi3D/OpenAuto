@@ -340,3 +340,12 @@ crop ("Direct") in particular is expected, not known, to be right on this radio'
 if the picture is squeezed there, "Direct 2" and "Compatible" are the alternatives (README, Settings).
 
 Still unexercised on the radio: Bluetooth/hotspot (automatic wireless), the microphone.
+
+## Large Wi-Fi music packets in 0.12.0
+
+With the bundled 720p/30 trial clip, FakePhoneServerTest, 2,048-frame PCM packets, 130 ms
+acknowledgement delay and 420 ms audio holds followed by bursts, the API 16 emulator recorded
+one refill in 17 seconds (longest gap 481 ms). The adaptive reserve now includes a packet
+interval at startup for packets longer than 30 ms. A 21-second repeat showed 30.1 fps, 632
+video acknowledgements, no video discards, audio refills, dropped PCM or write errors (longest
+gap 461 ms). These were two short local TCP runs, not a radio or physical Wi-Fi measurement.

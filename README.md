@@ -61,7 +61,7 @@ megabytes of RAM, the kind of radio that never got Android Auto from its manufac
 
 ## Quick start
 
-1. [Download the signed v0.11.0 APK](https://github.com/JanRi3D/OpenAuto/releases/download/v0.11.0/openauto-0.11.0-release.apk)
+1. [Download the signed v0.12.0 APK](https://github.com/JanRi3D/OpenAuto/releases/download/v0.12.0/openauto-0.12.0-release.apk)
    and install it on the radio.
 2. Open OpenAuto. **Test video playback** runs short clips at 480p, 720p and 1080p on the radio.
    Apply the suggested resolution at 30 fps or close to keep your settings. You can repeat this under **Settings › Video**.
@@ -153,6 +153,20 @@ buffered music and, when available, the shared Wi-Fi signal. The overlay passes 
   reconnect enabled, OpenAuto can send one Play command if music was streaming immediately before
   a brief drop and has not restarted. It checks the address or selected Bluetooth phone and
   the name and brand reported by Android Auto.
+
+## Sound and calls in 0.12.0
+
+Under **Settings › Audio**, music, spoken directions and alerts can each use a different Android
+volume stream. **Pause other audio** asks for audio focus during playback. These settings depend
+on the radio firmware. The microphone can use speech recognition, raw microphone or voice chat
+input, with optional echo cancellation, noise suppression and gain control. Reconnect after changes.
+
+Enable **Make room for calls** to mute projection audio and release the assistant microphone during
+a phone call. Optionally keep the projection visible. Call sound remains on the phone or the existing
+Bluetooth hands-free connection. **Android media controls** shares title, artist and artwork with the
+radio’s Android media session on Android 5+. Both features are opt-in and exclude Self Mode.
+For speed-dependent music volume, first enable radio GPS sharing. Speed is used only while the
+phone has subscribed to GPS and projection is in the foreground.
 
 ## Automatic startup and phone switching in 0.11.0
 

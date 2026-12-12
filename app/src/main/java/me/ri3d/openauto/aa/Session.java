@@ -26,6 +26,9 @@ public final class Session implements FrameAssembler.Sink {
         default void onVideoFocusRequest(Session s, boolean projected) { }
         /** Google Maps' next turn changed (reader thread); read it from {@link Session#nav} right away. */
         default void onNavigation(Session s) { }
+        default void onTrack(Session s, String title, String artist, String album, byte[] art) { }
+        default void onPlayback(Session s, int state, long positionMs) { }
+        default void onCall(Session s, boolean active) { }
     }
 
     /** Re-evaluated periodically for the Auto night mode. */
@@ -48,7 +51,7 @@ public final class Session implements FrameAssembler.Sink {
         /** Manual Wi-Fi or the radio's hotspot. USB and local Self Mode retain one outstanding packet. */
         public boolean wifi;
         public boolean aac, hevc;
-        public boolean gps;
+        public boolean gps, nowPlaying, calls;
 
         public boolean night;
         public NightSource nightSource;
@@ -93,7 +96,7 @@ public final class Session implements FrameAssembler.Sink {
     private volatile long lastRx = System.currentTimeMillis();
     private final ProtoWriter pingW = new ProtoWriter(16); // the pinger thread must not share the reader's writer
 
-    private final Channel[] channels = new Channel[10];
+    private final Channel[] channels = new Channel[Wire.CH_PHONE + 1];
     private final List<Channel> declared = new ArrayList<>();
     public final VideoChannel video;
     public final StreamStats stats = new StreamStats();
@@ -130,6 +133,8 @@ public final class Session implements FrameAssembler.Sink {
         video = declare(new VideoChannel(this, media.video()));
         input = declare(new InputChannel(this));
         nav = declare(new NavChannel(this));
+        if (cfg.nowPlaying) declare(new StatusChannel(this, Wire.CH_PLAYBACK, listener));
+        if (cfg.calls) declare(new StatusChannel(this, Wire.CH_PHONE, listener));
     }
 
     private <T extends Channel> T declare(T c) {
@@ -191,7 +196,7 @@ public final class Session implements FrameAssembler.Sink {
     public void onMessage(int channel, boolean control, byte[] data, int len) throws IOException {
         if (closed) return; // A prior message in this read may have ended the session.
         int id = FrameAssembler.messageId(data);
-        if (cfg.trace && (channel == Wire.CH_CONTROL || (id != Wire.AV_MEDIA_WITH_TIMESTAMP && id != Wire.AV_MEDIA))) {
+        if (cfg.trace && channel != Wire.CH_PHONE && channel != Wire.CH_PLAYBACK && (channel == Wire.CH_CONTROL || (id != Wire.AV_MEDIA_WITH_TIMESTAMP && id != Wire.AV_MEDIA))) {
             log("rx " + Wire.channelName(channel) + (control ? " [ctl]" : "") + " 0x" + Integer.toHexString(id) + " len " + (len - 2) + hex(data, 2, len - 2));
         }
         if (channel == Wire.CH_CONTROL) {

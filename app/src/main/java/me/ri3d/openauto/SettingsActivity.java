@@ -317,6 +317,20 @@ public class SettingsActivity extends Activity {
 
     // ---- Audio --------------------------------------------------------------------------------
 
+    private void stream(String key, int title) {
+        int[] streams = {3, 0, 5};
+        add(reconnectNote(Rows.choice(this, s(title), s(R.string.output_stream_desc),
+                new CharSequence[]{s(R.string.stream_music), s(R.string.stream_call), s(R.string.stream_alert)},
+                Math.max(0, indexOf(streams, prefs.raw().getInt(key, 3))), null, i -> prefs.put(key, streams[i]))));
+    }
+
+    private void soundSwitch(String key, int title, int desc) {
+        add(reconnectNote(Rows.toggle(this, s(title), s(desc), prefs.raw().getBoolean(key, false), null, i -> {
+            prefs.put(key, i == 1);
+            if (Prefs.CALLS.equals(key)) refresh();
+        })));
+    }
+
     private void buildAudio() {
         add(Rows.action(this, s(R.string.mixer), s(R.string.mixer_desc), v -> {
             mixer = new MixerDialog(this);
@@ -334,9 +348,27 @@ public class SettingsActivity extends Activity {
                 null, i -> prefs.put(Prefs.AAC, i == 1))));
         add(Rows.toggle(this, s(R.string.set_audio_speech), s(R.string.set_audio_speech_desc), prefs.audioSpeech(), null,
                 i -> prefs.put(Prefs.AUDIO_SPEECH, i == 1)));
+        stream(Prefs.MUSIC_STREAM, R.string.music_output);
+        stream(Prefs.VOICE_STREAM, R.string.voice_output);
+        stream(Prefs.ALERT_STREAM, R.string.alert_output);
+        soundSwitch(Prefs.AUDIO_FOCUS, R.string.system_focus, R.string.system_focus_desc);
+        if (Build.VERSION.SDK_INT >= 21) soundSwitch(Prefs.NOW_PLAYING, R.string.now_playing, R.string.now_playing_desc);
+        soundSwitch(Prefs.CALLS, R.string.call_audio, R.string.call_audio_desc);
+        if (prefs.raw().getBoolean(Prefs.CALLS, false)) soundSwitch(Prefs.CALL_SCREEN, R.string.call_screen, R.string.call_screen_desc);
+        if (prefs.radioGps()) soundSwitch(Prefs.SPEED, R.string.speed_level, R.string.speed_level_desc);
         boolean mic = DeviceInfo.hasMic(this);
         add(reconnectNote(Rows.toggle(this, s(R.string.set_mic), s(R.string.set_mic_desc), mic && prefs.mic(),
                 mic ? null : getString(R.string.mic_unavailable), i -> prefs.put(Prefs.MIC, i == 1))));
+        if (mic) {
+            int[] inputs = {6, 1, 7};
+            add(reconnectNote(Rows.choice(this, s(R.string.mic_source), s(R.string.mic_source_desc),
+                    new CharSequence[]{s(R.string.source_speech), s(R.string.source_mic), s(R.string.source_voice)},
+                    Math.max(0, indexOf(inputs, prefs.raw().getInt(Prefs.INPUT_SOURCE, 6))), null,
+                    i -> prefs.put(Prefs.INPUT_SOURCE, inputs[i]))));
+            soundSwitch(Prefs.ECHO, R.string.echo_cancel, R.string.mic_effect_desc);
+            soundSwitch(Prefs.NOISE, R.string.noise_suppress, R.string.mic_effect_desc);
+            soundSwitch(Prefs.GAIN, R.string.auto_gain, R.string.mic_effect_desc);
+        }
         if (mic && !Perms.hasMic(this)) {
             add(Rows.action(this, s(R.string.mic_permission), s(R.string.mic_permission_desc), v -> Perms.requestMic(this)));
         }
