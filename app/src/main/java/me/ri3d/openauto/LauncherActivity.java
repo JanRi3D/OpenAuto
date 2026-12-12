@@ -7,8 +7,12 @@ import android.content.Intent;
 import android.content.res.Resources;
 import android.hardware.usb.UsbDevice;
 import android.hardware.usb.UsbManager;
+import android.net.wifi.SupplicantState;
+import android.net.wifi.WifiInfo;
+import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.View;
 import android.widget.TextView;
 
@@ -21,6 +25,7 @@ import me.ri3d.openauto.ui.Insets;
 import me.ri3d.openauto.ui.Ui;
 import me.ri3d.openauto.wireless.AutomaticSetup;
 import me.ri3d.openauto.wireless.ManualAddress;
+import me.ri3d.openauto.wireless.ManualLaunch;
 
 /** Dashboard with one launch target per connection mode. */
 public class LauncherActivity extends Activity implements ConnectionManager.Listener {
@@ -31,6 +36,9 @@ public class LauncherActivity extends Activity implements ConnectionManager.List
     private TextView videoSummary, audioSummary, bluetoothSummary;
     private ConnectionManager cm;
     private Prefs prefs;
+    private TextView launchCancel;
+    private ManualLaunch pending;
+    private final Runnable countdown = this::launchTick;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -46,6 +54,8 @@ public class LauncherActivity extends Activity implements ConnectionManager.List
         statusBox = findViewById(R.id.status_box);
         statusDot = findViewById(R.id.status_dot);
         statusText = (TextView) findViewById(R.id.status_text);
+        launchCancel = (TextView) findViewById(R.id.launch_cancel);
+        launchCancel.setOnClickListener(v -> cancelLaunch());
         minimize = findViewById(R.id.minimize);
 
         ((ClockView) findViewById(R.id.clock)).setDateView((TextView) findViewById(R.id.date));
@@ -68,6 +78,7 @@ public class LauncherActivity extends Activity implements ConnectionManager.List
                 && !launch.hasExtra("connect_ip") && !launch.hasExtra("dump_threads")) {
             SetupActivity.open(this, SetupActivity.Page.WELCOME);
         }
+        if (savedInstanceState == null) prepareLaunch(launch);
         handleUsbIntent(launch);
     }
 
@@ -75,7 +86,69 @@ public class LauncherActivity extends Activity implements ConnectionManager.List
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
         setIntent(intent);
+        prepareLaunch(intent);
         handleUsbIntent(intent);
+    }
+
+    /** Only an explicit launcher start can schedule a connection. Returning from a child screen cannot. */
+    private void prepareLaunch(Intent intent) {
+        cancelLaunch();
+        if (!Intent.ACTION_MAIN.equals(intent.getAction()) || !intent.hasCategory(Intent.CATEGORY_LAUNCHER)
+                || (intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
+                || intent.hasExtra("connect_ip") || intent.hasExtra("dump_threads")
+                || cm.isBusy() || prefs.shouldShowSetup()
+                || !ManualLaunch.eligible(prefs.connectOnLaunch(), prefs.wirelessAuto(), prefs.manualIp(), prefs.manualPort())) return;
+        pending = new ManualLaunch(SystemClock.elapsedRealtime());
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (pending != null) launchCancel.post(countdown);
+    }
+
+    @Override protected void onPause() {
+        cancelLaunch();
+        super.onPause();
+    }
+
+    private void cancelLaunch() {
+        if (pending == null) return;
+        pending = null;
+        launchCancel.removeCallbacks(countdown);
+        launchCancel.setVisibility(View.GONE);
+        statusDot.setVisibility(View.VISIBLE);
+        statusText.setVisibility(View.VISIBLE);
+    }
+
+    private void launchTick() {
+        if (pending == null) return;
+        if (cm.isBusy() || !prefs.connectOnLaunch() || prefs.wirelessAuto()) {
+            cancelLaunch();
+            return;
+        }
+        int step = pending.tick(SystemClock.elapsedRealtime(), hasWindowFocus() && wifiReady());
+        if (step == ManualLaunch.STOP || step == ManualLaunch.CONNECT) {
+            cancelLaunch();
+            if (step == ManualLaunch.CONNECT && cm.findUsbCandidate() == null) onWireless();
+            return;
+        }
+        statusDot.setVisibility(View.GONE);
+        statusText.setVisibility(View.GONE);
+        launchCancel.setText(step == ManualLaunch.WAITING ? getString(R.string.launch_wait)
+                : getString(R.string.launch_countdown, step));
+        launchCancel.setVisibility(View.VISIBLE);
+        launchCancel.postDelayed(countdown, 500);
+    }
+
+    @SuppressWarnings("deprecation") // Also works on legacy radios. No SSID or location access needed.
+    private boolean wifiReady() {
+        try {
+            WifiManager wifi = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
+            WifiInfo info = wifi == null ? null : wifi.getConnectionInfo();
+            return info != null && info.getSupplicantState() == SupplicantState.COMPLETED;
+        } catch (RuntimeException unavailable) {
+            return false;
+        }
     }
 
     /**
@@ -141,6 +214,7 @@ public class LauncherActivity extends Activity implements ConnectionManager.List
     // ---- actions ---------------------------------------------------------------------------------
 
     private void onWired(UsbDevice device) {
+        cancelLaunch();
         if (!cm.usbHostAvailable()) {
             Dialogs.info(this, getString(R.string.wired), getString(R.string.wired_no_host_help),
                     R.string.setup_wireless, (d, w) -> SetupActivity.open(this, SetupActivity.Page.WIRELESS));
@@ -164,6 +238,7 @@ public class LauncherActivity extends Activity implements ConnectionManager.List
     }
 
     private void onWireless() {
+        cancelLaunch();
         if (cm.isBusy()) {
             ProjectionActivity.open(this);
             return;
@@ -199,6 +274,7 @@ public class LauncherActivity extends Activity implements ConnectionManager.List
     }
 
     private void onSelfMode() {
+        cancelLaunch();
         if (cm.isBusy()) {
             ProjectionActivity.open(this);
             return;
@@ -248,6 +324,7 @@ public class LauncherActivity extends Activity implements ConnectionManager.List
     private void render() {
         boolean usbHost = cm.usbHostAvailable();
         boolean phoneOnUsb = usbHost && cm.findUsbCandidate() != null;
+        if (phoneOnUsb || cm.isBusy()) cancelLaunch();
         String wifiHint;
         if (prefs.wirelessAuto()) {
             wifiHint = getString(AutomaticSetup.check(this) == AutomaticSetup.READY

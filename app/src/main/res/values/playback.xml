@@ -35,4 +35,20 @@
     <string name="resume_desc">Send Play once if music was streaming before a brief Wi-Fi drop. Use a saved address or a selected Bluetooth phone.</string>
     <string name="overlay_title">Live playback stats</string>
     <string name="overlay_desc">Show frame rate, data rate, music buffer and Wi-Fi signal during projection. Touch passes through.</string>
+    <string name="mixer">Audio mixer</string>
+    <string name="mixer_button">Mixer button</string>
+    <string name="mixer_button_desc">Show a speaker button at the edge of the projection screen.</string>
+    <string name="mixer_desc">Adjust music, voice and system sounds without changing the radio volume.</string>
+    <string name="mixer_reset">Reset levels</string>
+    <string name="mixer_done">Done</string>
+    <string name="mix_music">Music and podcasts</string>
+    <string name="mix_speech">Navigation and assistant</string>
+    <string name="mix_system">System sounds</string>
+    <string name="mix_prompt">Music during prompts</string>
+    <string name="mix_percent">%1$d%%</string>
+    <string name="mix_preview">During prompts, music plays at %1$d%% of its original level.</string>
+    <string name="launch_wifi">Connect on launch</string>
+    <string name="launch_desc">Try %1$s when you open OpenAuto on Wi-Fi. Tap the countdown to cancel.</string>
+    <string name="launch_wait">Waiting for Wi-Fi · Cancel</string>
+    <string name="launch_countdown">Connecting in %1$d s · Cancel</string>
 </resources>

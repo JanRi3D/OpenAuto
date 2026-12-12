@@ -8,7 +8,7 @@ Evidence is kept in four separate classes. Nothing in one class implies another.
 |---|---|---|
 | Debug APK, minSdk 16, AGP 9.3.3 / Gradle 9.5.0 / JBR 21 | builds; `aapt2 dump badging` shows `minSdkVersion:'16'` | `gradlew :app:assembleDebug` |
 | Android Lint (NewApi, MissingPermission fatal) | 0 errors, 14 warnings | `gradlew :app:lintDebug` |
-| R8 shrinking, debug and release | 0.8.0 debug `classes.dex` 1.55 MiB, signed debug APK 1.33 MiB, unsigned release APK 1.09 MiB. Both contain the three decoder clips and four native ABIs. | `gradlew :app:clean :app:assembleDebug :app:assembleRelease` |
+| R8 shrinking, debug and release | 0.9.0-dev debug `classes.dex` 1.58 MiB, signed debug APK 1.35 MiB, unsigned release APK 1.10 MiB. Both contain the three decoder clips and four native ABIs. | `gradlew :app:clean :app:assembleDebug :app:assembleRelease` |
 | Native shim `libsystls.so` (NDK 23.2.8568313, CMake 3.22.1) | builds for armeabi-v7a (8.1 KiB), arm64-v8a (12.3 KiB), x86 (9.4 KiB), x86_64 (11.9 KiB) | part of `assembleDebug` |
 
 ## 2. Unit and integration tests (JVM, `gradlew :app:testDebugUnitTest`)
@@ -18,7 +18,11 @@ Evidence is kept in four separate classes. Nothing in one class implies another.
 | ProtoCodecTest (5) | varint/string/message/fixed64 encoding against protobuf reference bytes; truncated and oversized input rejected | pass |
 | FrameCodecTest (6) | reference VERSION_REQUEST bytes, chunking, encryption, truncation, malformed frames and independent reassembly of interleaved channels | pass |
 | TlsEngineTest (2) | TLS 1.2 handshake with the head-unit client certificate against a JSSE server; records both ways | pass |
-| FakePhoneTest (8) | full startup to PROJECTING, wireless and wired acknowledgement limits, 150 ms delayed replies, AAC setup and incompatible configuration, mic data, binding, sensors, ping, touch, shutdown both ways, version mismatch, timeout, truncated frame | pass |
+| FakePhoneTest (10) | full startup to PROJECTING, wired and wireless acknowledgement limits, delayed replies, AAC negotiation and errors, mic data, input binding, rotary and multi-touch events, sensor subscriptions and GPS trace privacy, ping, shutdown both ways, version mismatch, timeout, truncated frame | pass |
+| ControlsTest (3) | default key behaviour, overrides, reserved keys, accumulation and reversal of dial steps | pass |
+| GpsFixTest (4) | signed coordinates, wire units, stale or invalid readings, missing accuracy and optional measurements | pass |
+| RadioGpsTest (2) | match the saved manual host and port, reject loopback and same-address peers on the connected socket | pass |
+| NightModeTest (2) | system theme, fallback schedule and explicit day and night choices | pass |
 | StreamStatsTest (3) | separate gaps, outstanding send timeout and per-interval rates | pass |
 | DiscoveryTest (1) | filter unsuitable network addresses and ports before offering a result | pass |
 | PlaybackRecoveryTest (3) | retry budget across failed redials and single-use music resume after a recent drop | pass |
@@ -29,6 +33,8 @@ Evidence is kept in four separate classes. Nothing in one class implies another.
 | ResampleTest (2) | 48 kHz to 16 kHz microphone fallback | pass |
 | PcmBufferTest (5) | byte-for-byte burst playback across packet sizes, wraparound, whole-frame overflow, reserve wait and short mono prompts | pass |
 | PlayoutTest (3) | adaptive target, bounded rate correction and gaps between tracks | pass |
+| AudioMixTest (3) | independent track gains, mute, limits and music reduction relative to the selected level | pass |
+| ManualLaunchTest (4) | saved target eligibility, Wi-Fi readiness, the three-second countdown, loss of Wi-Fi, timeout and one connection attempt | pass |
 | VideoTrialTest (2) | screen-aware recommendations, keyframes and access unit sizes in each bundled clip | pass |
 | DecoderProgressTest (3) | restart after continuous input without output, ignore idle periods and stop repeated restarts | pass |
 | VideoGeometryTest (3) | margins for the screen's shape (incl. the 1920x720 radio), the video view never leaves the screen, touch in content coordinates | pass |
@@ -36,8 +42,8 @@ Evidence is kept in four separate classes. Nothing in one class implies another.
 | VideoQueueTest (7) | one acknowledgement per message, capacity for combined parameter sets and frames, retaining the first keyframe until a Surface exists, keyframe recovery, overflow and shutdown | pass |
 | H264Test (5) | size and cropping read from a real phone's SPS and an x264 SPS with VUI and emulation prevention; margins written as cropping without disturbing the rest; inexact margins refused; keyframe detection | pass |
 
-79 tests in total, 3 of them opt-in (fake phone server, real phone probe, SPS rewrite of a file for
-ffprobe) and skipped by default.
+The clean 0.9.0-dev run passed 96 of 99 tests. The three opt-in tests for the fake phone server,
+real phone probe and SPS rewrite for ffprobe are skipped by default.
 
 The fake phone is an independent re-implementation of the phone's half (own frame parser, JSSE
 TLS). It validates this receiver's behaviour and encodings, not Google's app.
@@ -187,6 +193,61 @@ for size in 800x480 1280x720 1920x1080; do
     -x264-params 'aud=1:keyint=24:threads=1' -f h264 "${size#*x}.h264"
 done
 ```
+
+### 3e. Controls, GPS and theme in 0.9.0-dev
+
+The API 16 and API 37 emulators connected to a scripted phone at 720p and 30 fps over
+local TCP. The tests used the saved Manual Wi-Fi address.
+
+- Both emulators learned a button and kept it after leaving Settings. The phone received
+  the mapped actions, Enter, Right and a tap. On API 37, F1 sent one Next press and release,
+  F2 sent a +1 wheel step and a synthetic rotary event sent −2. API 16 sent −1 from F1.
+- With **Share radio GPS** enabled and `FAKE_PHONE_GPS=1` added to the server command
+  in §3c, the phone received three synthetic fixes on API 16 and two on API 37. Further
+  fixes after Home produced no updates. The API 16 emulator's default fix was an hour old
+  and was rejected. Fresh NMEA input used the guest clock. Missing accuracy falls back to 100 m.
+  On API 37, approximate permission alone left sharing off.
+- In a separate API 37 run without a GPS subscription, no location updates arrived.
+  With **Night mode › System**, the phone received day, night and day in one connection.
+  The decoder reported 300 rendered frames at 30.2 fps with zero discards at its last sample.
+- After checking the actual TCP peer address as well as the saved endpoint, an API 37 repeat
+  with GPS and theme changes delivered five location events before Home and none afterward.
+  The decoder reported 300 rendered frames at 30.3 fps with zero discards.
+
+Multi-touch was checked at the protocol level in `FakePhoneTest`. Pinch gestures, the radio's
+steering wheel controls and navigation with a real phone still need physical testing.
+
+### 3f. Audio mixer and connect on launch
+
+The API 37 emulator used the saved Manual Wi-Fi endpoint. Tapping the countdown cancelled
+the attempt. A separate launch connected to the scripted phone after three seconds. Changing
+the saved port turned the option off and the next launch stayed on the dashboard. The API 16
+emulator had no Wi-Fi association and stopped waiting after 15 seconds. Tapping **Wireless**
+there connected over the emulator’s local TCP route.
+
+Both emulators kept their mixer settings after relaunch. F1, mapped to **Audio mixer**, opened
+the controls during projection. A second run used the left shortcut on API 16 and the right
+shortcut on API 37. Moving the music slider from 80% to 40% changed both active stereo gains
+from −1.9 to −8 dB in Android’s audio service on API 37. The speech, system and output port
+levels stayed unchanged. `FakePhoneTest` verifies that the phone’s navigation focus request
+lowers music and a subsequent gain request restores it.
+
+The shortcut runs streamed 720p at 30 fps with the 130 ms acknowledgement delay and
+420 ms PCM holds from §3d. Both sessions ended through Back after the mixer was closed.
+
+| Screen | Video rendered | Average FPS | Longest music gap | Refills / dropped PCM frames |
+|---|---:|---:|---:|---:|
+| API 16, 800×480 | 430 of 430 | 30.1 | 440 ms | 0 / 0 |
+| API 37, 1280×720 | 394 of 394 | 30.1 | 435 ms | 0 / 0 |
+
+One more run mixed touch with hardware keys. A focusable shortcut consumed the first direction
+key after a tap, so the scripted phone received three of six presses. With the shortcut excluded
+from directional focus, both emulators delivered all six presses and releases in sequence
+(Right, Left, open mixer by touch, close with F1, Up, Down, tap projection, Right, Left).
+Both averaged 30.1 fps with zero decoder discards or music refills.
+
+These headless tests verify the counters and gain changes. They cannot establish audible
+quality or behaviour on a physical radio and a shared Wi-Fi network.
 
 ## 4. Physical radio and phone results
 

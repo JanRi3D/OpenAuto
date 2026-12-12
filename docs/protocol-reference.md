@@ -819,6 +819,12 @@ FULLY_RESTRICTED  = 31
 7: int32  bearing
 ```
 
+OpenAuto 0.9.0-dev uses the units in [Open HeadUnit’s location encoder](https://github.com/andreknieriem/open-headunit/blob/v.4.2.0/app/src/main/java/com/andrerinas/openheadunit/aap/protocol/messages/LocationUpdateEvent.kt).
+The timestamp is in Unix milliseconds, latitude and longitude in degrees × 10⁷ and horizontal
+accuracy in millimetres. Optional altitude, speed and bearing use centimetres, millimetres
+per second and microdegrees respectively. The receiver offers sensor type 1 only when the
+user enables GPS sharing and the session is eligible.
+
 `CompassData.proto` — `message Compass`: `1: int32 bearing; 2: int32 pitch; 3: int32 roll`
 `SpeedData.proto` — `message Speed`: `1: int32 speed; 2: bool cruise_engaged; 3: bool cruise_set_speed`
 `RPMData.proto` — `message RPM`: `1: int32 rpm`
@@ -887,6 +893,11 @@ PRESS   = 0
 RELEASE = 1
 DRAG    = 2
 ```
+
+For multi-touch, OpenAuto 0.9.0-dev also sends cancel (3), pointer down (5) and pointer up (6)
+as in [Open HeadUnit’s input schema](https://github.com/andreknieriem/open-headunit/blob/v.4.2.0/app/src/main/proto/input.proto).
+Each event carries all current contacts with stable pointer IDs. The action index selects
+the changing contact in that event, even when its ID differs from its list position.
 
 `ButtonEventsData.proto` (proto3) — `message ButtonEvents`
 ```

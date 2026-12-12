@@ -18,6 +18,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 import me.ri3d.openauto.proto.ProtoWriter;
+import me.ri3d.openauto.proto.ProtoReader;
 import me.ri3d.openauto.transport.TcpTransport;
 
 /**
@@ -30,6 +31,7 @@ public class FakePhoneTest {
         volatile int videoW, videoH, videoFps;
         volatile long videoBytes, videoFrames;
         final List<String> audioOpens = Collections.synchronizedList(new ArrayList<>());
+        final List<Boolean> musicDucking = Collections.synchronizedList(new ArrayList<>());
         volatile long mediaAudioBytes;
         volatile boolean micOpened;
         volatile boolean aacStarted;
@@ -52,7 +54,10 @@ public class FakePhoneTest {
                 public void write(byte[] data, int off, int len) { if (channelId == Wire.CH_MEDIA_AUDIO) mediaAudioBytes += len; }
                 public void stop() { }
                 public void close() { }
-                public void setDucked(boolean ducked) { }
+                public void setDucked(boolean ducked) {
+                    if (channelId != Wire.CH_MEDIA_AUDIO) throw new AssertionError("only music should duck");
+                    musicDucking.add(ducked);
+                }
             };
         }
 
@@ -129,6 +134,8 @@ public class FakePhoneTest {
         assertTrue("mic data not received by phone", phone.micData.await(5, TimeUnit.SECONDS));
         assertTrue("input binding not answered", phone.bound.await(5, TimeUnit.SECONDS));
         assertTrue("sensor events missing", phone.sensors.await(5, TimeUnit.SECONDS));
+        assertFalse(phone.gpsOffered);
+        assertFalse(session.sensor.wantsGps());
         assertTrue("no ping sent", phone.pinged.await(5, TimeUnit.SECONDS));
         assertTrue("navigation events missing", routed.await(5, TimeUnit.SECONDS));
         assertEquals(Wire.NAV_ACTIVE + " Hauptstraße dir 1 type 4 png 4 352 m 25 s 350000 unit 1", turn[0]);
@@ -138,6 +145,8 @@ public class FakePhoneTest {
 
         phone.send(0, false, Wire.AUDIO_FOCUS_REQUEST, FakePhone.proto(new ProtoWriter().uint(1, Wire.AUDIO_FOCUS_GAIN)), true);
         assertTrue("no audio focus response", phone.focusResp.await(5, TimeUnit.SECONDS));
+        phone.send(0, false, Wire.AUDIO_FOCUS_REQUEST, FakePhone.proto(new ProtoWriter().uint(1, Wire.AUDIO_FOCUS_GAIN_NAVI)), true);
+        phone.send(0, false, Wire.AUDIO_FOCUS_REQUEST, FakePhone.proto(new ProtoWriter().uint(1, Wire.AUDIO_FOCUS_GAIN)), true);
         phone.send(0, false, Wire.SHUTDOWN_REQUEST, FakePhone.proto(new ProtoWriter().uint(1, 1)), true);
         assertTrue("shutdown not acknowledged", phone.shutdownAcked.await(5, TimeUnit.SECONDS));
         assertTrue("session did not close", closed.await(5, TimeUnit.SECONDS));
@@ -149,6 +158,7 @@ public class FakePhoneTest {
         assertEquals(1, media.videoFrames);
         assertEquals(100_000, media.videoBytes);
         assertEquals(3840, media.mediaAudioBytes);
+        assertEquals(java.util.Arrays.asList(false, true, false), media.musicDucking);
         assertEquals(103840L, session.stats.bytes());
         assertTrue(session.phoneEnded());
         checkCadence(phone.videoWindow.limit, 1_000_000_000L / 30);
@@ -165,6 +175,111 @@ public class FakePhoneTest {
         phone.close();
         server.close();
         pt.join(2000);
+    }
+
+    @Test(timeout = 15000)
+    public void gpsRequiresSubscriptionAndOmitsCoordinatesFromProtocolTrace() throws Exception {
+        TlsCredentials creds = LoopbackTlsServer.testCredentials();
+        try (ServerSocket server = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) {
+            FakePhone phone = new FakePhone(creds, server, null, false);
+            new Thread(phone, "fake-phone").start();
+            Session.Config cfg = new Session.Config();
+            cfg.gps = cfg.trace = true;
+            CountDownLatch requested = new CountDownLatch(1);
+            List<String> log = Collections.synchronizedList(new ArrayList<>());
+            Session session = new Session(TcpTransport.connect("127.0.0.1", server.getLocalPort(), 2000),
+                    creds, cfg, new StubMedia(), new Session.Listener() {
+                        public void onState(Session s, Session.State st, String detail) {}
+                        public void onLog(Session s, String line) {
+                            log.add(line);
+                            if (s.sensor.wantsGps()) requested.countDown();
+                        }
+                    });
+            try {
+                session.start();
+                assertTrue(phone.sensors.await(5, TimeUnit.SECONDS));
+                assertTrue(phone.gpsOffered);
+                GpsFix fix = GpsFix.create(1700000000123L, 1, -12.3, 10.1, 5, 3, 0, 12);
+                assertFalse(session.sensor.wantsGps());
+                assertFalse(session.sensor.sendGps(fix));
+                phone.subscribeGps();
+                assertTrue(requested.await(3, TimeUnit.SECONDS));
+                assertTrue(session.sensor.sendGps(fix));
+                assertTrue(phone.gotFix.await(3, TimeUnit.SECONDS));
+                assertFalse(log.toString().contains("tx sensor 0x8003"));
+                session.close("test stop");
+                assertFalse(session.sensor.wantsGps());
+                assertFalse(session.sensor.sendGps(fix));
+            } finally {
+                session.close("test done");
+                phone.close();
+            }
+        }
+    }
+
+    @Test(timeout = 15000)
+    public void rotaryAndPinchReachPhoneWithDirectionIndexAndOriginalPointerIds() throws Exception {
+        TlsCredentials creds = LoopbackTlsServer.testCredentials();
+        try (ServerSocket server = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) {
+            FakePhone phone = new FakePhone(creds, server, null, false);
+            new Thread(phone, "fake-phone").start();
+            Session session = new Session(TcpTransport.connect("127.0.0.1", server.getLocalPort(), 2000),
+                    creds, new Session.Config(), new StubMedia(), new Session.Listener() {
+                        public void onState(Session s, Session.State st, String detail) {}
+                        public void onLog(Session s, String line) {}
+                    });
+            try {
+                session.start();
+                assertTrue(phone.bound.await(5, TimeUnit.SECONDS));
+                assertTrue(phone.inputCodes.containsAll(java.util.Arrays.asList(19, 20, 21, 22, 23, 65536)));
+                session.input.scroll(-2);
+                ProtoReader step = event(phone, 6).nextField(1).message(new ProtoReader());
+                assertEquals(65536, step.nextField(1).int32());
+                assertEquals(-2, step.nextField(2).int32());
+                session.input.scroll(1);
+                ProtoReader other = event(phone, 6).nextField(1).message(new ProtoReader());
+                assertEquals(65536, other.nextField(1).int32());
+                assertEquals(1, other.nextField(2).int32());
+                session.input.touchMany(5, 1, new int[]{3, 101, 202, 7, 404, 303});
+                ProtoReader down = event(phone, 3);
+                pointer(down, 3, 101, 202);
+                pointer(down, 7, 404, 303);
+                assertEquals(1, down.nextField(2).int32());
+                assertEquals(5, down.nextField(3).int32());
+                session.input.touchMany(6, 0, new int[]{3, 99, 202, 7, 440, 310});
+                ProtoReader up = event(phone, 3);
+                pointer(up, 3, 99, 202);
+                pointer(up, 7, 440, 310);
+                assertEquals(0, up.nextField(2).int32());
+                assertEquals(6, up.nextField(3).int32());
+                session.input.touch(1, 440, 310, 7);
+                pointer(event(phone, 3), 7, 440, 310);
+                session.input.touchMany(Wire.TOUCH_CANCEL, 0, new int[]{3, 99, 202, 7, 440, 310});
+                ProtoReader cancelled = event(phone, 3);
+                pointer(cancelled, 3, 99, 202);
+                pointer(cancelled, 7, 440, 310);
+                assertEquals(0, cancelled.nextField(2).int32());
+                assertEquals(3, cancelled.nextField(3).int32());
+            } finally {
+                session.close("test done");
+                phone.close();
+            }
+        }
+    }
+
+    private static ProtoReader event(FakePhone phone, int field) throws Exception {
+        byte[] data = phone.inputPackets.poll(2, TimeUnit.SECONDS);
+        assertTrue("missing input event", data != null);
+        ProtoReader packet = new ProtoReader(data, 0, data.length);
+        assertTrue(packet.nextField(1).int64() > 0);
+        return packet.nextField(field).message(new ProtoReader());
+    }
+
+    private static void pointer(ProtoReader touch, int id, int x, int y) {
+        ProtoReader p = touch.nextField(1).message(new ProtoReader());
+        assertEquals(x, p.nextField(1).int32());
+        assertEquals(y, p.nextField(2).int32());
+        assertEquals(id, p.nextField(3).int32());
     }
 
     @Test(timeout = 15000)

@@ -48,6 +48,7 @@ public final class Session implements FrameAssembler.Sink {
         /** Manual Wi-Fi or the radio's hotspot. USB and local Self Mode retain one outstanding packet. */
         public boolean wifi;
         public boolean aac;
+        public boolean gps;
 
         public boolean night;
         public NightSource nightSource;
@@ -314,7 +315,7 @@ public final class Session implements FrameAssembler.Sink {
         synchronized (sendLock) {
             if (closed) throw new IOException("session closed");
             if (tls == null || !tls.isHandshakeDone()) throw new IOException("encrypted send before handshake");
-            if (cfg.trace && msgId != Wire.AV_MEDIA_ACK && msgId != Wire.AV_MEDIA_WITH_TIMESTAMP) {
+            if (cfg.trace && channel != Wire.CH_SENSOR && msgId != Wire.AV_MEDIA_ACK && msgId != Wire.AV_MEDIA_WITH_TIMESTAMP) {
                 log("tx " + Wire.channelName(channel) + (control ? " [ctl]" : "") + " 0x" + Integer.toHexString(msgId) + " len " + len + hex(body, 0, len));
             }
             stats.beginWrite(monotonicMs());

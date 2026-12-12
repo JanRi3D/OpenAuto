@@ -35,6 +35,7 @@ megabytes of RAM, the kind of radio that never got Android Auto from its manufac
 ## Contents
 
 [Features](#features) · [Quick start](#quick-start) · [Connecting a phone](#connecting-a-phone) ·
+[New in 0.9.0](#new-in-090) ·
 [Settings](#settings) · [How it works](#how-it-works) · [Status](#status) ·
 [Troubleshooting](#troubleshooting) · [Building](#building) · [Development](#development) ·
 [License](#license)
@@ -48,7 +49,7 @@ megabytes of RAM, the kind of radio that never got Android Auto from its manufac
 | **Video** | H.264 through the hardware decoder straight to the screen, 480p to 1080p, 30 or 60 fps |
 | **Any screen shape** | The phone lays out for the radio's aspect ratio, so wide 8:3 screens are filled without stretching |
 | **Audio** | Music, navigation, assistant and microphone, with adaptive buffering and optional AAC for Wi-Fi music |
-| **Touch** | Mapped to the phone's coordinates; media keys are passed on |
+| **Controls** | Touch and media keys. Version 0.9.0 adds multi-touch, button mapping and rotary navigation. |
 | **Fast on old hardware** | Encryption runs through the system's own OpenSSL on Android 4.1–5.1 |
 | **Robust** | Reconnects after a dropped connection; clean stop from either side |
 | **Diagnostics** | Optional live playback stats, a video test, device details, USB devices and a connection log |
@@ -60,12 +61,8 @@ megabytes of RAM, the kind of radio that never got Android Auto from its manufac
 
 ## Quick start
 
-1. To try the 0.8.0 changes, [build the current source](#building) and install the debug APK on the head unit.
-
-   ```bash
-   adb install -r app/build/outputs/apk/debug/app-debug.apk
-   ```
-
+1. [Download the signed v0.9.0 APK](https://github.com/JanRi3D/OpenAuto/releases/download/v0.9.0/openauto-0.9.0-release.apk)
+   and install it on the radio.
 2. Open OpenAuto. **Test video playback** runs short clips at 480p, 720p and 1080p on the radio.
    Apply the suggested resolution at 30 fps or close to keep your settings. You can repeat this under **Settings › Video**.
    Choose **Wireless**, **Wired** or **Self Mode** to connect. **Skip setup** opens the dashboard.
@@ -157,16 +154,64 @@ buffered music and, when available, the shared Wi-Fi signal. The overlay passes 
   a brief drop and has not restarted. It checks the address or selected Bluetooth phone and
   the name and brand reported by Android Auto.
 
+## New in 0.9.0
+
+Version 0.9.0 adds the controls and settings below to the wireless changes in 0.8.0.
+
+### Connect on launch
+
+Save your phone’s address in **Manual Wi-Fi**, then turn on **Settings › Wireless › Connect on launch**.
+OpenAuto waits up to 15 seconds for Wi-Fi when you open it from the app icon. Tap the countdown
+to cancel, or let OpenAuto try the saved address once after three seconds. The phone’s head unit
+server must already be running. Changing the address or port, forgetting it or saving automatic
+pairing switches this option off. Opening Settings or leaving the dashboard cancels a pending attempt.
+
+### Audio mixer
+
+Use **Settings › Audio › Audio mixer** to balance music, navigation and assistant speech, and
+system sounds. Changes take effect immediately and leave the radio’s master volume alone.
+**Music during prompts** is a percentage of the music level. With music at 80% and prompts
+at 50%, music plays at 40% of its original level while the phone requests quieter playback.
+**Reset levels** restores all three tracks to 100% and music during prompts to 25%.
+
+For access during projection, choose **Left** or **Right** under **Audio › Mixer button** or
+map a physical button to **Audio mixer**. The on-screen shortcut is off by default.
+
+<p align="center">
+  <img src="docs/images/connect-on-launch.png" width="48%" alt="Dashboard with a three-second countdown and Cancel button">
+  <img src="docs/images/mixer.png" width="48%" alt="Audio mixer with independent levels and music reduced during prompts">
+</p>
+
+### Controls, location and colours
+
+- Open **Settings › Input › Map a button**. Press and release a steering wheel, radio or keyboard
+  button, then choose its action. Tap a saved button to edit or remove it. Only keys Android
+  delivers to the app can be mapped. Volume keeps its usual behaviour unless you map it.
+- **Rotary and direction keys** are on by default. Turn the dial or use the arrow keys to
+  navigate and press the dial or Enter to select. Use **Reverse dial direction** if needed.
+  Touchscreens can also send multi-finger gestures such as pinch to zoom.
+- **Settings › General › Share radio GPS** is off by default. To use it, turn on location,
+  grant precise access and reconnect over USB, automatic wireless or the saved Manual Wi-Fi
+  address. OpenAuto sends fresh fixes only when the phone requests them and projection is in
+  the foreground. Leaving projection stops sharing. Sharing is disabled in Self Mode.
+- **Settings › Video › Night mode › System** follows the radio’s light or dark theme.
+  **Auto** keeps the existing schedule with night colours from 20:00 to 07:00.
+
+<p align="center">
+  <img src="docs/images/controls.png" width="48%" alt="Input settings with button mapping and dial controls">
+  <img src="docs/images/gps.png" width="48%" alt="Share radio GPS in General settings">
+</p>
+
 ## Settings
 
 | Category | What it holds |
 |---|---|
-| General | Connection setup, keep screen on, USB auto-start, system bars, minimize button, reset |
+| General | Connection setup, keep screen on, radio GPS, USB auto-start, system bars, minimize button, reset |
 | Video | Resolution, frame rate, DPI, screen fit, video output, decoder, day and night colours, playback test |
-| Audio | Media, adaptive Wi-Fi audio, AAC, navigation and assistant audio, microphone |
-| Input | Media keys, Back key behaviour |
+| Audio | Mixer and shortcut, media, adaptive Wi-Fi audio, AAC, navigation and assistant audio, microphone |
+| Input | Media keys, Back key behaviour, button mapping, rotary and direction keys |
 | Bluetooth | Adapter state, discoverable, phone for wireless |
-| Wireless | Guided setup, manual Wi-Fi, phone discovery, automatic pairing, reconnect, resume music, forget address |
+| Wireless | Guided setup, manual Wi-Fi, connect on launch, phone discovery, automatic pairing, reconnect, resume music, forget address |
 | Diagnostics | Live playback stats, device information, decoder details and connection log |
 
 Head units differ, so three Video settings are there to adapt:
@@ -211,7 +256,9 @@ dependencies. More in the [design notes](docs/DESIGN.md) and the
 | Video, touch, media audio | Work; 30 fps on the emulators |
 | Automatic wireless | Implemented, not yet verified with a phone |
 | Microphone | Channel works; capture not yet exercised with the assistant |
-| Phone calls, steering-wheel keys, start on boot | Not implemented |
+| Button mapping, rotary controls, multi-touch, radio GPS and system theme | [Tested with a scripted phone](docs/TEST-RESULTS.md#3e-controls-gps-and-theme-in-090-dev) in 0.9.0 |
+| Audio mixer and connect on launch | [Tested on emulators](docs/TEST-RESULTS.md#3f-audio-mixer-and-connect-on-launch) in 0.9.0 |
+| Phone calls, start on boot | Not implemented |
 
 The 0.8.0 wireless changes have been tested with a scripted phone on Android emulators.
 Testing on a physical radio is still open. See [feature status](docs/STATUS.md)
@@ -246,7 +293,9 @@ see [docs/DEPENDENCIES.md](docs/DEPENDENCIES.md)).
 ./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
 ```
 
-Output: `app/build/outputs/apk/debug/app-debug.apk`. `assembleRelease` signs the APK when a
+Install the debug build with `adb install -r app/build/outputs/apk/debug/app-debug.apk`.
+Debug and GitHub release builds use different signing keys, so a debug APK cannot update an
+installed GitHub release in place. `assembleRelease` signs the APK when a
 `keystore.properties` file (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`) sits next to
 `settings.gradle.kts`; without it the release build stays unsigned.
 
@@ -285,7 +334,8 @@ Documentation: [design notes](docs/DESIGN.md) · [dependencies](docs/DEPENDENCIE
 
 - No way of cropping the video margins works on every device, which is why Video output is a
   setting (docs/TEST-RESULTS.md §3a, §3b).
-- Single-pointer touch; pinch gestures are not sent.
+- Some radios handle steering wheel buttons in firmware. OpenAuto can learn a button only if
+  Android sends the key event to the app.
 - The client certificate the phone requires is the one all open-source receivers embed; see
   docs/DESIGN.md §1. It is a replaceable asset under `app/src/main/assets/tls/`.
 - Text is English only.

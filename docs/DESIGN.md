@@ -65,6 +65,10 @@ be confirmed on hardware).
   The radio resolves names one at a time. Selecting a result fills the form for review.
   Leaving the screen or reaching 60 seconds ends each operation. Android Auto’s head unit
   server still needs to be started independently on the phone.
+- Opting into **Connect on launch** arms a single timer on an explicit launcher start.
+  The dashboard checks Wi-Fi association while visible and gives the user three seconds to
+  cancel. Losing Wi-Fi restarts the countdown within a 15-second wait budget. A USB phone
+  takes precedence. Entering setup, leaving the dashboard or starting a session cancels the timer.
 - Both wireless modes allow six outstanding video messages and sixteen packets per audio
   channel. This covers 200 ms at 30 fps and 171 ms for 512-frame audio packets at 48 kHz.
   A combined parameter set and video frame can occupy two decoder slots. USB and Self Mode
@@ -115,7 +119,7 @@ be confirmed on hardware).
   method is a setting: a TextureView transform, the codec's scaling mode, or cropping fields written
   into the stream's SPS (measurements in [TEST-RESULTS.md](TEST-RESULTS.md) §3a, §3b, §4b, §4c).
 
-## 8. Memory
+## 8. Playback and memory
 
 - Video uses twelve pooled units with storage allocated on demand. Fixed audio mode uses a
   600 ms PCM ring and a 500 ms cushion above the platform minimum in AudioTrack.
@@ -128,6 +132,10 @@ be confirmed on hardware).
   worker using 64 reusable 4 KiB input buffers and feeds the same PCM ring. Incompatible
   configuration, sustained lack of decoder progress or overflow triggers a PCM reconnect.
   The preference stays unchanged for the next user-initiated session.
+- The mixer sets a [linear gain for each AudioTrack](https://developer.android.com/reference/android/media/AudioTrack#setVolume(float)).
+  Android 4.1–4.4 uses the same gain on both stereo channels. A transient or navigation focus request
+  multiplies only the music gain by the prompt setting. When the request ends, playback returns to
+  the latest music level. AAC and PCM share the same music output.
 
 ## 9. Build
 

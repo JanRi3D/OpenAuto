@@ -47,6 +47,11 @@ final class FakePhone implements Runnable {
     boolean audioBurst;
     int audioFrames = 2048;
     volatile int musicCodec;
+    final List<Integer> inputCodes = new ArrayList<>();
+    volatile boolean gpsOffered;
+    boolean requestGps;
+    final CountDownLatch gotFix = new CountDownLatch(1);
+    final java.util.concurrent.BlockingQueue<byte[]> inputPackets = new java.util.concurrent.LinkedBlockingQueue<>();
     boolean badAacConfig, waitForPlay;
     List<byte[]> aac;
     int ackDelayMs;
@@ -158,6 +163,10 @@ final class FakePhone implements Runnable {
         return w.toBytes();
     }
 
+    void subscribeGps() throws Exception {
+        send(Wire.CH_SENSOR, false, Wire.SENSOR_START_REQUEST, proto(new ProtoWriter().uint(1, 1).uint(2, 1000)), true);
+    }
+
     private void handle(int ch, boolean control, int id, byte[] d, int off, int len) throws Exception {
         if (!(ch == Wire.CH_VIDEO && id == Wire.AV_MEDIA_ACK) && !(ch == Wire.CH_INPUT && id == Wire.INPUT_EVENT)) {
             events.add(ch + ":" + Integer.toHexString(id));
@@ -193,6 +202,18 @@ final class FakePhone implements Runnable {
                                 if (cd.field() == 1) {
                                     channel = cd.int32();
                                     channels.add(channel);
+                                } else if (cd.field() == 2 && channel == Wire.CH_SENSOR) {
+                                    ProtoReader sensors = cd.message(new ProtoReader());
+                                    while (sensors.next()) {
+                                        if (sensors.field() != 1) { sensors.skip(); continue; }
+                                        if (sensors.message(new ProtoReader()).nextField(1).int32() == 1) gpsOffered = true;
+                                    }
+                                    say("GPS offered " + gpsOffered);
+                                } else if (cd.field() == 4 && channel == Wire.CH_INPUT) {
+                                    ProtoReader input = cd.message(new ProtoReader());
+                                    while (input.next()) {
+                                        if (input.field() == 1) inputCodes.add(input.int32()); else input.skip();
+                                    }
                                 } else if (cd.field() == 3 && channel == Wire.CH_MEDIA_AUDIO) {
                                     musicCodec = cd.message(new ProtoReader()).nextField(1).int32();
                                     say("music codec " + musicCodec);
@@ -234,6 +255,7 @@ final class FakePhone implements Runnable {
             if (ch == Wire.CH_SENSOR) {
                 send(ch, false, Wire.SENSOR_START_REQUEST, proto(new ProtoWriter().uint(1, Wire.SENSOR_DRIVING_STATUS).uint(2, 0)), true);
                 send(ch, false, Wire.SENSOR_START_REQUEST, proto(new ProtoWriter().uint(1, Wire.SENSOR_NIGHT_DATA).uint(2, 0)), true);
+                if (requestGps && gpsOffered) subscribeGps();
             } else if (ch == Wire.CH_INPUT) {
                 send(ch, false, Wire.BINDING_REQUEST, proto(new ProtoWriter().int32(1, Wire.BTN_TOGGLE_PLAY)), true);
             } else if (ch == Wire.CH_NAVIGATION) { // route started, turn left into Hauptstraße in 350 m
@@ -254,6 +276,15 @@ final class FakePhone implements Runnable {
                     r.next();
                     say("sensor event field " + r.field());
                     if (r.field() == 13 || r.field() == 10) sensors.countDown();
+                    if (r.field() == 10) say("night mode " + r.message(new ProtoReader()).nextField(1).bool());
+                    if (r.field() == 1) {
+                        ProtoReader fix = r.message(new ProtoReader());
+                        assertTrue(fix.nextField(1).int64() > 0);
+                        assertTrue(Math.abs(fix.nextField(2).int64()) <= 900000000L);
+                        assertTrue(Math.abs(fix.nextField(3).int64()) <= 1800000000L);
+                        assertTrue(fix.nextField(4).int32() >= 0);
+                        gotFix.countDown();
+                    }
                 }
                 break;
             case Wire.CH_VIDEO:
@@ -333,6 +364,7 @@ final class FakePhone implements Runnable {
                     assertEquals(0, new ProtoReader(d, off, len).nextField(1).int32());
                     bound.countDown();
                 } else if (id == Wire.INPUT_EVENT) {
+                    if (!verbose) inputPackets.add(java.util.Arrays.copyOfRange(d, off, off + len));
                     touches++;
                     events.add("touch");
                     if (verbose) {
@@ -357,6 +389,10 @@ final class FakePhone implements Runnable {
                                     waitForPlay = false;
                                     streamAudio();
                                 }
+                            } else if (r.field() == 6) {
+                                ProtoReader wheel = r.message(new ProtoReader()).nextField(1).message(new ProtoReader());
+                                sb.append(" wheel=").append(wheel.nextField(1).int32())
+                                        .append(" delta=").append(wheel.nextField(2).int32());
                             } else r.skip();
                         }
                         say(sb.toString());

@@ -60,6 +60,20 @@
                 android:maxLines="2"
                 android:textSize="@dimen/status_text"
                 app:font="medium" />
+
+            <me.ri3d.openauto.ui.BarlowText
+                android:id="@+id/launch_cancel"
+                android:layout_width="wrap_content"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_nav_active"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingLeft="14dp"
+                android:paddingRight="14dp"
+                android:textColor="@color/accent"
+                android:textSize="@dimen/status_text"
+                android:visibility="gone"
+                app:font="semibold" />
         </LinearLayout>
 
         <FrameLayout

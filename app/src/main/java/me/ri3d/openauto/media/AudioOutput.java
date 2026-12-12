@@ -37,11 +37,14 @@ public final class AudioOutput implements Media.AudioOut {
     private AudioTrack track;
     private Thread thread;
     private int frameBytes, lowFrames;
-    private volatile boolean ducked;
+    private final int channel;
+    private AudioMix mix = AudioMix.DEFAULT;
+    private boolean ducked;
     public volatile long bytesPlayed, framesDropped, writeErrors, refills;
 
-    public AudioOutput(String name) {
+    AudioOutput(String name, int channel) {
         this.name = name;
+        this.channel = channel;
     }
 
     @Override
@@ -195,16 +198,23 @@ public final class AudioOutput implements Media.AudioOut {
     }
 
     @Override
-    public void setDucked(boolean d) {
+    public synchronized void setDucked(boolean d) {
+        if (ducked == d) return;
         ducked = d;
         applyVolume();
+    }
+
+    synchronized void setMix(AudioMix next) {
+        float old = mix.gain(channel, ducked);
+        mix = next;
+        if (old != next.gain(channel, ducked)) applyVolume();
     }
 
     @SuppressWarnings("deprecation")
     private void applyVolume() {
         AudioTrack t = track;
         if (t == null) return;
-        float v = ducked ? 0.25f : 1f;
+        float v = mix.gain(channel, ducked);
         if (Build.VERSION.SDK_INT >= 21) t.setVolume(v); else t.setStereoVolume(v, v);
     }
 }

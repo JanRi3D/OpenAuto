@@ -8,7 +8,7 @@ import android.os.Build;
 
 /** Runtime-permission guards. On API < 23 every manifest permission is granted at install time. */
 public final class Perms {
-    public static final int REQ_BT = 1, REQ_MIC = 2, REQ_HOTSPOT = 3;
+    public static final int REQ_BT = 1, REQ_MIC = 2, REQ_HOTSPOT = 3, REQ_GPS = 4;
 
     private Perms() {}
 
@@ -49,6 +49,15 @@ public final class Perms {
         if (Build.VERSION.SDK_INT >= 33) a.requestPermissions(new String[]{"android.permission.NEARBY_WIFI_DEVICES"}, REQ_HOTSPOT);
         else if (Build.VERSION.SDK_INT >= 26) a.requestPermissions(new String[]{
                 Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION}, REQ_HOTSPOT);
+    }
+
+    public static boolean hasGps(Context ctx) {
+        return has(ctx, Manifest.permission.ACCESS_FINE_LOCATION);
+    }
+
+    public static void requestGps(Activity a) {
+        if (Build.VERSION.SDK_INT >= 23) a.requestPermissions(new String[]{
+                Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION}, REQ_GPS);
     }
 
     public static boolean hasMic(Context ctx) {

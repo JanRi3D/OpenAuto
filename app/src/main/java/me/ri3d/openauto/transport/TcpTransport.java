@@ -3,6 +3,7 @@ package me.ri3d.openauto.transport;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 
@@ -33,6 +34,9 @@ public final class TcpTransport implements Transport {
             throw e;
         }
     }
+
+    public InetAddress peerAddress() { return socket.getInetAddress(); }
+    public InetAddress localAddress() { return socket.getLocalAddress(); }
 
     @Override
     public int read(byte[] buf, int maxLen) throws IOException {

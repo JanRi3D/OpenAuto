@@ -3,6 +3,8 @@ package me.ri3d.openauto.settings;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import me.ri3d.openauto.media.AudioMix;
+
 /** All persisted settings, with the defaults chosen for a low-end head unit. */
 public final class Prefs {
     public static final String RES = "video_res";            // 480 | 720 | 1080
@@ -11,17 +13,23 @@ public final class Prefs {
     public static final String FIT = "video_fit";            // fill | bars
     public static final String DECODER = "video_decoder";    // hw | sw
     public static final String VIDEO_OUT = "video_out";      // auto | direct | stream | gpu
-    public static final String NIGHT = "night_mode";         // day | night | auto
+    public static final String NIGHT = "night_mode";         // day | night | auto | system
     public static final String KEEP_ON = "keep_screen_on";
+    public static final String RADIO_GPS = "radio_gps";
     public static final String SYSTEM_BARS = "system_bars"; // notch | status | full | normal
     public static final String MINIMIZE = "minimize";        // minimize | close | off
     public static final String AUTO_START = "auto_start";
     public static final String AUDIO_MEDIA = "audio_media";
+    public static final String MIXER_BUTTON = "mixer_button"; // off | left | right
     public static final String AAC = "wireless_aac";
     public static final String ADAPTIVE_AUDIO = "adaptive_music", OVERLAY = "stats_overlay", RESUME_MUSIC = "resume_music";
     public static final String AUDIO_SPEECH = "audio_speech";
+    private static final String MUSIC_LEVEL = "music_level", SPEECH_LEVEL = "speech_level",
+            SYSTEM_LEVEL = "system_level", PROMPT_LEVEL = "prompt_level";
     public static final String MIC = "mic";
     public static final String MEDIA_KEYS = "media_keys";
+    public static final String ROTARY = "rotary", REVERSE_WHEEL = "reverse_wheel";
+    private static final String MAPPING = "input_key_";
     public static final String BACK_KEY = "back_key";        // exit | phone
     public static final String WIRELESS_AUTO = "wireless_auto";
     private static final String SETUP_FINISHED = "setup_finished";
@@ -30,6 +38,7 @@ public final class Prefs {
     public static final String MANUAL_IP = "manual_ip";
     public static final String MANUAL_PORT = "manual_port";
     public static final String AUTO_RECONNECT = "auto_reconnect";
+    public static final String CONNECT_ON_LAUNCH = "connect_on_launch";
     public static final String BT_PHONE = "bt_phone";        // MAC of the paired phone for wireless
     public static final String AREA_W = "area_w", AREA_H = "area_h"; // last measured projection stage, px
     public static final String NATIVE_TLS_PROBING = "native_tls_probing"; // set while the system OpenSSL self-test runs
@@ -50,17 +59,45 @@ public final class Prefs {
     public String videoOut() { return sp.getString(VIDEO_OUT, "auto"); }
     public String night() { return sp.getString(NIGHT, "auto"); }
     public boolean keepScreenOn() { return sp.getBoolean(KEEP_ON, true); }
+    public boolean radioGps() { return sp.getBoolean(RADIO_GPS, false); }
     public String systemBars() { return sp.getString(SYSTEM_BARS, "notch"); }
     public String minimize() { return sp.getString(MINIMIZE, "minimize"); }
     public boolean autoStart() { return sp.getBoolean(AUTO_START, true); }
     public boolean audioMedia() { return sp.getBoolean(AUDIO_MEDIA, true); }
+    public String mixerButton() { return sp.getString(MIXER_BUTTON, "off"); }
     public boolean aac() { return sp.getBoolean(AAC, false); }
     public boolean adaptiveAudio() { return sp.getBoolean(ADAPTIVE_AUDIO, true); }
     public boolean overlay() { return sp.getBoolean(OVERLAY, false); }
     public boolean resumeMusic() { return sp.getBoolean(RESUME_MUSIC, false); }
     public boolean audioSpeech() { return sp.getBoolean(AUDIO_SPEECH, true); }
+    public AudioMix audioMix() {
+        AudioMix d = AudioMix.DEFAULT;
+        return new AudioMix(sp.getInt(MUSIC_LEVEL, d.music), sp.getInt(SPEECH_LEVEL, d.speech),
+                sp.getInt(SYSTEM_LEVEL, d.system), sp.getInt(PROMPT_LEVEL, d.duringPrompts));
+    }
+
+    public void saveMix(AudioMix mix) {
+        sp.edit().putInt(MUSIC_LEVEL, mix.music).putInt(SPEECH_LEVEL, mix.speech)
+                .putInt(SYSTEM_LEVEL, mix.system).putInt(PROMPT_LEVEL, mix.duringPrompts).apply();
+    }
+
     public boolean mic() { return sp.getBoolean(MIC, true); }
     public boolean mediaKeys() { return sp.getBoolean(MEDIA_KEYS, true); }
+    public boolean rotary() { return sp.getBoolean(ROTARY, true); }
+    public boolean reverseWheel() { return sp.getBoolean(REVERSE_WHEEL, false); }
+    public int mapping(int key) { return sp.getInt(MAPPING + key, 0); }
+    public void mapButton(int key, int action) {
+        if (action == 0) sp.edit().remove(MAPPING + key).apply();
+        else put(MAPPING + key, action);
+    }
+
+    public java.util.Set<Integer> mappedButtons() {
+        java.util.Set<Integer> keys = new java.util.TreeSet<>();
+        for (String name : sp.getAll().keySet()) {
+            if (name.startsWith(MAPPING)) keys.add(Integer.parseInt(name.substring(MAPPING.length())));
+        }
+        return keys;
+    }
     public String backKey() { return sp.getString(BACK_KEY, "exit"); }
     public boolean wirelessAuto() { return sp.getBoolean(WIRELESS_AUTO, false); }
 
@@ -79,16 +116,19 @@ public final class Prefs {
     }
 
     public void saveManual(String host, int port) {
-        sp.edit().putString(MANUAL_IP, host).putInt(MANUAL_PORT, port)
+        SharedPreferences.Editor change = sp.edit();
+        if (!host.equalsIgnoreCase(manualIp()) || port != manualPort()) change.remove(CONNECT_ON_LAUNCH);
+        change.putString(MANUAL_IP, host).putInt(MANUAL_PORT, port)
                 .putBoolean(WIRELESS_AUTO, false).putBoolean(SETUP_FINISHED, true).apply();
     }
 
     public void saveAutomatic(String phone) {
-        sp.edit().putString(BT_PHONE, phone).putBoolean(WIRELESS_AUTO, true)
+        sp.edit().putString(BT_PHONE, phone).putBoolean(WIRELESS_AUTO, true).remove(CONNECT_ON_LAUNCH)
                 .putBoolean(SETUP_FINISHED, true).apply();
     }
 
-    public void forgetManual() { sp.edit().remove(MANUAL_IP).remove(MANUAL_PORT).apply(); }
+    public void forgetManual() { sp.edit().remove(MANUAL_IP).remove(MANUAL_PORT).remove(CONNECT_ON_LAUNCH).apply(); }
+    public boolean connectOnLaunch() { return sp.getBoolean(CONNECT_ON_LAUNCH, false); }
 
     public String apSsid() { return sp.getString(AP_SSID, null); }
     public String apPass() { return sp.getString(AP_PASS, null); }

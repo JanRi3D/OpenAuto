@@ -15,7 +15,7 @@ public final class Dialogs {
         return builder(ctx, ctx.getText(title));
     }
 
-    private static AlertDialog.Builder builder(Context ctx, CharSequence title) {
+    public static AlertDialog.Builder builder(Context ctx, CharSequence title) {
         BarlowText heading = new BarlowText(ctx);
         heading.setText(title);
         heading.setFont(Fonts.SEMIBOLD);

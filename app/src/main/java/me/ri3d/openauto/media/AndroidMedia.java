@@ -8,9 +8,9 @@ import me.ri3d.openauto.aa.Wire;
 /** The device-side media endpoints for one session. */
 public final class AndroidMedia implements Media {
     public final VideoDecoder video = new VideoDecoder();
-    public final AudioOutput mediaAudio = new AudioOutput("media");
-    public final AudioOutput speechAudio = new AudioOutput("speech");
-    public final AudioOutput systemAudio = new AudioOutput("system");
+    public final AudioOutput mediaAudio = new AudioOutput("media", Wire.CH_MEDIA_AUDIO);
+    public final AudioOutput speechAudio = new AudioOutput("speech", Wire.CH_SPEECH_AUDIO);
+    public final AudioOutput systemAudio = new AudioOutput("system", Wire.CH_SYSTEM_AUDIO);
     public final MicInput mic;
 
     public AndroidMedia(Context ctx) {
@@ -34,6 +34,12 @@ public final class AndroidMedia implements Media {
     @Override
     public MicIn mic() {
         return mic;
+    }
+
+    public void setMix(AudioMix mix) {
+        mediaAudio.setMix(mix);
+        speechAudio.setMix(mix);
+        systemAudio.setMix(mix);
     }
 
     public void release() {

@@ -22,7 +22,11 @@ framing code with a JSSE TLS server. It proves this side of the protocol, not Go
 | Video (MediaCodec to Surface, SPS/PPS as codec config) | done vs real phone | API 16 emulator: 980 of 982 real Android Auto units rendered at 30.1 fps, 0 dropped |
 | Video flow control and keyframe recovery (acknowledge on decode, never drop a coded frame, ask for a keyframe after a late start or overflow) | done vs fake phone; not yet run against a real phone | A real radio showed heavy artifacts and audio-only sessions without it (TEST-RESULTS §4c); `VideoQueueTest`, emulator §3b |
 | Hardware decoder chosen by name, software as fallback or by setting | done on the radio | `OMX.mtk.video.decoder.avc` in use (TEST-RESULTS §4c); the radio lists its software decoder first |
-| Touch input (single pointer, content coordinates, sent off the UI thread) | done vs real phone | Android 16 emulator: tap opened the phone's app grid; mapping with margins measured (protocol-reference §14.15) |
+| Single-finger input in content coordinates | done vs real phone | A tap on the Android 16 emulator opened the phone's app grid. See protocol-reference §14.15 for mapping with margins. |
+| Multi-touch in 0.9.0-dev | built | FakePhoneTest receives both contacts, stable IDs, action indices and cancellation. Pinch behaviour in Maps needs a real phone. |
+| Button mapping and rotary navigation in 0.9.0-dev | built | [Input settings](images/controls.png) and scripted phone on API 16 and 37. The radio must pass the key or dial event to Android. |
+| Optional radio GPS in 0.9.0-dev | built | [Foreground sharing](images/gps.png) with synthetic fixes on API 16 and 37. Sharing stopped after Home. Real phone navigation remains untested. |
+| System day and night colours in 0.9.0-dev | built | The scripted phone followed two theme changes in one API 37 session. See [test details](TEST-RESULTS.md#3e-controls-gps-and-theme-in-090-dev). |
 | Media / speech / system audio (AudioTrack) | media done vs real phone | 48 kHz stereo music played on the emulator, 0 chunks dropped; guidance/assistant audio not exercised |
 | Microphone (channel always declared; AudioRecord 16 kHz, resampled when needed) | declared: done vs real phone; capture: built | The phone drops a head unit without a mic channel; capture itself not exercised (no assistant use during tests) |
 | Clean stop from the head unit (shutdown request/response) | done vs real phone | Back key: SHUTDOWN_REQUEST answered, state IDLE |
@@ -41,6 +45,8 @@ framing code with a JSSE TLS server. It proves this side of the protocol, not Go
 | Video test in setup and Settings | tested on emulators | API 16 and 37 played the three local clips and recommended 720p at 30 fps for 1280×720. |
 | Shared Wi-Fi address discovery | tested on emulators | Two API 37 devices with OpenAuto. Choosing a temporary phone name populated the manual form. |
 | Music resume after a drop | tested with a scripted phone | A simulated abrupt drop on API 37 triggered a reconnect and a single Play command. Off by default. |
+| Connect on launch in 0.9.0-dev | tested on emulators | API 37 tested [cancellation](images/connect-on-launch.png) and connecting to the saved endpoint. API 16 tested waiting without Wi-Fi and manual connection. |
+| Live audio mixer in 0.9.0-dev | tested with a scripted phone | [Mixer](images/mixer.png) during projection on API 16 and 37. The API 37 audio service confirmed independent music level changes. See [measurements](TEST-RESULTS.md#3f-audio-mixer-and-connect-on-launch). |
 | Wireless stall recovery | unit tested | Tests cover blocked sends and stalled decoder progress, quiet streams and bounded retries. Recovery from a hardware codec hang needs a physical test. |
 | Real phone acceptance on a physical radio | two runs done; speed, picture shape and wired mode confirmed; fixes for video artifacts, audio-only sessions and the USB permission wait not yet confirmed there | TEST-RESULTS §4b, §4c. Automatic wireless and the microphone are still unexercised there |
-| Phone calls, steering-wheel keys, boot autostart | not planned | |
+| Phone calls, boot autostart | not planned | |

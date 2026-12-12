@@ -39,7 +39,9 @@ import me.ri3d.openauto.aa.VideoGeometry;
 import me.ri3d.openauto.aa.Wire;
 import me.ri3d.openauto.diag.DeviceInfo;
 import me.ri3d.openauto.media.AndroidMedia;
+import me.ri3d.openauto.media.AudioMix;
 import me.ri3d.openauto.settings.Prefs;
+import me.ri3d.openauto.settings.NightMode;
 import me.ri3d.openauto.transport.Aoa;
 import me.ri3d.openauto.transport.TcpTransport;
 import me.ri3d.openauto.transport.Transport;
@@ -83,7 +85,7 @@ public final class ConnectionManager implements Session.Listener {
     private final ArrayDeque<String> log = new ArrayDeque<>();
 
     private TlsCredentials creds;
-    private Session session;
+    private volatile Session session;
     private AndroidMedia media;
     private Surface surface;
     private int surfaceCrop;
@@ -112,8 +114,9 @@ public final class ConnectionManager implements Session.Listener {
 
     // Everything the UI sends to the phone (touch, keys, focus, shutdown, night mode) goes through this
     // thread: a socket or USB write on the UI thread is a NetworkOnMainThreadException on modern Android.
-    private static final int MSG_TOUCH = 1, MSG_BUTTON = 2;
+    private static final int MSG_TOUCH = 1, MSG_BUTTON = 2, MSG_SCROLL = 3;
     private final Handler sender;
+    private RadioGps gps;
     private volatile int areaW, areaH; // size of the projection stage in pixels, once known
 
     @SuppressLint("UnspecifiedRegisterReceiverFlag") // flag passed on API 33+; older APIs have no flag parameter
@@ -124,9 +127,13 @@ public final class ConnectionManager implements Session.Listener {
         sendThread.start();
         sender = new Handler(sendThread.getLooper(), msg -> {
             Session ses = session;
-            if (ses == null || ses.isClosed() || !ses.input.isBound()) return true;
-            if (msg.what == MSG_TOUCH) ses.input.touch(msg.arg1, msg.arg2 >>> 16, msg.arg2 & 0xFFFF);
-            else if (msg.what == MSG_BUTTON) ses.input.button(msg.arg1, msg.arg2 != 0);
+            if (ses == null || msg.obj != ses || ses.isClosed() || !ses.input.isBound()) return true;
+            if (msg.what == MSG_TOUCH) {
+                ses.input.touch(msg.arg1 & 0xFF, msg.arg2 >>> 16, msg.arg2 & 0xFFFF, msg.arg1 >>> 8);
+            } else if (msg.what == MSG_BUTTON) {
+                ses.input.button(msg.arg1, true);
+                ses.input.button(msg.arg1, false);
+            } else if (msg.what == MSG_SCROLL) ses.input.scroll(msg.arg1);
             return true;
         });
         usb = (UsbManager) app.getSystemService(Context.USB_SERVICE);
@@ -156,6 +163,9 @@ public final class ConnectionManager implements Session.Listener {
     public String lastError() { return lastError; }
     public Session session() { return session; }
     public AndroidMedia media() { return media; }
+    public void applyMix(AudioMix mix) {
+        if (media != null) media.setMix(mix);
+    }
     public boolean isBusy() { return phase != Phase.IDLE && phase != Phase.ERROR; }
     public boolean isUsb() { return usbMode; }
     public boolean isSelfMode() { return !usbMode && !wirelessMode && "127.0.0.1".equals(manualHost); }
@@ -577,6 +587,16 @@ public final class ConnectionManager implements Session.Listener {
         }
     }
 
+    private boolean gpsTarget(Transport t) {
+        if (usbMode) return true;
+        if (!(t instanceof TcpTransport)) return false;
+        TcpTransport tcp = (TcpTransport) t;
+        // Check the connected addresses, since a hostname can also resolve to this radio.
+        if (!RadioGps.externalPeer(tcp.peerAddress(), tcp.localAddress())) return false;
+        // A launch intent can supply an unsaved TCP endpoint.
+        return wirelessMode || RadioGps.savedEndpoint(manualHost, manualPort, prefs.manualIp(), prefs.manualPort());
+    }
+
     private void startSession(Transport t) {
         try {
             credentials();
@@ -587,6 +607,7 @@ public final class ConnectionManager implements Session.Listener {
             return;
         }
         media = new AndroidMedia(app);
+        media.setMix(prefs.audioMix());
         media.video.preferSoftware = "sw".equals(prefs.decoder());
         media.video.setSurface(surface, surfaceCrop);
         final Session.Config cfg = new Session.Config();
@@ -606,6 +627,8 @@ public final class ConnectionManager implements Session.Listener {
         cfg.media = prefs.audioMedia();
         cfg.aac = cfg.wifi && cfg.media && prefs.aac() && !forcePcm;
         cfg.speech = prefs.audioSpeech();
+        cfg.gps = prefs.radioGps() && Perms.hasGps(app) && gpsTarget(t) && RadioGps.supported(app);
+        if (cfg.gps) gps = new RadioGps(app, sender, prefs);
         // Always declare the microphone: a real phone closes the connection right after discovery when the
         // head unit has no audio input channel. Whether capture actually starts is decided when it asks.
         cfg.mic = true;
@@ -659,14 +682,11 @@ public final class ConnectionManager implements Session.Listener {
     }
 
     public boolean isNight() {
-        String mode = prefs.night();
-        if ("day".equals(mode)) return false;
-        if ("night".equals(mode)) return true;
-        int h = Calendar.getInstance().get(Calendar.HOUR_OF_DAY);
-        return h >= 20 || h < 7;
+        return NightMode.active(prefs.night(), Calendar.getInstance().get(Calendar.HOUR_OF_DAY),
+                app.getResources().getConfiguration().uiMode);
     }
 
-    /** Called from the Settings screen when the night mode choice changes. */
+    /** Called when the user changes the theme setting or Android switches day/night mode. */
     public void nightModeChanged() {
         final Session ses = session;
         if (ses != null && !ses.isClosed()) sender.post(() -> ses.sensor.setNight(isNight()));
@@ -698,6 +718,7 @@ public final class ConnectionManager implements Session.Listener {
     }
 
     private void onClosed(Session s, String reason) {
+        if (gps != null) { gps.stop(); gps = null; }
         session = null;
         publishNav(navOff());
         if (media != null) {
@@ -903,13 +924,30 @@ public final class ConnectionManager implements Session.Listener {
         }
     }
 
-    /** Touch in content coordinates (see VideoGeometry); queued to the sender thread, no allocation per event. */
-    public void touch(int action, int x, int y) {
-        sender.obtainMessage(MSG_TOUCH, action, (x << 16) | (y & 0xFFFF)).sendToTarget();
+    void updateGps(boolean foreground) {
+        if (gps != null) gps.update(foreground && !userStopped && phase == Phase.PROJECTING ? session : null);
     }
 
-    public void button(int code, boolean pressed) {
-        sender.obtainMessage(MSG_BUTTON, code, pressed ? 1 : 0).sendToTarget();
+    /** Keep single-finger drags allocation-free and tie queued input to the current session. */
+    public void touch(int action, int x, int y, int pointerId) {
+        sender.obtainMessage(MSG_TOUCH, action | (pointerId << 8), (x << 16) | (y & 0xFFFF), session).sendToTarget();
+    }
+
+    public void touchMany(int action, int index, int[] contacts) {
+        Session target = session;
+        sender.post(() -> {
+            if (target != null && target == session && !target.isClosed() && target.input.isBound()) {
+                target.input.touchMany(action, index, contacts);
+            }
+        });
+    }
+
+    public void click(int code) {
+        sender.obtainMessage(MSG_BUTTON, code, 0, session).sendToTarget();
+    }
+
+    public void scroll(int delta) {
+        if (delta != 0) sender.obtainMessage(MSG_SCROLL, delta, 0, session).sendToTarget();
     }
 
     public Prefs prefs() {

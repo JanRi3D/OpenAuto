@@ -43,6 +43,26 @@
         android:textSize="12sp"
         android:visibility="gone" />
 
+    <!-- A focusable overlay consumes the first direction key after every tap on Android. -->
+    <FrameLayout
+        android:id="@+id/mixer_button"
+        android:layout_width="@dimen/back_h"
+        android:layout_height="@dimen/back_h"
+        android:layout_gravity="center_vertical|right"
+        android:layout_margin="6dp"
+        android:background="@drawable/bg_back"
+        android:contentDescription="@string/mixer"
+        android:focusable="false"
+        android:visibility="gone">
+
+        <me.ri3d.openauto.ui.IconView
+            android:layout_width="@dimen/back_icon"
+            android:layout_height="@dimen/back_icon"
+            android:layout_gravity="center"
+            app:icon="speaker"
+            app:iconColor="@color/fg" />
+    </FrameLayout>
+
     <FrameLayout
         android:id="@+id/close"
         android:layout_width="@dimen/back_h"

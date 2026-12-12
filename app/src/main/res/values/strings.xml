@@ -117,7 +117,8 @@
     <string name="night_day">Day</string>
     <string name="night_night">Night</string>
     <string name="night_auto">Auto</string>
-    <string name="night_auto_desc">Auto: night colours from 20:00 to 07:00 by the clock (no light sensor is used)</string>
+    <string name="night_system">System</string>
+    <string name="night_auto_desc">Auto uses night colours from 20:00 to 07:00. System follows the radio’s light or dark theme.</string>
 
     <!-- Audio -->
     <string name="set_audio_media">Media audio</string>

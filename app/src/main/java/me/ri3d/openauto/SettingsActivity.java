@@ -24,6 +24,8 @@ import me.ri3d.openauto.diag.CryptoBench;
 import me.ri3d.openauto.diag.Decoders;
 import me.ri3d.openauto.diag.DeviceInfo;
 import me.ri3d.openauto.settings.PairedPhones;
+import me.ri3d.openauto.settings.ButtonMapping;
+import me.ri3d.openauto.settings.MixerDialog;
 import me.ri3d.openauto.settings.Prefs;
 import me.ri3d.openauto.settings.Rows;
 import me.ri3d.openauto.ui.BarlowText;
@@ -32,6 +34,7 @@ import me.ri3d.openauto.ui.Fonts;
 import me.ri3d.openauto.ui.IconView;
 import me.ri3d.openauto.ui.Insets;
 import me.ri3d.openauto.wireless.ManualAddress;
+import me.ri3d.openauto.wireless.ManualLaunch;
 
 /** Left navigation + right content panel. Rows are built from the implemented settings only. */
 public class SettingsActivity extends Activity {
@@ -46,6 +49,7 @@ public class SettingsActivity extends Activity {
 
     private LinearLayout nav, rows;
     private Prefs prefs;
+    private MixerDialog mixer;
     private int current = -1;
     private int generation; // guards async row builders against a category switch
     private final Handler ui = new Handler();
@@ -53,12 +57,22 @@ public class SettingsActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == Perms.REQ_GPS) {
+            boolean granted = Perms.hasGps(this);
+            prefs.put(Prefs.RADIO_GPS, granted);
+            if (!granted) Toast.makeText(this, R.string.gps_denied, Toast.LENGTH_LONG).show();
+        }
         refresh();
+    }
+
+    @Override protected void onStop() {
+        if (mixer != null) mixer.dismiss();
+        super.onStop();
     }
 
     @Override protected void onRestart() {
         super.onRestart();
-        if (current == WIRELESS || current == BLUETOOTH || current == VIDEO) refresh();
+        if (current == WIRELESS || current == BLUETOOTH || current == VIDEO || current == GENERAL) refresh();
     }
 
     private void refresh() {
@@ -157,6 +171,26 @@ public class SettingsActivity extends Activity {
                 v -> SetupActivity.open(this, SetupActivity.Page.WELCOME)));
         add(Rows.toggle(this, s(R.string.set_keep_screen_on), s(R.string.set_keep_screen_on_desc), prefs.keepScreenOn(), null,
                 i -> prefs.put(Prefs.KEEP_ON, i == 1)));
+        boolean available = RadioGps.supported(this);
+        boolean sharing = available && prefs.radioGps() && Perms.hasGps(this);
+        if (available) {
+            add(reconnectNote(Rows.toggle(this, s(R.string.radio_gps), s(R.string.radio_gps_desc), sharing, null, i -> {
+                if (i == 1 && !Perms.hasGps(this)) {
+                    Perms.requestGps(this);
+                } else {
+                    prefs.put(Prefs.RADIO_GPS, i == 1);
+                    refresh();
+                }
+            })));
+            if (sharing && !RadioGps.enabled(this)) {
+                add(Rows.action(this, s(R.string.gps_off), s(R.string.gps_off_desc), v -> {
+                    try { startActivity(new Intent(android.provider.Settings.ACTION_LOCATION_SOURCE_SETTINGS)); }
+                    catch (RuntimeException missing) { Toast.makeText(this, R.string.setup_settings_missing, Toast.LENGTH_LONG).show(); }
+                }));
+            }
+        } else {
+            add(Rows.row(this, s(R.string.radio_gps), s(R.string.gps_missing)));
+        }
         add(Rows.toggle(this, s(R.string.set_auto_start), s(R.string.set_auto_start_desc), prefs.autoStart(), null,
                 i -> prefs.put(Prefs.AUTO_START, i == 1)));
         int bars = Math.max(0, indexOf(BARS, prefs.systemBars()));
@@ -170,6 +204,7 @@ public class SettingsActivity extends Activity {
         add(Rows.action(this, s(R.string.set_diagnostics), s(R.string.set_diagnostics_desc), v -> show(DIAGNOSTICS)));
         add(Rows.action(this, s(R.string.set_reset), s(R.string.set_reset_desc), v -> {
             prefs.reset();
+            ConnectionManager.get(this).applyMix(prefs.audioMix());
             Insets.systemBars(getWindow());
             Toast.makeText(this, R.string.reset_done, Toast.LENGTH_SHORT).show();
             current = -1;
@@ -236,9 +271,9 @@ public class SettingsActivity extends Activity {
         add(Rows.choice(this, s(R.string.set_decoder), s(R.string.set_decoder_desc),
                 new CharSequence[]{s(R.string.decoder_hw), s(R.string.decoder_sw)}, "sw".equals(prefs.decoder()) ? 1 : 0, null,
                 i -> prefs.put(Prefs.DECODER, i == 1 ? "sw" : "hw")));
-        String[] nights = {"day", "night", "auto"};
+        String[] nights = {"day", "night", "auto", "system"};
         LinearLayout night = Rows.choice(this, s(R.string.set_night), s(R.string.set_night_desc),
-                new CharSequence[]{s(R.string.night_day), s(R.string.night_night), s(R.string.night_auto)},
+                new CharSequence[]{s(R.string.night_day), s(R.string.night_night), s(R.string.night_auto), s(R.string.night_system)},
                 Math.max(0, indexOf(nights, prefs.night())), null, i -> {
                     prefs.put(Prefs.NIGHT, nights[i]);
                     ConnectionManager.get(this).nightModeChanged();
@@ -255,6 +290,14 @@ public class SettingsActivity extends Activity {
     // ---- Audio --------------------------------------------------------------------------------
 
     private void buildAudio() {
+        add(Rows.action(this, s(R.string.mixer), s(R.string.mixer_desc), v -> {
+            mixer = new MixerDialog(this);
+            mixer.show();
+        }));
+        String[] edges = {"off", "left", "right"};
+        add(Rows.choice(this, s(R.string.mixer_button), s(R.string.mixer_button_desc),
+                new CharSequence[]{s(R.string.off), s(R.string.action_left), s(R.string.action_right)},
+                Math.max(0, indexOf(edges, prefs.mixerButton())), null, i -> prefs.put(Prefs.MIXER_BUTTON, edges[i])));
         add(Rows.toggle(this, s(R.string.set_audio_media), s(R.string.set_audio_media_desc), prefs.audioMedia(), null,
                 i -> prefs.put(Prefs.AUDIO_MEDIA, i == 1)));
         add(reconnectNote(Rows.toggle(this, s(R.string.adaptive_audio), s(R.string.adaptive_desc), prefs.adaptiveAudio(),
@@ -279,6 +322,19 @@ public class SettingsActivity extends Activity {
         add(Rows.choice(this, s(R.string.set_back_key), s(R.string.set_back_key_desc),
                 new CharSequence[]{s(R.string.back_exit), s(R.string.back_phone)}, "phone".equals(prefs.backKey()) ? 1 : 0, null,
                 i -> prefs.put(Prefs.BACK_KEY, i == 1 ? "phone" : "exit")));
+        ButtonMapping buttons = new ButtonMapping(this, prefs, this::refresh);
+        add(Rows.action(this, s(R.string.learn_button), s(R.string.learn_button_desc), v -> buttons.listen()));
+        for (int id : prefs.mappedButtons()) {
+            add(Rows.action(this, buttons.keyName(id), buttons.currentAction(id), v -> buttons.choose(id)));
+        }
+        add(Rows.toggle(this, s(R.string.rotary), s(R.string.rotary_desc), prefs.rotary(), null, i -> {
+            prefs.put(Prefs.ROTARY, i == 1);
+            refresh();
+        }));
+        if (prefs.rotary()) {
+            add(Rows.toggle(this, s(R.string.reverse_wheel), s(R.string.reverse_wheel_desc), prefs.reverseWheel(),
+                    null, i -> prefs.put(Prefs.REVERSE_WHEEL, i == 1)));
+        }
     }
 
     // ---- Bluetooth ----------------------------------------------------------------------------
@@ -338,6 +394,10 @@ public class SettingsActivity extends Activity {
                 v -> SetupActivity.open(this, SetupActivity.Page.WIRELESS)));
         add(Rows.action(this, s(R.string.setup_manual), address.isEmpty() ? s(R.string.setup_manual_desc) : address,
                 v -> SetupActivity.open(this, SetupActivity.Page.MANUAL)));
+        if (ManualLaunch.eligible(true, automatic, host, prefs.manualPort())) {
+            add(Rows.toggle(this, s(R.string.launch_wifi), getString(R.string.launch_desc, address),
+                    prefs.connectOnLaunch(), null, i -> prefs.put(Prefs.CONNECT_ON_LAUNCH, i == 1)));
+        }
         add(Rows.action(this, s(R.string.setup_automatic), s(R.string.setup_automatic_desc),
                 v -> SetupActivity.open(this, SetupActivity.Page.AUTOMATIC)));
         add(Rows.toggle(this, s(R.string.set_auto_reconnect), s(R.string.set_auto_reconnect_desc), prefs.autoReconnect(), null,

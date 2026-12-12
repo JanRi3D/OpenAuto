@@ -45,7 +45,7 @@ public final class Wire {
     // aasdk names these _30 = 1 and _60 = 2, but a real phone (protocol 1.7) sent ~55-59 fps for value 1.
     // Measured on 2026-10-03, so the values are the other way round: 1 = 60 fps, 2 = 30 fps.
     public static final int FPS_60 = 1, FPS_30 = 2;
-    public static final int SENSOR_NIGHT_DATA = 10, SENSOR_DRIVING_STATUS = 13;
+    public static final int SENSOR_LOCATION = 1, SENSOR_NIGHT_DATA = 10, SENSOR_DRIVING_STATUS = 13;
     public static final int DRIVING_UNRESTRICTED = 0;
 
     // §4.1 AV channel message ids
@@ -61,8 +61,11 @@ public final class Wire {
 
     // §6.1 input channel
     public static final int INPUT_EVENT = 0x8001, BINDING_REQUEST = 0x8002, BINDING_RESPONSE = 0x8003;
-    public static final int TOUCH_PRESS = 0, TOUCH_RELEASE = 1, TOUCH_DRAG = 2;
+    public static final int TOUCH_PRESS = 0, TOUCH_RELEASE = 1, TOUCH_DRAG = 2, TOUCH_CANCEL = 3,
+            TOUCH_POINTER_DOWN = 5, TOUCH_POINTER_UP = 6;
     // §6.2 ButtonCode
+    public static final int BTN_UP = 0x13, BTN_DOWN = 0x14, BTN_LEFT = 0x15, BTN_RIGHT = 0x16,
+            BTN_ENTER = 0x17, SCROLL_WHEEL = 65536;
     public static final int BTN_HOME = 0x03, BTN_BACK = 0x04, BTN_MICROPHONE_1 = 0x54, BTN_TOGGLE_PLAY = 0x55,
             BTN_NEXT = 0x57, BTN_PREV = 0x58, BTN_PLAY = 0x7E, BTN_PAUSE = 0x7F;
 

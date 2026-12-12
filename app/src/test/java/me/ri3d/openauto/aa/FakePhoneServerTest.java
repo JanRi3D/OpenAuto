@@ -54,6 +54,7 @@ public class FakePhoneServerTest {
             final FakePhone phone = new FakePhone(creds, server, video, true);
             phone.badAacConfig = "1".equals(System.getenv("FAKE_PHONE_BAD_AAC"));
             phone.waitForPlay = !first && checkResume;
+            phone.requestGps = "1".equals(System.getenv("FAKE_PHONE_GPS"));
             String fixture = System.getenv("FAKE_PHONE_AAC");
             if (fixture != null) {
                 byte[] adts = Files.readAllBytes(new File(fixture).toPath());

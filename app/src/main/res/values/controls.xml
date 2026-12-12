@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="radio_gps">Share radio GPS</string>
+    <string name="radio_gps_desc">Send precise location to the connected phone when Android Auto requests it during visible projection.</string>
+    <string name="gps_missing">This radio has no GPS provider. Android Auto can use the phone’s location.</string>
+    <string name="gps_off">Turn on location</string>
+    <string name="gps_off_desc">Open the radio’s location settings to enable GPS</string>
+    <string name="gps_denied">GPS sharing stays off without precise location access.</string>
+    <string name="rotary">Rotary and direction keys</string>
+    <string name="rotary_desc">Turn the dial or use the arrow keys to move. Press the dial or Enter to select.</string>
+    <string name="reverse_wheel">Reverse dial direction</string>
+    <string name="reverse_wheel_desc">Swap clockwise and counterclockwise scrolling</string>
+    <string name="learn_button">Map a button</string>
+    <string name="learn_button_desc">Choose what a steering wheel, radio or keyboard button does during projection.</string>
+    <string name="press_button">Press and release a button</string>
+    <string name="learn_hint">Only buttons Android sends to OpenAuto can be mapped. Use Back to cancel.</string>
+    <string name="key_label">Key %1$s</string>
+    <string name="scan_label">Scan code %1$d</string>
+    <string name="choose_mapping">Choose an action for %1$s</string>
+    <string name="action_toggle_play">Play or pause</string>
+    <string name="action_next">Next track</string>
+    <string name="action_previous">Previous track</string>
+    <string name="action_assistant">Voice assistant</string>
+    <string name="action_home">Android Auto home</string>
+    <string name="action_back">Android Auto back</string>
+    <string name="action_enter">Select</string>
+    <string name="action_previous_item">Scroll back</string>
+    <string name="action_next_item">Scroll forward</string>
+    <string name="action_up">Up</string>
+    <string name="action_down">Down</string>
+    <string name="action_left">Left</string>
+    <string name="action_right">Right</string>
+    <string name="action_ignore">Do nothing</string>
+    <string name="remove_mapping">Remove mapping</string>
+</resources>

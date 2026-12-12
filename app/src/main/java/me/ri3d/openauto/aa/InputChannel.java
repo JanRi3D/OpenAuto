@@ -8,9 +8,11 @@ import me.ri3d.openauto.proto.ProtoWriter;
 public final class InputChannel extends Channel {
     /** Button codes we declare; the phone binds the subset it wants. */
     static final int[] KEYCODES = {Wire.BTN_BACK, Wire.BTN_HOME, Wire.BTN_MICROPHONE_1, Wire.BTN_TOGGLE_PLAY,
-            Wire.BTN_NEXT, Wire.BTN_PREV, Wire.BTN_PLAY, Wire.BTN_PAUSE};
+            Wire.BTN_NEXT, Wire.BTN_PREV, Wire.BTN_PLAY, Wire.BTN_PAUSE, Wire.BTN_UP, Wire.BTN_DOWN,
+            Wire.BTN_LEFT, Wire.BTN_RIGHT, Wire.BTN_ENTER, Wire.SCROLL_WHEEL};
 
     private final ProtoWriter w = new ProtoWriter(64);
+    private final ProtoWriter wheel = new ProtoWriter(16), relative = new ProtoWriter(24);
     private final ProtoWriter touch = new ProtoWriter(32), loc = new ProtoWriter(16), btn = new ProtoWriter(16), btns = new ProtoWriter(24);
     private volatile boolean bound;
 
@@ -32,9 +34,9 @@ public final class InputChannel extends Channel {
     @Override
     protected void handle(int msgId, byte[] data, int off, int len) throws IOException {
         if (msgId == Wire.BINDING_REQUEST) {
+            // The input writers belong to the sender thread. Binding runs on the reader.
+            s.send(id, false, Wire.BINDING_RESPONSE, new ProtoWriter(4).uint(1, Wire.STATUS_OK));
             bound = true;
-            w.reset().uint(1, Wire.STATUS_OK);
-            s.send(id, false, Wire.BINDING_RESPONSE, w);
             s.log("input: bound");
         } else {
             s.log("input: unhandled message 0x" + Integer.toHexString(msgId));
@@ -43,13 +45,42 @@ public final class InputChannel extends Channel {
 
     /**
      * Single-pointer touch in content-area pixel coordinates (see {@link VideoGeometry}). {@code action}
-     * is one of Wire.TOUCH_PRESS / TOUCH_RELEASE / TOUCH_DRAG. Writes to the transport: never call it
+     * is a press, release, drag or cancel. Writes to the transport: never call it
      * on the Android UI thread (NetworkOnMainThreadException on modern Android).
      */
     public void touch(int action, int x, int y) {
-        loc.reset().uint(1, Math.max(0, x)).uint(2, Math.max(0, y)).uint(3, 0);
-        touch.reset().message(1, loc).uint(2, 0).uint(3, action);
+        touch(action, x, y, 0);
+    }
+
+    public void touch(int action, int x, int y, int pointerId) {
+        touch.reset();
+        pointer(pointerId, x, y);
+        sendTouch(action, 0);
+    }
+
+    /** Each triple is a stable pointer id and its content-space x/y coordinates. */
+    public void touchMany(int action, int index, int[] contacts) {
+        touch.reset();
+        for (int i = 0; i < contacts.length; i += 3) pointer(contacts[i], contacts[i + 1], contacts[i + 2]);
+        sendTouch(action, index);
+    }
+
+    private void pointer(int pointerId, int x, int y) {
+        loc.reset().uint(1, Math.max(0, x)).uint(2, Math.max(0, y)).uint(3, pointerId);
+        touch.message(1, loc);
+    }
+
+    private void sendTouch(int action, int index) {
+        touch.uint(2, index).uint(3, action);
         w.reset().uint(1, s.nowUs()).message(3, touch);
+        trySend();
+    }
+
+    public void scroll(int delta) {
+        if (delta == 0) return;
+        wheel.reset().uint(1, Wire.SCROLL_WHEEL).int32(2, delta);
+        relative.reset().message(1, wheel);
+        w.reset().uint(1, s.nowUs()).message(6, relative);
         trySend();
     }
 

@@ -3,6 +3,7 @@ package me.ri3d.openauto;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.graphics.Matrix;
 import android.graphics.SurfaceTexture;
 import android.os.Build;
@@ -27,7 +28,9 @@ import me.ri3d.openauto.aa.StreamStats;
 import me.ri3d.openauto.aa.VideoGeometry;
 import me.ri3d.openauto.aa.Wire;
 import me.ri3d.openauto.diag.Decoders;
+import me.ri3d.openauto.input.Controls;
 import me.ri3d.openauto.media.VideoDecoder;
+import me.ri3d.openauto.settings.MixerDialog;
 import me.ri3d.openauto.ui.BackGesture;
 import me.ri3d.openauto.ui.Insets;
 
@@ -44,6 +47,7 @@ public class ProjectionActivity extends Activity implements ConnectionManager.Li
     private Surface shown;       // the video view's surface while it exists
     private int decoderCrop;     // VideoDecoder.CROP_*: how the decoder removes the margins for a SurfaceView
     private boolean started;
+    private boolean resumed;
     private TextView status;
     private boolean askedForMic;
     private final Handler ui = new Handler();
@@ -53,6 +57,11 @@ public class ProjectionActivity extends Activity implements ConnectionManager.Li
     private long nextSignal;
     private String signal = "";
     private final int[] point = new int[2];
+    private Controls.Wheel wheel = new Controls.Wheel();
+    private Session gestureSession;
+    private MixerDialog mixer;
+    private View mixerButton;
+    private boolean showMixerButton;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -63,6 +72,8 @@ public class ProjectionActivity extends Activity implements ConnectionManager.Li
         Insets.systemBars(getWindow());
         Insets.fit(findViewById(R.id.root)); // keeps video and controls clear of visible bars and, by default, a camera cutout
         stage = (FrameLayout) findViewById(R.id.stage);
+        mixerButton = findViewById(R.id.mixer_button);
+        mixerButton.setOnClickListener(v -> openMixer());
         status = (TextView) findViewById(R.id.status);
         stage.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (r - l != or - ol || b - t != ob - ot) ui.post(this::onStageSized); // adds a view: not during layout
@@ -95,6 +106,11 @@ public class ProjectionActivity extends Activity implements ConnectionManager.Li
         askedForMic = savedInstanceState != null && savedInstanceState.getBoolean("askedForMic");
     }
 
+    @Override public void onConfigurationChanged(Configuration config) {
+        super.onConfigurationChanged(config);
+        cm.nightModeChanged();
+    }
+
     @Override protected void onSaveInstanceState(Bundle state) {
         state.putBoolean("askedForMic", askedForMic);
         super.onSaveInstanceState(state);
@@ -111,15 +127,33 @@ public class ProjectionActivity extends Activity implements ConnectionManager.Li
     protected void onStart() {
         super.onStart();
         started = true;
+        String edge = cm.prefs().mixerButton();
+        showMixerButton = !"off".equals(edge);
+        FrameLayout.LayoutParams button = (FrameLayout.LayoutParams) mixerButton.getLayoutParams();
+        button.gravity = Gravity.CENTER_VERTICAL | ("left".equals(edge) ? Gravity.LEFT : Gravity.RIGHT);
+        mixerButton.setLayoutParams(button);
         if (shown != null) cm.setSurface(shown, decoderCrop); // a TextureView keeps its surface while stopped
         cm.addListener(this);
         cm.setLeaveProjectionHandler(this::finish);
         onConnectionChanged(cm);
     }
 
+    @Override protected void onResume() {
+        super.onResume();
+        resumed = true;
+        cm.updateGps(true);
+    }
+
+    @Override protected void onPause() {
+        resumed = false;
+        cm.updateGps(false);
+        super.onPause();
+    }
+
     @Override
     protected void onStop() {
         started = false;
+        if (mixer != null) mixer.dismiss();
         if (shown != null) cm.setSurface(null, VideoDecoder.CROP_NONE); // not visible: give up video focus, like a SurfaceView does
         cm.setLeaveProjectionHandler(null);
         cm.removeListener(this);
@@ -261,35 +295,82 @@ public class ProjectionActivity extends Activity implements ConnectionManager.Li
     private boolean onSurfaceTouch(View v, MotionEvent e) {
         Session s = cm.session();
         if (s == null) return false;
-        VideoGeometry.toContent(s.config(), v.getWidth(), v.getHeight(), e.getX(), e.getY(), point);
-        switch (e.getActionMasked()) {
-            case MotionEvent.ACTION_DOWN:
-                cm.touch(Wire.TOUCH_PRESS, point[0], point[1]);
-                break;
-            case MotionEvent.ACTION_MOVE:
-                cm.touch(Wire.TOUCH_DRAG, point[0], point[1]);
-                break;
-            case MotionEvent.ACTION_UP:
-            case MotionEvent.ACTION_CANCEL:
-                cm.touch(Wire.TOUCH_RELEASE, point[0], point[1]);
-                break;
-            default:
-                break; // TODO: single pointer only; pinch needs POINTER_DOWN/UP (5/6) support
+        int action = e.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN) gestureSession = s;
+        if (gestureSession != s) return true;
+        if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) gestureSession = null;
+        // Android and the projection protocol use the same masked action and pointer index.
+        if (action > Wire.TOUCH_POINTER_UP || action == MotionEvent.ACTION_OUTSIDE) return true;
+        int count = e.getPointerCount();
+        if (count == 1) {
+            VideoGeometry.toContent(s.config(), v.getWidth(), v.getHeight(), e.getX(), e.getY(), point);
+            cm.touch(action, point[0], point[1], e.getPointerId(0));
+        } else {
+            int[] contacts = new int[count * 3];
+            for (int i = 0; i < count; i++) {
+                VideoGeometry.toContent(s.config(), v.getWidth(), v.getHeight(), e.getX(i), e.getY(i), point);
+                contacts[i * 3] = e.getPointerId(i);
+                contacts[i * 3 + 1] = point[0];
+                contacts[i * 3 + 2] = point[1];
+            }
+            cm.touchMany(action, e.getActionIndex(), contacts);
         }
         return true;
+    }
+
+    private void openMixer() {
+        if (mixer != null && mixer.isShowing()) return;
+        mixer = new MixerDialog(this);
+        mixer.setOnKeyListener((dialog, key, event) -> {
+            int id = Controls.identity(key, event.getScanCode());
+            if (id == 0 || cm.prefs().mapping(id) != Controls.MIXER) return false;
+            if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) dialog.dismiss();
+            return true;
+        });
+        mixer.show();
+    }
+
+    private boolean acceptsInput() {
+        Session s = cm.session();
+        return cm.phase() == ConnectionManager.Phase.PROJECTING && s != null && !s.isClosed() && s.input.isBound();
+    }
+
+    @Override public boolean dispatchGenericMotionEvent(MotionEvent event) {
+        if (event.getActionMasked() == MotionEvent.ACTION_SCROLL && acceptsInput() && cm.prefs().rotary()) {
+            float distance = Build.VERSION.SDK_INT >= 26 ? event.getAxisValue(MotionEvent.AXIS_SCROLL) : 0;
+            if (distance == 0) distance = -event.getAxisValue(MotionEvent.AXIS_VSCROLL);
+            if (distance == 0) distance = event.getAxisValue(MotionEvent.AXIS_HSCROLL);
+            if (distance != 0) {
+                cm.scroll(wheel.steps(distance, cm.prefs().reverseWheel()));
+                return true;
+            }
+        }
+        return super.dispatchGenericMotionEvent(event);
+    }
+
+    @Override public boolean dispatchKeyEvent(KeyEvent event) {
+        int key = event.getKeyCode();
+        int id = Controls.identity(key, event.getScanCode());
+        if (id != 0 && acceptsInput()) {
+            int action = Controls.action(key, cm.prefs().mapping(id), cm.prefs().mediaKeys(), cm.prefs().rotary());
+            if (action != 0) {
+                if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
+                    if (action == Controls.PREVIOUS_ITEM) cm.scroll(-1);
+                    else if (action == Controls.NEXT_ITEM) cm.scroll(1);
+                    else if (action == Controls.MIXER) openMixer();
+                    else if (action > 0) cm.click(action);
+                }
+                return true;
+            }
+        }
+        return super.dispatchKeyEvent(event);
     }
 
     @Override
     @SuppressLint("GestureBackNavigation") // head units have a hardware Back key; predictive back is API 33+
     public boolean onKeyDown(int keyCode, KeyEvent event) {
         if (keyCode == KeyEvent.KEYCODE_BACK) {
-            onBack();
-            return true;
-        }
-        int code = mediaButton(keyCode);
-        if (code != 0 && cm.prefs().mediaKeys()) {
-            cm.button(code, true);
-            cm.button(code, false);
+            if (event.getRepeatCount() == 0) onBack();
             return true;
         }
         return super.onKeyDown(keyCode, event);
@@ -298,31 +379,22 @@ public class ProjectionActivity extends Activity implements ConnectionManager.Li
     /** Back key or gesture: either goes to the phone, or disconnects and returns to the launcher (Settings › Input). */
     private void onBack() {
         if ("phone".equals(cm.prefs().backKey()) && cm.isConnected()) {
-            cm.button(Wire.BTN_BACK, true);
-            cm.button(Wire.BTN_BACK, false);
+            cm.click(Wire.BTN_BACK);
             return;
         }
         cm.stop(); // Android Auto's own Exit entry leaves this screen but keeps the session; Back ends it
         finish();
     }
 
-    static int mediaButton(int keyCode) {
-        switch (keyCode) {
-            case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE: return Wire.BTN_TOGGLE_PLAY;
-            case KeyEvent.KEYCODE_MEDIA_PLAY: return Wire.BTN_PLAY;
-            case KeyEvent.KEYCODE_MEDIA_PAUSE: return Wire.BTN_PAUSE;
-            case KeyEvent.KEYCODE_MEDIA_NEXT: return Wire.BTN_NEXT;
-            case KeyEvent.KEYCODE_MEDIA_PREVIOUS: return Wire.BTN_PREV;
-            case KeyEvent.KEYCODE_HOME: return Wire.BTN_HOME;
-            case KeyEvent.KEYCODE_SEARCH: return Wire.BTN_MICROPHONE_1;
-            default: return 0;
-        }
-    }
-
     // ---- state -----------------------------------------------------------------------------------
 
     @Override
     public void onConnectionChanged(ConnectionManager m) {
+        if (m.phase() != ConnectionManager.Phase.PROJECTING) {
+            if (mixer != null) mixer.dismiss();
+            wheel = new Controls.Wheel();
+            gestureSession = null;
+        }
         if (m.phase() == ConnectionManager.Phase.IDLE) {
             finish();
             return;
@@ -412,11 +484,14 @@ public class ProjectionActivity extends Activity implements ConnectionManager.Li
 
     private void updateStatus() {
         ui.removeCallbacks(statsTick);
+        if (resumed) cm.updateGps(true);
         ConnectionManager.Phase p = cm.phase();
         VideoDecoder dec = cm.media() == null ? null : cm.media().video;
         boolean videoFlowing = dec != null && dec.framesRendered > 0 && System.currentTimeMillis() - dec.lastFrameAtMs < 2000;
         updateMeter(p == ConnectionManager.Phase.PROJECTING && dec != null && dec.framesRendered > 0, dec);
         findViewById(R.id.close).setVisibility(videoFlowing ? View.GONE : View.VISIBLE);
+        mixerButton.setVisibility(showMixerButton && p == ConnectionManager.Phase.PROJECTING
+                && dec != null && dec.framesRendered > 0 ? View.VISIBLE : View.GONE);
         boolean wireless = !videoFlowing && wirelessStatus(p);
         findViewById(R.id.wireless_progress).setVisibility(wireless ? View.VISIBLE : View.GONE);
         if (videoFlowing || wireless) {
