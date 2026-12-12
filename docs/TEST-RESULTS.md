@@ -7,8 +7,8 @@ Evidence is kept in four separate classes. Nothing in one class implies another.
 | Check | Result | Command |
 |---|---|---|
 | Debug APK, minSdk 16, AGP 9.3.3 / Gradle 9.5.0 / JBR 21 | builds; `aapt2 dump badging` shows `minSdkVersion:'16'` | `gradlew :app:assembleDebug` |
-| Android Lint (NewApi, MissingPermission fatal) | 0 errors | `gradlew :app:lintDebug` |
-| R8 shrinking, debug and release | debug `classes.dex` 1.45 MiB, debug APK 0.95 MiB, unsigned release APK 0.73 MiB; JNI class and method names kept | `gradlew :app:assembleRelease` |
+| Android Lint (NewApi, MissingPermission fatal) | 0 errors, 14 warnings | `gradlew :app:lintDebug` |
+| R8 shrinking, debug and release | 0.8.0 debug `classes.dex` 1.55 MiB, signed debug APK 1.33 MiB, unsigned release APK 1.09 MiB. Both contain the three decoder clips and four native ABIs. | `gradlew :app:clean :app:assembleDebug :app:assembleRelease` |
 | Native shim `libsystls.so` (NDK 23.2.8568313, CMake 3.22.1) | builds for armeabi-v7a (8.1 KiB), arm64-v8a (12.3 KiB), x86 (9.4 KiB), x86_64 (11.9 KiB) | part of `assembleDebug` |
 
 ## 2. Unit and integration tests (JVM, `gradlew :app:testDebugUnitTest`)
@@ -18,19 +18,25 @@ Evidence is kept in four separate classes. Nothing in one class implies another.
 | ProtoCodecTest (5) | varint/string/message/fixed64 encoding against protobuf reference bytes; truncated and oversized input rejected | pass |
 | FrameCodecTest (6) | reference VERSION_REQUEST bytes, chunking, encryption, truncation, malformed frames and independent reassembly of interleaved channels | pass |
 | TlsEngineTest (2) | TLS 1.2 handshake with the head-unit client certificate against a JSSE server; records both ways | pass |
-| FakePhoneTest (6) | full startup to PROJECTING, wireless and wired acknowledgement limits, delayed replies, mic data, binding, sensors, ping, touch, shutdown both ways, version mismatch, timeout, truncated frame | pass |
+| FakePhoneTest (8) | full startup to PROJECTING, wireless and wired acknowledgement limits, 150 ms delayed replies, AAC setup and incompatible configuration, mic data, binding, sensors, ping, touch, shutdown both ways, version mismatch, timeout, truncated frame | pass |
+| StreamStatsTest (3) | separate gaps, outstanding send timeout and per-interval rates | pass |
+| DiscoveryTest (1) | filter unsuitable network addresses and ports before offering a result | pass |
+| PlaybackRecoveryTest (3) | retry budget across failed redials and single-use music resume after a recent drop | pass |
 | ManualAddressTest (5) | host and port validation, endpoint formatting and hotspot gateway hints | pass |
 | WifiExchangeTest (3) | RFCOMM credential exchange bytes and error handling | pass |
 | WirelessTriggerTest (4) | automatic wireless trigger without Bluetooth: "any paired phone" tries every bonded phone in order and nothing else, a chosen device is the only target; failed attempts never end the loop, a phone paired while waiting is tried in the next round, a phone that took the credentials ends its round, the loop stops once the phone is on Wi-Fi and wakes from its 20 s pause when stopped | pass |
 | HotspotAddressTest (3) | the phone is sent the hotspot's address: with Wi-Fi client and hotspot running together the station on wlan0 loses to wlan1/ap0, wlan0 counts when it is the only access point, public, IPv6 and non-Wi-Fi addresses never count | pass |
 | ResampleTest (2) | 48 kHz to 16 kHz microphone fallback | pass |
-| PcmBufferTest (4) | byte-for-byte burst playback across packet sizes, wraparound, whole-frame overflow and short mono prompts | pass |
+| PcmBufferTest (5) | byte-for-byte burst playback across packet sizes, wraparound, whole-frame overflow, reserve wait and short mono prompts | pass |
+| PlayoutTest (3) | adaptive target, bounded rate correction and gaps between tracks | pass |
+| VideoTrialTest (2) | screen-aware recommendations, keyframes and access unit sizes in each bundled clip | pass |
+| DecoderProgressTest (3) | restart after continuous input without output, ignore idle periods and stop repeated restarts | pass |
 | VideoGeometryTest (3) | margins for the screen's shape (incl. the 1920x720 radio), the video view never leaves the screen, touch in content coordinates | pass |
 | UsbKindsTest (3) | the radio's DAB tuner, hubs, storage, HID and audio devices are not phones; MTP, PTP, ADB, tethering and accessory mode are | pass |
 | VideoQueueTest (7) | one acknowledgement per message, capacity for combined parameter sets and frames, retaining the first keyframe until a Surface exists, keyframe recovery, overflow and shutdown | pass |
 | H264Test (5) | size and cropping read from a real phone's SPS and an x264 SPS with VUI and emulation prevention; margins written as cropping without disturbing the rest; inexact margins refused; keyframe detection | pass |
 
-61 tests in total, 3 of them opt-in (fake phone server, real phone probe, SPS rewrite of a file for
+79 tests in total, 3 of them opt-in (fake phone server, real phone probe, SPS rewrite of a file for
 ffprobe) and skipped by default.
 
 The fake phone is an independent re-implementation of the phone's half (own frame parser, JSSE
@@ -132,6 +138,55 @@ FAKE_PHONE_AUDIO_STALL=300 FAKE_PHONE_AUDIO_BURST=1 \
 
 These are decoder and playback counters from headless emulators over local TCP. Physical Wi-Fi
 conditions, a real phone's response to the new limits and audible playback remain unverified.
+
+### 3d. Wireless playback in 0.8.0
+
+On 2026-12-12 the scripted phone streamed the 720p/30 H.264 pattern from §3c at about
+5 Mbit/s. It delayed credit for each reply by 130 ms and held back 420 ms of music every
+five seconds, then sent the backlog. Both formats used 1,024 samples per channel per
+packet. The receiver advertised six video messages and sixteen packets per audio channel.
+
+| Android emulator | Music | Duration | Average FPS | Longest music packet gap | Refills / dropped PCM frames |
+|---|---|---:|---:|---:|---:|
+| API 16 | PCM | 26 s | 30.0 | 451 ms | 0 / 0 |
+| API 37 | PCM | 26 s | 30.0 | 445 ms | 0 / 0 |
+| API 16 | AAC-LC | 21 s | 30.1 | 444 ms | 0 / 0 |
+| API 37 | AAC-LC | 21 s | 30.1 | 439 ms | 0 / 0 |
+
+All four sessions logged zero video discards and zero audio write errors. After enabling decoder
+stall recovery, 26-second repeats with PCM on API 16 and AAC on API 37 averaged 30.0 and
+30.1 fps respectively with zero video discards, refills, dropped PCM frames or write errors.
+The measurements
+come from headless emulators over local TCP. They cannot establish audible quality, hardware
+decoder recovery, real phone AAC compatibility or performance on a physical Wi-Fi network.
+
+- The API 16 receiver retried with PCM after the simulator supplied an incompatible 44.1 kHz
+  AAC configuration. The second session played for 13 s at 30.1 fps.
+- On API 37, disconnecting the simulator four seconds into music triggered a reconnect.
+  The phone withheld music until the receiver sent Play. It received one press and release
+  of key 126 and then sent 338 audio packets, all acknowledged.
+- Two API 37 devices on the same virtual Wi-Fi network tested discovery separately. Selecting
+  the name shown on the advertising phone filled in the correct address and port on the radio.
+- Both 1280×720 emulators recommended 720p at 30 fps. Applying the recommendation during
+  initial setup on API 16 and relaunching still showed the unfinished connection guide.
+
+To repeat the timing test, use the §3c command with `FAKE_PHONE_ACK_DELAY_MS=130` and
+`FAKE_PHONE_AUDIO_STALL=420`. For AAC, enable the option on the radio and set `FAKE_PHONE_AAC`
+to a 48 kHz stereo AAC-LC file with seven-byte ADTS headers. The simulator removes the headers.
+Set `FAKE_PHONE_BAD_AAC=1` for fallback. For resume, enable the option on the radio and set
+`FAKE_PHONE_DROP_AFTER=4` and `FAKE_PHONE_WAIT_FOR_PLAY=1` in a separate run.
+
+The local decoder trial uses FFmpeg test patterns. From `app/src/main/assets/trial`,
+regenerate them with the following command.
+
+```bash
+for size in 800x480 1280x720 1920x1080; do
+  ffmpeg -f lavfi -i "testsrc2=size=$size:rate=30" -frames:v 24 \
+    -vf 'hue=s=0.28,eq=contrast=0.75:brightness=-0.08' -c:v libx264 -preset veryfast \
+    -tune zerolatency -profile:v baseline -crf 32 -maxrate 2200k -bufsize 440k \
+    -x264-params 'aud=1:keyint=24:threads=1' -f h264 "${size#*x}.h264"
+done
+```
 
 ## 4. Physical radio and phone results
 

@@ -58,7 +58,7 @@ public class SettingsActivity extends Activity {
 
     @Override protected void onRestart() {
         super.onRestart();
-        if (current == WIRELESS || current == BLUETOOTH) refresh();
+        if (current == WIRELESS || current == BLUETOOTH || current == VIDEO) refresh();
     }
 
     private void refresh() {
@@ -245,6 +245,7 @@ public class SettingsActivity extends Activity {
                 });
         Rows.note(night, s(R.string.night_auto_desc), R.color.muted);
         add(night);
+        add(Rows.action(this, s(R.string.video_check), s(R.string.video_check_desc), v -> VideoCheckActivity.open(this)));
     }
 
     private String label(int resIndex) {
@@ -256,6 +257,10 @@ public class SettingsActivity extends Activity {
     private void buildAudio() {
         add(Rows.toggle(this, s(R.string.set_audio_media), s(R.string.set_audio_media_desc), prefs.audioMedia(), null,
                 i -> prefs.put(Prefs.AUDIO_MEDIA, i == 1)));
+        add(reconnectNote(Rows.toggle(this, s(R.string.adaptive_audio), s(R.string.adaptive_desc), prefs.adaptiveAudio(),
+                null, i -> prefs.put(Prefs.ADAPTIVE_AUDIO, i == 1))));
+        add(reconnectNote(Rows.toggle(this, s(R.string.aac_music), s(R.string.aac_desc), prefs.aac(),
+                null, i -> prefs.put(Prefs.AAC, i == 1))));
         add(Rows.toggle(this, s(R.string.set_audio_speech), s(R.string.set_audio_speech_desc), prefs.audioSpeech(), null,
                 i -> prefs.put(Prefs.AUDIO_SPEECH, i == 1)));
         boolean mic = DeviceInfo.hasMic(this);
@@ -337,6 +342,8 @@ public class SettingsActivity extends Activity {
                 v -> SetupActivity.open(this, SetupActivity.Page.AUTOMATIC)));
         add(Rows.toggle(this, s(R.string.set_auto_reconnect), s(R.string.set_auto_reconnect_desc), prefs.autoReconnect(), null,
                 i -> prefs.put(Prefs.AUTO_RECONNECT, i == 1)));
+        add(Rows.toggle(this, s(R.string.resume_music), s(R.string.resume_desc), prefs.resumeMusic(),
+                null, i -> prefs.put(Prefs.RESUME_MUSIC, i == 1)));
         if (automatic) {
             add(Rows.action(this, s(R.string.setup_auto_off), s(R.string.setup_auto_off_desc), v -> {
                 prefs.put(Prefs.WIRELESS_AUTO, false);
@@ -357,6 +364,8 @@ public class SettingsActivity extends Activity {
     // ---- Diagnostics --------------------------------------------------------------------------
 
     private void buildDiagnostics() {
+        add(Rows.toggle(this, s(R.string.overlay_title), s(R.string.overlay_desc), prefs.overlay(),
+                null, i -> prefs.put(Prefs.OVERLAY, i == 1)));
         final int gen = generation;
         for (String[] kv : DeviceInfo.collect(this)) add(Rows.info(this, kv[0], kv[1]));
         final LinearLayout probe = Rows.info(this, s(R.string.diag_probe), s(R.string.diag_probe_running));

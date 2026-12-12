@@ -47,11 +47,11 @@ megabytes of RAM, the kind of radio that never got Android Auto from its manufac
 | **Self Mode** | Runs against Android Auto on the same device (Android 9+) |
 | **Video** | H.264 through the hardware decoder straight to the screen, 480p to 1080p, 30 or 60 fps |
 | **Any screen shape** | The phone lays out for the radio's aspect ratio, so wide 8:3 screens are filled without stretching |
-| **Audio** | Music, navigation prompts and the assistant, with ducking; microphone for voice commands |
+| **Audio** | Music, navigation, assistant and microphone, with adaptive buffering and optional AAC for Wi-Fi music |
 | **Touch** | Mapped to the phone's coordinates; media keys are passed on |
 | **Fast on old hardware** | Encryption runs through the system's own OpenSSL on Android 4.1–5.1 |
 | **Robust** | Reconnects after a dropped connection; clean stop from either side |
-| **Diagnostics** | Device facts, decoders, USB devices, encryption speed and a connection log on one screen |
+| **Diagnostics** | Optional live playback stats, a video test, device details, USB devices and a connection log |
 
 <p align="center">
   <img src="docs/images/settings.png" width="49%" alt="Video settings">
@@ -60,13 +60,15 @@ megabytes of RAM, the kind of radio that never got Android Auto from its manufac
 
 ## Quick start
 
-1. For the new setup guide, [build the current source](#building) and install the debug APK on the head unit.
+1. To try the 0.8.0 changes, [build the current source](#building) and install the debug APK on the head unit.
 
    ```bash
    adb install -r app/build/outputs/apk/debug/app-debug.apk
    ```
 
-2. Open OpenAuto and choose **Wireless**, **Wired** or **Self Mode**. **Skip setup** opens the dashboard.
+2. Open OpenAuto. **Test video playback** runs short clips at 480p, 720p and 1080p on the radio.
+   Apply the suggested resolution at 30 fps or close to keep your settings. You can repeat this under **Settings › Video**.
+   Choose **Wireless**, **Wired** or **Self Mode** to connect. **Skip setup** opens the dashboard.
 3. Use **Settings › General › Connection setup** to reopen the guide. On radios with existing settings,
    the dashboard opens directly. USB attachment and scripted connection launches bypass the guide.
 
@@ -74,7 +76,7 @@ Earlier release builds are available in [dist/](dist/).
 
 <p align="center">
   <img src="docs/images/setup.png" width="48%" alt="First run with wireless, wired and Self Mode choices">
-  <img src="docs/images/wireless.png" width="48%" alt="Manual Wi-Fi instructions, phone IP, port and optional hotspot shortcut">
+  <img src="docs/images/video-test.png" width="48%" alt="Decoder test recommending 720p at 30 fps">
 </p>
 
 ## Connecting a phone
@@ -100,10 +102,22 @@ The gear opens all settings. If a connection fails, tap **Details** for the full
    Open the menu and choose **Start head unit server**. See the [Android Auto head unit guide](https://developer.android.com/training/cars/testing/dhu).
 3. Enter the phone’s IP address or hostname. Leave the port at **5277** unless you changed it.
    If the phone is hosting the network, tap the suggested gateway address when available.
-   On shared Wi-Fi, use the IP in the phone’s Wi-Fi details instead.
+   On shared Wi-Fi, use the IP in the phone’s Wi-Fi details or use the optional discovery step below.
 4. **Save** stores the address for the Wireless tile. **Connect** saves it and starts the session.
    After a failed attempt, choose **Try again** or **Wireless setup**. To clear the saved address,
    open **Settings › Wireless › Forget address**.
+
+**Find a phone on Wi-Fi** can fill in the address and port for you. This option needs OpenAuto on
+both devices. After starting Android Auto’s head unit server, open **Manual Wi-Fi › Find a phone on Wi-Fi**
+on each device. On the phone, tap **Share this phone**. Select the matching name on the radio,
+check the address and tap **Connect**. Other devices on this network can see the announcement
+for one minute or until you leave the screen. If the network blocks discovery, enter the IP manually.
+Manual entry only requires OpenAuto on the radio.
+
+<p align="center">
+  <img src="docs/images/phone-discovery.png" width="48%" alt="Choosing the name displayed on the phone">
+  <img src="docs/images/wireless.png" width="48%" alt="Manual Wi-Fi with the discovered address and port">
+</p>
 
 ### Automatic wireless (experimental)
 
@@ -127,20 +141,33 @@ Android Auto and OpenAuto on the same device over loopback. Needs Android 9 or n
 
 ### While projecting
 
-Nothing of the app is drawn over the phone's interface. Back disconnects and returns to the
-launcher; Android Auto's own Exit entry returns to the launcher and keeps the connection.
+Back disconnects and returns to the launcher. Android Auto’s own Exit entry keeps the connection.
+Enable **Settings › Diagnostics › Live playback stats** to see frame rate, video and music data rate,
+buffered music and, when available, the shared Wi-Fi signal. The overlay passes touches through.
+
+### Smoother wireless playback
+
+- **Settings › Audio › Adaptive Wi-Fi audio** is on by default. It adjusts the music buffer to
+  absorb late packets and corrects timing gradually. For a shared network, start with 720p at 30 fps.
+- **AAC music over Wi-Fi** under Audio is experimental and off by default. It reduces music
+  bandwidth on compatible phones. A decoder error triggers one reconnect with PCM.
+  Voice and guidance keep using PCM. Reconnect after changing either audio setting.
+- **Settings › Wireless › Resume music after reconnecting** is off by default. With automatic
+  reconnect enabled, OpenAuto can send one Play command if music was streaming immediately before
+  a brief drop and has not restarted. It checks the address or selected Bluetooth phone and
+  the name and brand reported by Android Auto.
 
 ## Settings
 
 | Category | What it holds |
 |---|---|
 | General | Connection setup, keep screen on, USB auto-start, system bars, minimize button, reset |
-| Video | Resolution, frame rate, DPI, screen fit, video output, decoder, day and night colours |
-| Audio | Media, navigation and assistant audio, microphone |
+| Video | Resolution, frame rate, DPI, screen fit, video output, decoder, day and night colours, playback test |
+| Audio | Media, adaptive Wi-Fi audio, AAC, navigation and assistant audio, microphone |
 | Input | Media keys, Back key behaviour |
 | Bluetooth | Adapter state, discoverable, phone for wireless |
-| Wireless | Current mode, guided setup, manual Wi-Fi, automatic pairing, reconnect, forget address |
-| Diagnostics | Everything needed to tell why something does not work |
+| Wireless | Guided setup, manual Wi-Fi, phone discovery, automatic pairing, reconnect, resume music, forget address |
+| Diagnostics | Live playback stats, device information, decoder details and connection log |
 
 Head units differ, so three Video settings are there to adapt:
 
@@ -167,7 +194,7 @@ flowchart LR
 ```
 
 The phone is the server and does the heavy lifting: it renders its interface, encodes it as H.264
-and sends it together with PCM audio. The head unit authenticates with TLS, announces its screen,
+and sends it together with audio (PCM by default). The head unit authenticates with TLS, announces its screen,
 audio and input capabilities, decodes what arrives and sends touch and microphone data back. Each
 kind of data has its own channel inside one multiplexed, encrypted connection.
 
@@ -186,16 +213,16 @@ dependencies. More in the [design notes](docs/DESIGN.md) and the
 | Microphone | Channel works; capture not yet exercised with the assistant |
 | Phone calls, steering-wheel keys, start on boot | Not implemented |
 
-The latest fixes (video artifacts, sound without picture on USB, USB permission wait) are verified
-on emulators and still need a run on the radio. Details per feature: [docs/STATUS.md](docs/STATUS.md);
-measurements and test logs: [docs/TEST-RESULTS.md](docs/TEST-RESULTS.md).
+The 0.8.0 wireless changes have been tested with a scripted phone on Android emulators.
+Testing on a physical radio is still open. See [feature status](docs/STATUS.md)
+and [measurements and limitations](docs/TEST-RESULTS.md#3d-wireless-playback-in-080).
 
 ## Troubleshooting
 
 | Problem | What to do |
 |---|---|
 | "The phone accepted the connection but did not answer" | Stop and start the head unit server in Android Auto's developer settings and keep the phone awake |
-| Sound cuts out or video slows down on Wi-Fi | Disconnect and open **Settings › Diagnostics › Connection log**. Check the last video and media entries for average FPS, audio buffer refills and dropped PCM frames. Include both entries when reporting the issue. |
+| Sound cuts out or video slows down on Wi-Fi | Turn on **Settings › Diagnostics › Live playback stats**. After disconnecting, include the final video, media and longest gaps entries from **Connection log** when reporting the issue. |
 | Squeezed or shifted picture, or low frame rate | Settings › Video › Video output: try the next option |
 | Corrupt or missing picture | Settings › Video › Decoder: Software |
 | The phone is not found on USB | Settings › Diagnostics lists each USB device with a "phone / not a phone" verdict; switch the phone to file transfer |

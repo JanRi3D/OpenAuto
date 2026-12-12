@@ -56,6 +56,11 @@
                 android:resource="@xml/usb_device_filter" />
         </activity>
         <activity
+            android:name=".VideoCheckActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout"
+            android:exported="false"
+            android:screenOrientation="landscape" />
+        <activity
             android:name=".SetupActivity"
             android:configChanges="orientation|screenSize|keyboardHidden|screenLayout"
             android:exported="false"

@@ -17,6 +17,8 @@ public final class Prefs {
     public static final String MINIMIZE = "minimize";        // minimize | close | off
     public static final String AUTO_START = "auto_start";
     public static final String AUDIO_MEDIA = "audio_media";
+    public static final String AAC = "wireless_aac";
+    public static final String ADAPTIVE_AUDIO = "adaptive_music", OVERLAY = "stats_overlay", RESUME_MUSIC = "resume_music";
     public static final String AUDIO_SPEECH = "audio_speech";
     public static final String MIC = "mic";
     public static final String MEDIA_KEYS = "media_keys";
@@ -52,6 +54,10 @@ public final class Prefs {
     public String minimize() { return sp.getString(MINIMIZE, "minimize"); }
     public boolean autoStart() { return sp.getBoolean(AUTO_START, true); }
     public boolean audioMedia() { return sp.getBoolean(AUDIO_MEDIA, true); }
+    public boolean aac() { return sp.getBoolean(AAC, false); }
+    public boolean adaptiveAudio() { return sp.getBoolean(ADAPTIVE_AUDIO, true); }
+    public boolean overlay() { return sp.getBoolean(OVERLAY, false); }
+    public boolean resumeMusic() { return sp.getBoolean(RESUME_MUSIC, false); }
     public boolean audioSpeech() { return sp.getBoolean(AUDIO_SPEECH, true); }
     public boolean mic() { return sp.getBoolean(MIC, true); }
     public boolean mediaKeys() { return sp.getBoolean(MEDIA_KEYS, true); }
@@ -64,6 +70,13 @@ public final class Prefs {
         return sp.getAll().isEmpty();
     }
     public void finishSetup() { sp.edit().putBoolean(SETUP_FINISHED, true).apply(); }
+
+    public void applyVideoTrial(int height) {
+        SharedPreferences.Editor change = sp.edit().putInt(RES, height).putInt(FPS, 30);
+        // A first-run recommendation is independent of finishing connection setup.
+        if (shouldShowSetup()) change.putBoolean(SETUP_FINISHED, false);
+        change.apply();
+    }
 
     public void saveManual(String host, int port) {
         sp.edit().putString(MANUAL_IP, host).putInt(MANUAL_PORT, port)

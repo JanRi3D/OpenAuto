@@ -32,6 +32,7 @@ public class FakePhoneTest {
         final List<String> audioOpens = Collections.synchronizedList(new ArrayList<>());
         volatile long mediaAudioBytes;
         volatile boolean micOpened;
+        volatile boolean aacStarted;
 
         final VideoOut video = new VideoOut() {
             public boolean open(int width, int height, int fps) { videoW = width; videoH = height; videoFps = fps; return true; }
@@ -43,6 +44,10 @@ public class FakePhoneTest {
 
         public AudioOut audio(final int channelId) {
             return new AudioOut() {
+                public boolean startAac(Runnable failed) {
+                    if (channelId != Wire.CH_MEDIA_AUDIO) throw new AssertionError("only music uses AAC");
+                    return aacStarted = true;
+                }
                 public boolean open(int sampleRate, int channels) { audioOpens.add(channelId + ":" + sampleRate + "x" + channels); return true; }
                 public void write(byte[] data, int off, int len) { if (channelId == Wire.CH_MEDIA_AUDIO) mediaAudioBytes += len; }
                 public void stop() { }
@@ -79,7 +84,7 @@ public class FakePhoneTest {
         for (int i = 0; i < 120; i++) {
             long now = i * periodNs;
             assertFalse("sender stalled at packet " + i, window.full(i, now));
-            window.acknowledge(now + 65_000_000L);
+            window.acknowledge(now + 150_000_000L);
         }
         // Even a long stall can never make the sender run beyond the negotiated limit.
         assertTrue(window.full(120 + limit, 200 * periodNs));
@@ -144,8 +149,10 @@ public class FakePhoneTest {
         assertEquals(1, media.videoFrames);
         assertEquals(100_000, media.videoBytes);
         assertEquals(3840, media.mediaAudioBytes);
-        assertEquals(3, phone.videoWindow.limit);
-        assertEquals(8, phone.audioWindow.limit);
+        assertEquals(103840L, session.stats.bytes());
+        assertTrue(session.phoneEnded());
+        checkCadence(phone.videoWindow.limit, 1_000_000_000L / 30);
+        checkCadence(phone.audioWindow.limit, 512_000_000_000L / 48000);
         assertTrue(media.micOpened);
         assertTrue(media.audioOpens.toString(), media.audioOpens.contains("4:48000x2"));
         assertTrue(phone.events.toString(), phone.events.contains("video-focused"));
@@ -158,6 +165,51 @@ public class FakePhoneTest {
         phone.close();
         server.close();
         pt.join(2000);
+    }
+
+    @Test(timeout = 15000)
+    public void wifiMusicAacSetupKeepsConfigurationOutOfAudioAndCredits() throws Exception {
+        checkAacSetup(false);
+    }
+
+    @Test(timeout = 15000)
+    public void incompatibleAacConfigAsksForPcmWithoutPlayingNoise() throws Exception {
+        checkAacSetup(true);
+    }
+
+    private void checkAacSetup(boolean badConfig) throws Exception {
+        TlsCredentials creds = LoopbackTlsServer.testCredentials();
+        try (ServerSocket server = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) {
+            FakePhone phone = new FakePhone(creds, server, null, false);
+            phone.badAacConfig = badConfig;
+            new Thread(phone, "fake-phone").start();
+            Session.Config cfg = new Session.Config();
+            cfg.wifi = cfg.aac = true;
+            cfg.pingIntervalMs = 180;
+            StubMedia media = new StubMedia();
+            Session session = new Session(TcpTransport.connect("127.0.0.1", server.getLocalPort(), 2000),
+                    creds, cfg, media, new Session.Listener() {
+                        public void onState(Session s, Session.State state, String d) {}
+                        public void onLog(Session s, String line) {}
+                    });
+            try {
+                session.start();
+                if (badConfig) {
+                    assertTrue(phone.finished.await(5, TimeUnit.SECONDS));
+                } else {
+                    assertTrue(phone.audioAcked.await(5, TimeUnit.SECONDS));
+                    assertTrue(phone.pinged.await(7, TimeUnit.SECONDS));
+                }
+                assertEquals(badConfig, session.needsPcm());
+                assertEquals(2, phone.musicCodec);
+                assertTrue(media.aacStarted);
+                assertEquals(badConfig ? 0 : 3840, media.mediaAudioBytes);
+                assertEquals(badConfig ? 0 : 1, phone.audioAcks);
+            } finally {
+                session.close("test done");
+                phone.close();
+            }
+        }
     }
 
     @Test(timeout = 15000)
@@ -182,6 +234,7 @@ public class FakePhoneTest {
         assertTrue(phone.audioAcked.await(5, TimeUnit.SECONDS));
         assertEquals(1, phone.videoWindow.limit);
         assertEquals(1, phone.audioWindow.limit);
+        assertEquals(1, phone.musicCodec);
         session.requestShutdown("stopped by test");
         assertTrue(closed.await(5, TimeUnit.SECONDS));
         assertEquals("stopped by test", reason[0]);

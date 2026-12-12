@@ -47,6 +47,7 @@ public final class Session implements FrameAssembler.Sink {
         public boolean media = true, speech = true, mic = true;
         /** Manual Wi-Fi or the radio's hotspot. USB and local Self Mode retain one outstanding packet. */
         public boolean wifi;
+        public boolean aac;
 
         public boolean night;
         public NightSource nightSource;
@@ -59,10 +60,10 @@ public final class Session implements FrameAssembler.Sink {
         /** Log every non-media message in both directions with a short hex dump (diagnostics). */
         public boolean trace;
 
-        // Three messages span 100 ms at 30 fps. A message can occupy two decoder slots (config + frame).
+        // Six messages span 200 ms at 30 fps. A message can occupy two decoder slots (config + frame).
         int videoWindow() { return wifi ? VideoQueue.CAPACITY / 2 : 1; }
-        // Allow for small packets too: eight 512-frame blocks span 85 ms at 48 kHz.
-        int audioWindow() { return wifi ? 8 : 1; }
+        // Sixteen 512-frame blocks cover 171 ms at 48 kHz.
+        int audioWindow() { return wifi ? 16 : 1; }
 
         public void setResolution(int res) {
             if (res >= 1080) { videoWidth = 1920; videoHeight = 1080; resEnum = Wire.RES_1080P; }
@@ -94,6 +95,17 @@ public final class Session implements FrameAssembler.Sink {
     private final Channel[] channels = new Channel[10];
     private final List<Channel> declared = new ArrayList<>();
     public final VideoChannel video;
+    public final StreamStats stats = new StreamStats();
+    private volatile boolean phoneEnded;
+    public boolean phoneEnded() { return phoneEnded; }
+    private volatile boolean audioFallback;
+    public boolean needsPcm() { return audioFallback; }
+    void aacFailed() {
+        if (closed) return;
+        audioFallback = true;
+        close("AAC unavailable, retrying with PCM");
+    }
+    public static long monotonicMs() { return System.nanoTime() / 1_000_000L; }
     public final AudioChannel mediaAudio, speechAudio, systemAudio;
     public final MicChannel mic;
     public final SensorChannel sensor;
@@ -176,6 +188,7 @@ public final class Session implements FrameAssembler.Sink {
 
     @Override
     public void onMessage(int channel, boolean control, byte[] data, int len) throws IOException {
+        if (closed) return; // A prior message in this read may have ended the session.
         int id = FrameAssembler.messageId(data);
         if (cfg.trace && (channel == Wire.CH_CONTROL || (id != Wire.AV_MEDIA_WITH_TIMESTAMP && id != Wire.AV_MEDIA))) {
             log("rx " + Wire.channelName(channel) + (control ? " [ctl]" : "") + " 0x" + Integer.toHexString(id) + " len " + (len - 2) + hex(data, 2, len - 2));
@@ -260,6 +273,7 @@ public final class Session implements FrameAssembler.Sink {
                 send(Wire.CH_CONTROL, false, Wire.NAVIGATION_FOCUS_RESPONSE, w);
                 break;
             case Wire.SHUTDOWN_REQUEST:
+                phoneEnded = true;
                 w.reset();
                 send(Wire.CH_CONTROL, false, Wire.SHUTDOWN_RESPONSE, w);
                 close("the phone ended the session");
@@ -303,7 +317,9 @@ public final class Session implements FrameAssembler.Sink {
             if (cfg.trace && msgId != Wire.AV_MEDIA_ACK && msgId != Wire.AV_MEDIA_WITH_TIMESTAMP) {
                 log("tx " + Wire.channelName(channel) + (control ? " [ctl]" : "") + " 0x" + Integer.toHexString(msgId) + " len " + len + hex(body, 0, len));
             }
-            writer.send(channel, control, msgId, body, 0, len, tls);
+            stats.beginWrite(monotonicMs());
+            try { writer.send(channel, control, msgId, body, 0, len, tls); }
+            finally { stats.endWrite(monotonicMs()); }
         }
     }
 
@@ -313,7 +329,9 @@ public final class Session implements FrameAssembler.Sink {
             if (cfg.trace && msgId != Wire.PING_REQUEST) {
                 log("tx plain " + Wire.channelName(channel) + " 0x" + Integer.toHexString(msgId) + " len " + len + (msgId == Wire.SSL_HANDSHAKE ? "" : hex(body, 0, len)));
             }
-            writer.send(channel, false, msgId, body, 0, len, null);
+            stats.beginWrite(monotonicMs());
+            try { writer.send(channel, false, msgId, body, 0, len, null); }
+            finally { stats.endWrite(monotonicMs()); }
         }
     }
 
@@ -389,12 +407,18 @@ public final class Session implements FrameAssembler.Sink {
             closed = true;
             closeReason = reason;
         }
+        // A blocked socket send can hold the send lock needed by decoder shutdown.
+        if (cfg.wifi) {
+            try { transport.close(); } catch (IOException | RuntimeException ignored) { }
+        }
         for (Channel c : channels) {
             if (c != null) {
                 try { c.close(); } catch (RuntimeException ignored) { }
             }
         }
-        try { transport.close(); } catch (IOException | RuntimeException ignored) { }
+        if (!cfg.wifi) {
+            try { transport.close(); } catch (IOException | RuntimeException ignored) { }
+        }
         if (tls != null) tls.close();
         if (pinger != null) pinger.interrupt();
         setState(State.CLOSED, reason);
@@ -417,8 +441,14 @@ public final class Session implements FrameAssembler.Sink {
         Thread t = new Thread(() -> {
             while (!closed) {
                 State st = state;
-                if (st == State.READY || st == State.PROJECTING || st == State.CLOSED) return;
-                if (System.currentTimeMillis() - stateSince > cfg.handshakeTimeoutMs) {
+                if (st == State.CLOSED) return;
+                if (cfg.wifi && stats.stuck(monotonicMs())) {
+                    close("Wi-Fi send stalled for 8 seconds");
+                    return;
+                }
+                if (st == State.READY || st == State.PROJECTING) {
+                    if (!cfg.wifi) return;
+                } else if (System.currentTimeMillis() - stateSince > cfg.handshakeTimeoutMs) {
                     String waited = " (waited " + cfg.handshakeTimeoutMs / 1000 + " s)";
                     close(st == State.VERSION
                             ? "the phone accepted the connection but did not answer" + waited + ". Stop and start the head unit server in Android Auto's developer settings, then try again"

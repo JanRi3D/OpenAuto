@@ -1,7 +1,7 @@
 package me.ri3d.openauto.aa;
 
 /**
- * What the protocol layer needs from the device: a video sink, PCM sinks and a microphone source.
+ * What the protocol layer needs from the device: video and audio sinks and a microphone source.
  * Implemented with MediaCodec/AudioTrack/AudioRecord on Android and with stubs in JVM tests.
  * All calls arrive on the session's reader thread and must not block for long.
  */
@@ -31,6 +31,7 @@ public interface Media {
 
     interface AudioOut {
         boolean open(int sampleRate, int channels);
+        default boolean startAac(Runnable failed) { return false; }
         void write(byte[] data, int off, int len);
         void stop();
         void close();

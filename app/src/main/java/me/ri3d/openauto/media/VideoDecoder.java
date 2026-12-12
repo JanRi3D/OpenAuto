@@ -45,6 +45,9 @@ public final class VideoDecoder implements Media.VideoOut {
     private volatile boolean running;
     private volatile String error;
     private boolean configFed; // decoder thread only
+    private DecoderProgress progress;
+
+    public void enableStallRecovery() { progress = new DecoderProgress(); }
     private volatile int maxInputSize; // 0: the decoder's default; raised when a unit did not fit
 
     public volatile long framesRendered;
@@ -260,6 +263,11 @@ public final class VideoDecoder implements Media.VideoOut {
 
     private void feed(MediaCodec c, byte[] data, int len, long pts, int flags) throws InterruptedException {
         while (running) {
+            if (progress != null && flags == 0 && progress.stalled(System.nanoTime() / 1_000_000L, framesRendered)) {
+                Log.w(TAG, "No video output for 2.5 seconds with input pending, restarting decoder");
+                restart(c);
+                return;
+            }
             int idx = c.dequeueInputBuffer(10_000);
             if (idx >= 0) {
                 ByteBuffer in = inputs[idx];
@@ -285,6 +293,10 @@ public final class VideoDecoder implements Media.VideoOut {
     private void growInput(MediaCodec c, int len, int capacity) {
         maxInputSize = Math.max(len * 2, width * height * 3 / 4);
         Log.w(TAG, len + " byte unit does not fit the " + capacity + " byte input buffers, restarting with " + maxInputSize);
+        restart(c);
+    }
+
+    private void restart(MediaCodec c) {
         running = false; // this thread ends; the restart joins it
         new Thread(() -> {
             synchronized (lock) {

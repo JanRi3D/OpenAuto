@@ -23,6 +23,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import me.ri3d.openauto.aa.Session;
+import me.ri3d.openauto.aa.StreamStats;
 import me.ri3d.openauto.aa.VideoGeometry;
 import me.ri3d.openauto.aa.Wire;
 import me.ri3d.openauto.diag.Decoders;
@@ -34,8 +35,7 @@ import me.ri3d.openauto.ui.Insets;
  * Full-screen stage for the phone's video plus a small status line while connecting. The video
  * keeps its aspect ratio: the phone is told to render a content area shaped like this stage
  * (video margins), and the video view shows exactly that area. Touch is converted to content
- * coordinates. Nothing is drawn here once video flows: the phone's own Android Auto interface is
- * what the user sees.
+ * coordinates. The optional performance overlay leaves touch handling to the projection.
  */
 public class ProjectionActivity extends Activity implements ConnectionManager.Listener {
     private ConnectionManager cm;
@@ -48,6 +48,10 @@ public class ProjectionActivity extends Activity implements ConnectionManager.Li
     private boolean askedForMic;
     private final Handler ui = new Handler();
     private final Runnable statsTick = this::updateStatus;
+    private StreamStats measured;
+    private StreamStats.Meter meter;
+    private long nextSignal;
+    private String signal = "";
     private final int[] point = new int[2];
 
     @Override
@@ -369,12 +373,49 @@ public class ProjectionActivity extends Activity implements ConnectionManager.Li
         return true;
     }
 
+    @SuppressWarnings("deprecation") // WifiInfo on old radios
+    private void updateMeter(boolean visible, VideoDecoder decoder) {
+        TextView view = (TextView) findViewById(R.id.stats_overlay);
+        Session session = cm.session();
+        if (!visible || !cm.prefs().overlay() || session == null || decoder == null) {
+            view.setVisibility(View.GONE);
+            measured = null;
+            return;
+        }
+        if (measured != session.stats) {
+            measured = session.stats;
+            meter = new StreamStats.Meter();
+            nextSignal = 0;
+        }
+        long now = Session.monotonicMs();
+        String line = meter.sample(now, decoder.framesRendered, measured.bytes());
+        if (line.isEmpty()) return;
+        if (now >= nextSignal) {
+            nextSignal = now + 3000;
+            signal = "";
+            if (session.config().wifi && !cm.isWireless()) {
+                try {
+                    android.net.wifi.WifiManager wifi = (android.net.wifi.WifiManager)
+                            getApplicationContext().getSystemService(WIFI_SERVICE);
+                    android.net.wifi.WifiInfo info = wifi == null ? null : wifi.getConnectionInfo();
+                    int rssi = info == null ? 0 : info.getRssi();
+                    if (rssi < 0 && rssi > -127) signal = "   " + rssi + " dBm";
+                } catch (RuntimeException ignored) { }
+            }
+        }
+        if (measured.audio.lastMs != 0 && now - measured.audio.lastMs < 1200) {
+            line += "\nAudio " + cm.media().mediaAudio.bufferedMs + " ms";
+        }
+        view.setText(line.concat(signal));
+        view.setVisibility(View.VISIBLE);
+    }
+
     private void updateStatus() {
         ui.removeCallbacks(statsTick);
         ConnectionManager.Phase p = cm.phase();
         VideoDecoder dec = cm.media() == null ? null : cm.media().video;
         boolean videoFlowing = dec != null && dec.framesRendered > 0 && System.currentTimeMillis() - dec.lastFrameAtMs < 2000;
-        // Nothing of ours covers the phone's interface while it is showing; Back (or the phone's Exit entry) leaves.
+        updateMeter(p == ConnectionManager.Phase.PROJECTING && dec != null && dec.framesRendered > 0, dec);
         findViewById(R.id.close).setVisibility(videoFlowing ? View.GONE : View.VISIBLE);
         boolean wireless = !videoFlowing && wirelessStatus(p);
         findViewById(R.id.wireless_progress).setVisibility(wireless ? View.VISIBLE : View.GONE);

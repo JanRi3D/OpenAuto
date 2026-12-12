@@ -22,11 +22,11 @@ import java.util.concurrent.TimeUnit;
  * </ul>
  */
 public final class VideoQueue {
-    public static final int CAPACITY = 6;
+    public static final int CAPACITY = 12;
 
     /** One access unit, or the parameter sets (SPS/PPS) that precede a keyframe. */
     public static final class Unit {
-        public byte[] data = new byte[64 * 1024];
+        public byte[] data = new byte[0]; // allocate storage only for slots actually used
         public int len;
         public long pts;
         public boolean config;
@@ -110,7 +110,7 @@ public final class VideoQueue {
             acknowledge();
             return false;
         }
-        if (u.data.length < len) u.data = new byte[len + len / 4];
+        if (u.data.length < len) u.data = new byte[Math.max(64 * 1024, len + len / 4)];
         System.arraycopy(data, off, u.data, 0, len);
         u.len = len;
         u.pts = pts;

@@ -33,13 +33,15 @@ import me.ri3d.openauto.ui.Insets;
 import me.ri3d.openauto.ui.Ui;
 import me.ri3d.openauto.wireless.AutomaticSetup;
 import me.ri3d.openauto.wireless.ManualAddress;
+import me.ri3d.openauto.wireless.PhoneSearch;
 
 import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
 import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
 
 /** Shared first-run and connection guide. Changes stay local until Save or Connect. */
 public class SetupActivity extends Activity {
-    enum Page { WELCOME, WIRELESS, MANUAL, AUTOMATIC, WIRED, SELF }
+    enum Page { WELCOME, WIRELESS, MANUAL, FIND, AUTOMATIC, WIRED, SELF }
+    private PhoneSearch search;
 
     static void open(Activity from, Page page) {
         from.startActivity(new Intent(from, SetupActivity.class).putExtra("page", page.name()));
@@ -90,6 +92,17 @@ public class SetupActivity extends Activity {
         // Re-evaluate the system settings after pairing, granting access or joining Wi-Fi.
         if (page == Page.AUTOMATIC) automatic();
         if (page == Page.MANUAL) refreshGateway();
+        if (page == Page.FIND && search == null) findPhone(false);
+    }
+
+    @Override protected void onStop() {
+        stopSearch();
+        super.onStop();
+    }
+
+    private void stopSearch() {
+        if (search != null) search.close();
+        search = null;
     }
 
     @Override public void onWindowFocusChanged(boolean focused) {
@@ -116,6 +129,7 @@ public class SetupActivity extends Activity {
     }
 
     private void display(Page next) {
+        stopSearch();
         readFields();
         if (hostField != null) {
             InputMethodManager keyboard = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
@@ -136,6 +150,7 @@ public class SetupActivity extends Activity {
             case WELCOME:
                 heading(R.string.app_name);
                 introduction(R.string.setup_welcome, R.string.setup_welcome_desc);
+                add(intro, button(R.string.video_check, false, v -> VideoCheckActivity.open(this)));
                 option(IconView.WIFI, R.string.wireless, getString(R.string.setup_wireless_hint),
                         true, v -> go(Page.WIRELESS));
                 option(IconView.USB, R.string.wired, getString(cm.usbHostAvailable()
@@ -158,6 +173,9 @@ public class SetupActivity extends Activity {
             case MANUAL:
                 manual();
                 break;
+            case FIND:
+                findPhone(false);
+                break;
             case AUTOMATIC:
                 heading(R.string.setup_automatic);
                 automatic();
@@ -177,11 +195,60 @@ public class SetupActivity extends Activity {
         add(intro, button(R.string.setup_wifi_settings, false,
                 v -> openSystem(new Intent(Settings.ACTION_WIFI_SETTINGS))));
         step(R.string.setup_server_step, R.string.setup_server_help);
+        add(actions, button(R.string.find_phone, false, v -> go(Page.FIND)));
         add(actions, getLayoutInflater().inflate(R.layout.setup_manual, actions, false));
         hostField = field(R.id.manual_host, host);
         portField = field(R.id.manual_port, port);
         refreshGateway();
         saveButtons(R.string.connect, this::saveManual);
+    }
+
+    private void findPhone(boolean share) {
+        stopSearch();
+        heading(R.string.find_phone);
+        intro.removeAllViews();
+        actions.removeAllViews();
+        step(R.string.search_radio, R.string.search_hint);
+        step(R.string.search_phone, R.string.share_hint);
+        TextView shareButton = button(share ? R.string.stop_share : R.string.share_phone, false, v -> findPhone(!share));
+        add(intro, shareButton);
+        TextView status = Rows.text(this, getString(share ? R.string.sharing_wait : R.string.search_wait),
+                Fonts.SEMIBOLD, R.dimen.row_title, R.color.accent);
+        add(actions, status);
+        LinearLayout results = new LinearLayout(this);
+        results.setOrientation(LinearLayout.VERTICAL);
+        add(actions, results);
+        add(actions, button(R.string.type_address, false, v -> back()));
+        search = new PhoneSearch(this, new PhoneSearch.Listener() {
+            @Override public void found(String name, String address, int number) {
+                if (results.findViewWithTag(name) != null) return;
+                TextView pick = button(R.string.connect, true, v -> {
+                    host = address;
+                    port = String.valueOf(number);
+                    back();
+                });
+                pick.setTag(name);
+                pick.setText(getString(R.string.found_endpoint, name, ManualAddress.endpoint(address, number)));
+                add(results, pick);
+                status.setText(R.string.choose_phone);
+            }
+            @Override public void lost(String name) {
+                View row = results.findViewWithTag(name);
+                if (row != null) results.removeView(row);
+                if (results.getChildCount() == 0) status.setText(R.string.search_wait);
+            }
+            @Override public void advertised(String name) {
+                status.setText(getString(R.string.sharing_name, name));
+            }
+            @Override public void ended(boolean error) {
+                if (share) shareButton.setText(R.string.find_phone);
+                status.setText(error ? R.string.search_error : R.string.search_expired);
+                results.removeAllViews();
+                add(results, button(R.string.setup_retry, true, v -> findPhone(share)));
+            }
+        });
+        int number = ManualAddress.port(port);
+        search.start(share, number < 1 ? Prefs.DEFAULT_PORT : number);
     }
 
     private EditText field(int id, String value) {

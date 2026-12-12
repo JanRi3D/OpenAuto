@@ -30,6 +30,19 @@
 
     <include layout="@layout/wireless_status" />
 
+    <TextView
+        android:id="@+id/stats_overlay"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|right"
+        android:layout_margin="6dp"
+        android:background="#CC0D1923"
+        android:fontFamily="monospace"
+        android:padding="6dp"
+        android:textColor="#F4FFFF"
+        android:textSize="12sp"
+        android:visibility="gone" />
+
     <FrameLayout
         android:id="@+id/close"
         android:layout_width="@dimen/back_h"

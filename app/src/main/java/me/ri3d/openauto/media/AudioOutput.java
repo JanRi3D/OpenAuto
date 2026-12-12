@@ -23,10 +23,17 @@ public final class AudioOutput implements Media.AudioOut {
     private static final int CHUNK = 8192;
     /** Target playout cushion. The extra queue capacity absorbs bursts without delaying startup. */
     private static final int CUSHION_MS = 500;
+    private static final int TRACK_MS = 180;
+    private Playout playout;
+    public volatile int bufferedMs;
+
+    public void enableAdaptiveMusic() { playout = new Playout(); }
+    public int targetMs() { return playout == null ? CUSHION_MS : playout.targetMs(); }
     private static final int BURST_MS = CUSHION_MS + 100;
 
     private final String name;
     private volatile PcmBuffer queue;
+    private volatile AacPlayer aac;
     private AudioTrack track;
     private Thread thread;
     private int frameBytes, lowFrames;
@@ -48,7 +55,7 @@ public final class AudioOutput implements Media.AudioOut {
         }
         frameBytes = channels * 2;
         lowFrames = min / 2 / frameBytes; // the minimum buffer holds two or more mixer periods; a track below one period is starving
-        int size = min + sampleRate * frameBytes * CUSHION_MS / 1000; // the minimum covers the device's output latency, which starting a track drains at once
+        int size = min + sampleRate * frameBytes * (playout == null ? CUSHION_MS : TRACK_MS) / 1000;
         try {
             track = new AudioTrack(AudioManager.STREAM_MUSIC, sampleRate, chCfg, AudioFormat.ENCODING_PCM_16BIT, size, AudioTrack.MODE_STREAM);
         } catch (IllegalArgumentException e) {
@@ -61,20 +68,23 @@ public final class AudioOutput implements Media.AudioOut {
             return false;
         }
         applyVolume();
-        PcmBuffer pending = new PcmBuffer(sampleRate * BURST_MS / 1000, frameBytes);
+        PcmBuffer pending = new PcmBuffer(sampleRate * (playout == null ? BURST_MS : 1400) / 1000, frameBytes);
         queue = pending;
         AudioTrack output = track;
-        thread = new Thread(() -> loop(output, pending), "audio-" + name);
+        thread = new Thread(() -> loop(output, pending, sampleRate, min / frameBytes), "audio-" + name);
         thread.start();
         Log.i(TAG, name + ": open " + sampleRate + " Hz x" + channels + ", buffer " + size + " B");
         return true;
     }
 
-    private void loop(AudioTrack t, PcmBuffer pending) {
+    private void loop(AudioTrack t, PcmBuffer pending, int sampleRate, int minFrames) {
         Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO);
         byte[] pcm = new byte[CHUNK];
         byte[] silence = new byte[CHUNK];
         int written = 0; // frames; wraps around like the playback head position
+        long nextAdjust = 0;
+        int rate = sampleRate;
+        boolean canAdjust = playout != null;
         try {
             while (queue == pending) {
                 int len = pending.read(pcm, 100);
@@ -91,6 +101,7 @@ public final class AudioOutput implements Media.AudioOut {
                 }
                 if (playing && written - t.getPlaybackHeadPosition() < lowFrames) {
                     t.pause(); // ran dry: play on once the buffer is full again
+                    if (playout != null) playout.underrun();
                     refills++;
                     Log.i(TAG, name + ": ran dry, refilling");
                 }
@@ -102,10 +113,30 @@ public final class AudioOutput implements Media.AudioOut {
                         break;
                     }
                     off += n;
-                    if (off < len) t.play(); // only a track that is not playing takes less: its buffer is full
+                    if (off < len) {
+                        if (playout != null && t.getPlayState() != AudioTrack.PLAYSTATE_PLAYING) {
+                            pending.awaitReserve((playout.targetMs() - TRACK_MS) * sampleRate / 1000, 150);
+                            if (queue != pending) return;
+                        }
+                        t.play();
+                    }
                 }
                 written += off / frameBytes;
                 bytesPlayed += off;
+                long now = System.nanoTime();
+                if (now >= nextAdjust) {
+                    nextAdjust = now + 500_000_000L;
+                    int depth = pending.frames() + Math.max(0, written - t.getPlaybackHeadPosition() - minFrames);
+                    bufferedMs = depth * 1000 / sampleRate;
+                    if (canAdjust && playing) {
+                        int wanted = playout.rate(sampleRate, bufferedMs);
+                        if (rate != wanted) {
+                            try { canAdjust = t.setPlaybackRate(wanted) == AudioTrack.SUCCESS; }
+                            catch (RuntimeException unsupported) { canAdjust = false; }
+                            if (canAdjust) rate = wanted;
+                        }
+                    }
+                }
             }
         } catch (InterruptedException ignored) {
         } catch (RuntimeException e) {
@@ -114,14 +145,31 @@ public final class AudioOutput implements Media.AudioOut {
     }
 
     @Override
-    public void write(byte[] data, int off, int len) {
+    public synchronized boolean startAac(Runnable failed) {
+        if (queue == null || aac != null) return false;
+        aac = new AacPlayer(this::writePcm, failed);
+        aac.start();
+        return true;
+    }
+
+    @Override public void write(byte[] data, int off, int len) {
+        AacPlayer decoder = aac;
+        if (decoder != null) decoder.offer(data, off, len);
+        else writePcm(data, off, len);
+    }
+
+    private void writePcm(byte[] data, int off, int len) {
         PcmBuffer pending = queue;
-        if (pending != null) framesDropped += pending.write(data, off, len);
+        if (pending != null) {
+            if (playout != null) playout.arrival(System.nanoTime() / 1_000_000L);
+            framesDropped += pending.write(data, off, len);
+        }
     }
 
     public String stats() {
         return name + ": played " + bytesPlayed / 1024 + " KiB, refilled " + refills
-                + " times, dropped " + framesDropped + " PCM frames, write errors " + writeErrors;
+                + " times, dropped " + framesDropped + " PCM frames, write errors " + writeErrors
+                + (playout == null ? "" : ", target " + targetMs() + " ms");
     }
 
     /** The phone ended the stream. What is still buffered plays out, so the end of a prompt is not cut off. */
@@ -132,6 +180,7 @@ public final class AudioOutput implements Media.AudioOut {
     @Override
     public synchronized void close() {
         queue = null;
+        if (aac != null) { aac.shutdown(); aac = null; }
         if (thread != null) {
             thread.interrupt();
             try { thread.join(1000); } catch (InterruptedException ignored) { }

@@ -470,7 +470,10 @@ NONE  = 0
 AUDIO = 1
 VIDEO = 3
 ```
-(2 is not defined.)
+The original enum leaves 2 undefined. OpenAuto 0.8.0 optionally offers 2 for raw AAC-LC music
+on Wi-Fi, following the [Open HeadUnit media definitions](https://github.com/andreknieriem/open-headunit/blob/v.4.2.0/app/src/main/java/com/andrerinas/openheadunit/aap/protocol/proto/Media.java).
+The receiver expects 48 kHz stereo, treats a timestamp-free media message as AudioSpecificConfig
+(`11 90`) and returns a credit for each timestamped audio packet. Verified with the scripted peer.
 
 `AudioTypeEnum.proto` (`AudioType.Enum`):
 ```
@@ -1394,7 +1397,8 @@ app's head unit server (TCP 5277), traced by `RealPhoneProbeTest`. These are mea
 5. **Frame rate enum (§3 `VideoFPS`).** Value 1 produced ~55-59 fps, value 2 produced 30.1 fps. aasdk's names
    (`_30 = 1`, `_60 = 2`) are reversed.
 6. **`SETUP_REQUEST` field 1 (§4.2, called `config_index` in aasdk).** The phone sends 1 on audio channels and
-   3 on the video channel, i.e. a media codec type, not an index. Our reply does not depend on it.
+   3 on the video channel, consistent with a media codec type. OpenAuto 0.8.0 reads this field
+   for optional AAC music and accepts an explicit PCM selection (1) on the same connection.
 7. **`SERVICE_DISCOVERY_REQUEST`.** Fields 1-3 carry PNG icons (the message is ~840 bytes); field 4 was
    "Android", field 5 "samsung SM-S948B".
 8. **Audio focus.** The phone first sends `AUDIO_FOCUS_REQUEST{RELEASE (4)}`, later `{GAIN (1)}` followed by

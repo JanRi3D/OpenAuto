@@ -49,8 +49,24 @@ public class FakePhoneServerTest {
         // FAKE_PHONE_DROP_AFTER=<seconds>: cut the first session abruptly (phone walks away / Wi-Fi loss)
         final int dropAfter = System.getenv("FAKE_PHONE_DROP_AFTER") == null ? 0 : Integer.parseInt(System.getenv("FAKE_PHONE_DROP_AFTER"));
         boolean first = true;
+        boolean checkResume = "1".equals(System.getenv("FAKE_PHONE_WAIT_FOR_PLAY"));
         while (!server.isClosed()) {
             final FakePhone phone = new FakePhone(creds, server, video, true);
+            phone.badAacConfig = "1".equals(System.getenv("FAKE_PHONE_BAD_AAC"));
+            phone.waitForPlay = !first && checkResume;
+            String fixture = System.getenv("FAKE_PHONE_AAC");
+            if (fixture != null) {
+                byte[] adts = Files.readAllBytes(new File(fixture).toPath());
+                phone.aac = new ArrayList<>();
+                for (int i = 0; i + 7 <= adts.length;) {
+                    int n = (adts[i + 3] & 3) * 2048 + (adts[i + 4] & 255) * 8 + ((adts[i + 5] & 255) >> 5);
+                    if (n <= 7 || i + n > adts.length) throw new IllegalArgumentException("Invalid ADTS fixture");
+                    byte[] packet = new byte[n + 1]; // replace the seven-byte ADTS header with an eight-byte timestamp
+                    System.arraycopy(adts, i + 7, packet, 8, n - 7);
+                    phone.aac.add(packet);
+                    i += n;
+                }
+            }
             // FAKE_PHONE_AUDIO_STALL=<ms>: stream media audio that stalls this long every 5 s; FAKE_PHONE_AUDIO_BURST=1 sends the held-back packets afterwards
             if (System.getenv("FAKE_PHONE_AUDIO_STALL") != null) phone.audioStallMs = Integer.parseInt(System.getenv("FAKE_PHONE_AUDIO_STALL"));
             phone.audioBurst = "1".equals(System.getenv("FAKE_PHONE_AUDIO_BURST"));
@@ -63,6 +79,7 @@ public class FakePhoneServerTest {
             t.start();
             if (dropAfter > 0 && first) {
                 first = false;
+                if (checkResume) phone.audioAcked.await(20, TimeUnit.SECONDS);
                 if (!phone.finished.await(dropAfter, TimeUnit.SECONDS) && phone.sock != null) {
                     log("dropping the connection abruptly after " + dropAfter + " s");
                     phone.close();

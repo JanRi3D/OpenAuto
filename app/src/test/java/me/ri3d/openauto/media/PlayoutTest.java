@@ -1,0 +1,37 @@
+package me.ri3d.openauto.media;
+
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+public class PlayoutTest {
+    @Test public void stableMusicShrinksReserveAndAGapRebuildsIt() {
+        Playout p = new Playout();
+        int initial = p.targetMs();
+        for (int i = 0; i < 2000; i++) p.arrival(1000 + i * 20L);
+        assertTrue(p.targetMs() < initial);
+        assertTrue(p.targetMs() >= 240);
+        p.arrival(41400);
+        assertTrue(p.targetMs() >= 500);
+        p.underrun();
+        assertTrue(p.targetMs() > 500);
+        for (int i = 0; i < 100; i++) p.underrun();
+        assertTrue(p.targetMs() <= 800);
+    }
+
+    @Test public void rateFollowsLongTermDepthWithASmallLimit() {
+        Playout p = new Playout();
+        assertEquals(48000, p.rate(48000, 500));
+        assertEquals(48000, p.rate(48000, 530));
+        int low = p.rate(48000, 70);
+        int high = p.rate(48000, 1100);
+        assertTrue(low < 48000 && low >= 47760);
+        assertTrue(high > 48000 && high <= 48240);
+    }
+
+    @Test public void silenceBetweenTracksDoesNotCountAsJitter() {
+        Playout p = new Playout();
+        p.arrival(10);
+        p.arrival(11000);
+        assertEquals(500, p.targetMs());
+    }
+}

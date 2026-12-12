@@ -38,6 +38,18 @@ final class PcmBuffer {
         return dropped;
     }
 
+    synchronized int frames() { return size / frameBytes; }
+
+    /** Wait only while new samples arrive. A short track still plays out and close can interrupt. */
+    synchronized void awaitReserve(int frames, int quietMs) throws InterruptedException {
+        long deadline = System.nanoTime() + 1_000_000_000L;
+        while (size / frameBytes < frames && System.nanoTime() < deadline) {
+            int before = size;
+            wait(quietMs);
+            if (size == before) return;
+        }
+    }
+
     /** Return complete frames only. A timeout lets the player finish a short sound. */
     synchronized int read(byte[] out, int timeoutMs) throws InterruptedException {
         if (size < frameBytes && timeoutMs > 0) wait(timeoutMs);

@@ -37,6 +37,10 @@ framing code with a JSSE TLS server. It proves this side of the protocol, not Go
 | Automatic wireless (Bluetooth, hotspot, TCP 5288) | experimental | API 37 emulator verified Nearby devices permission, Bluetooth setup and fallback to manual Wi-Fi after a hotspot failure. API 16 emulator verified fallback without Bluetooth. JVM tests cover the RFCOMM exchange, outgoing trigger and address selection. Pairing and projection on physical devices remain unverified (see DESIGN §5) |
 | Self Mode (loopback 5277 on Android 9+) | built | Needs a device with the Android Auto app |
 | Real phone acceptance, manual Wi-Fi mode | done on emulator | 30.1 fps, audio, pings, clean stop; four defects found and fixed |
-| Wireless playback with delayed replies and audio bursts | tested with a scripted phone | 720p at 30 fps on API 16 and 37 emulators. See [measurements and limitations](TEST-RESULTS.md#3c-shared-wi-fi-playback). Physical Wi-Fi testing is still open. |
+| Adaptive Wi-Fi audio, optional AAC and live playback stats | tested with a scripted phone | 720p at 30 fps on API 16 and 37 emulators. See [measurements and limitations](TEST-RESULTS.md#3d-wireless-playback-in-080). Physical Wi-Fi testing is still open. |
+| Video test in setup and Settings | tested on emulators | API 16 and 37 played the three local clips and recommended 720p at 30 fps for 1280×720. |
+| Shared Wi-Fi address discovery | tested on emulators | Two API 37 devices with OpenAuto. Choosing a temporary phone name populated the manual form. |
+| Music resume after a drop | tested with a scripted phone | A simulated abrupt drop on API 37 triggered a reconnect and a single Play command. Off by default. |
+| Wireless stall recovery | unit tested | Tests cover blocked sends and stalled decoder progress, quiet streams and bounded retries. Recovery from a hardware codec hang needs a physical test. |
 | Real phone acceptance on a physical radio | two runs done; speed, picture shape and wired mode confirmed; fixes for video artifacts, audio-only sessions and the USB permission wait not yet confirmed there | TEST-RESULTS §4b, §4c. Automatic wireless and the microphone are still unexercised there |
 | Phone calls, steering-wheel keys, boot autostart | not planned | |

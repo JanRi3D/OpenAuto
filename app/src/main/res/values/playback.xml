@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="find_phone">Find a phone on Wi-Fi</string>
+    <string name="search_radio">On the radio</string>
+    <string name="search_hint">Keep this screen open. Both devices need OpenAuto and the same Wi-Fi network. You can also enter the address manually.</string>
+    <string name="search_phone">On the phone</string>
+    <string name="share_hint">Start the Android Auto head unit server. In OpenAuto, open this same screen and tap Share this phone. Other devices on this network can see its address for one minute.</string>
+    <string name="share_phone">Share this phone</string>
+    <string name="stop_share">Stop sharing</string>
+    <string name="sharing_wait">Starting sharing…</string>
+    <string name="search_wait">Looking for phones…</string>
+    <string name="type_address">Enter address manually</string>
+    <string name="found_endpoint">%1$s  ·  %2$s</string>
+    <string name="choose_phone">Select the name shown on your phone</string>
+    <string name="sharing_name">Select %1$s on the radio</string>
+    <string name="search_error">Discovery unavailable. Check Wi-Fi or enter the address manually.</string>
+    <string name="search_expired">The one-minute window has ended.</string>
+    <string name="video_check">Test video playback</string>
+    <string name="video_check_desc">Play three short clips on this radio to find a suitable resolution.</string>
+    <string name="trial_busy">Disconnect the phone before testing video playback.</string>
+    <string name="trial_start">Preparing the test…</string>
+    <string name="trial_running">Testing %1$dp…</string>
+    <string name="trial_resolution">%1$dp</string>
+    <string name="trial_rate">%1$d fps</string>
+    <string name="trial_unavailable">No result</string>
+    <string name="trial_failed">No steady 30 fps result</string>
+    <string name="trial_done">We recommend %1$dp</string>
+    <string name="trial_apply">Use %1$dp at 30 fps</string>
+    <string name="trial_desc">We check which resolutions fit this screen and play at 30 fps. The test runs up to 45 fps without Wi-Fi. Close to keep your current settings.</string>
+    <string name="aac_music">AAC music over Wi-Fi</string>
+    <string name="aac_desc">Experimental. Use less bandwidth for music. If decoding fails, reconnect with uncompressed audio.</string>
+    <string name="adaptive_audio">Adaptive Wi-Fi audio</string>
+    <string name="adaptive_desc">Adjust the music buffer and playback speed slightly when packets arrive late.</string>
+    <string name="resume_music">Resume music after reconnecting</string>
+    <string name="resume_desc">Send Play once if music was streaming before a brief Wi-Fi drop. Use a saved address or a selected Bluetooth phone.</string>
+    <string name="overlay_title">Live playback stats</string>
+    <string name="overlay_desc">Show frame rate, data rate, music buffer and Wi-Fi signal during projection. Touch passes through.</string>
+</resources>

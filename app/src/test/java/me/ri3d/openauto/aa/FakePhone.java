@@ -46,6 +46,9 @@ final class FakePhone implements Runnable {
     int audioStallMs = -1;
     boolean audioBurst;
     int audioFrames = 2048;
+    volatile int musicCodec;
+    boolean badAacConfig, waitForPlay;
+    List<byte[]> aac;
     int ackDelayMs;
     volatile long audioSent, audioAcks;
     private volatile int streamGeneration;
@@ -185,7 +188,16 @@ final class FakePhone implements Runnable {
                     while (r.next()) {
                         if (r.field() == 1) {
                             ProtoReader cd = r.message(new ProtoReader());
-                            while (cd.next()) { if (cd.field() == 1) channels.add(cd.int32()); else cd.skip(); }
+                            int channel = -1;
+                            while (cd.next()) {
+                                if (cd.field() == 1) {
+                                    channel = cd.int32();
+                                    channels.add(channel);
+                                } else if (cd.field() == 3 && channel == Wire.CH_MEDIA_AUDIO) {
+                                    musicCodec = cd.message(new ProtoReader()).nextField(1).int32();
+                                    say("music codec " + musicCodec);
+                                } else cd.skip();
+                            }
                         } else if (r.field() == 2) name = r.string(); else r.skip();
                     }
                     assertEquals("OpenAuto", name);
@@ -231,7 +243,7 @@ final class FakePhone implements Runnable {
                         .bytes(4, png, 0, png.length).uint(5, 0).uint(6, 0)), true);
                 send(ch, false, Wire.NAV_DISTANCE, proto(new ProtoWriter().uint(1, 352).uint(2, 25).uint(3, 350_000).uint(4, 1)), true);
             } else {
-                send(ch, false, Wire.AV_SETUP_REQUEST, proto(new ProtoWriter().uint(1, 0)), true);
+                send(ch, false, Wire.AV_SETUP_REQUEST, proto(new ProtoWriter().uint(1, ch == Wire.CH_MEDIA_AUDIO ? musicCodec : 0)), true);
             }
             return;
         }
@@ -282,6 +294,15 @@ final class FakePhone implements Runnable {
                     audioWindow.limit = setup.nextField(2).int32();
                     say("audio setup OK, max_unacked " + audioWindow.limit);
                     send(ch, false, Wire.AV_START, proto(new ProtoWriter().int32(1, 3).uint(2, 0)), true);
+                    if (musicCodec == 2) {
+                        if (badAacConfig) {
+                            send(ch, false, Wire.AV_MEDIA, new byte[]{0x12, 0x10}, true); // 44.1 kHz
+                            break;
+                        }
+                        send(ch, false, Wire.AV_MEDIA, new byte[]{17, (byte) 144}, true);
+                        audioFrames = 1024;
+                    }
+                    if (waitForPlay) break;
                     if (audioStallMs >= 0) streamAudio(); else send(ch, false, Wire.AV_MEDIA_WITH_TIMESTAMP, new byte[8 + 3840], true);
                 } else if (id == Wire.AV_MEDIA_ACK) {
                     assertEquals(3, new ProtoReader(d, off, len).nextField(1).int32());
@@ -327,8 +348,15 @@ final class FakePhone implements Runnable {
                                     } else if (t.field() == 3) sb.append(" action=").append(t.int32()); else t.skip();
                                 }
                             } else if (r.field() == 4) {
-                                sb.append(" button");
-                                r.skip();
+                                ProtoReader buttons = r.message(new ProtoReader());
+                                ProtoReader key = buttons.nextField(1).message(new ProtoReader());
+                                int code = key.nextField(1).int32();
+                                boolean pressed = key.nextField(2).bool();
+                                sb.append(" button=").append(code).append(" pressed=").append(pressed);
+                                if (waitForPlay && code == Wire.BTN_PLAY && !pressed) {
+                                    waitForPlay = false;
+                                    streamAudio();
+                                }
                             } else r.skip();
                         }
                         say(sb.toString());
@@ -403,7 +431,8 @@ final class FakePhone implements Runnable {
                         if (!audioBurst) sent = (System.currentTimeMillis() - start) * 48 / audioFrames;
                     } else if (sent < ms * 48 / audioFrames && !audioWindow.full(audioSent, System.nanoTime())) {
                         audioSent++;
-                        send(Wire.CH_MEDIA_AUDIO, false, Wire.AV_MEDIA_WITH_TIMESTAMP, body, true);
+                        byte[] packet = musicCodec == 2 && aac != null ? aac.get((int) (sent % aac.size())) : body;
+                        send(Wire.CH_MEDIA_AUDIO, false, Wire.AV_MEDIA_WITH_TIMESTAMP, packet, true);
                         sent++;
                     } else {
                         Thread.sleep(5);

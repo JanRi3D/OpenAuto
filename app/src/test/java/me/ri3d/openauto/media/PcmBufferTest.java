@@ -8,6 +8,14 @@ import java.util.Random;
 import static org.junit.Assert.*;
 
 public class PcmBufferTest {
+    @Test(timeout = 2000) public void prefillDoesNotLoseSamplesOrHangOnAShortClip() throws Exception {
+        PcmBuffer q = new PcmBuffer(1000, 4);
+        q.write(new byte[64], 0, 64);
+        q.awaitReserve(800, 30);
+        assertEquals(16, q.frames());
+        assertEquals(64, q.read(new byte[80], 0));
+    }
+
     @Test public void delayedHalfSecondSurvivesAnyPacketSize() throws Exception {
         byte[] source = new byte[48000 * 4 / 2];
         new Random(11).nextBytes(source);

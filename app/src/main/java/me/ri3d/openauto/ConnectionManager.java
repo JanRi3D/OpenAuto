@@ -47,6 +47,7 @@ import me.ri3d.openauto.transport.UsbKinds;
 import me.ri3d.openauto.transport.UsbTransport;
 import me.ri3d.openauto.wireless.Hotspot;
 import me.ri3d.openauto.wireless.ManualAddress;
+import me.ri3d.openauto.wireless.PlaybackRecovery;
 import me.ri3d.openauto.wireless.WirelessServer;
 
 /**
@@ -95,7 +96,10 @@ public final class ConnectionManager implements Session.Listener {
     private Hotspot hotspot;
     private WirelessServer wireless;
     private boolean userStopped;
-    private int retries;
+    private final PlaybackRecovery recovery = new PlaybackRecovery();
+    private int recoveryId;
+    private boolean reconnecting;
+    private boolean forcePcm;
     private String manualHost;
     private int manualPort;
     private int tcpAttempt;
@@ -218,8 +222,8 @@ public final class ConnectionManager implements Session.Listener {
     /** Starts the wired flow with the given device, or with the first candidate found. */
     public void connectUsb(UsbDevice device) {
         if (isBusy()) return;
+        resetRecovery();
         userStopped = false;
-        retries = 0;
         usbMode = true;
         wirelessMode = false;
         if (device == null) device = findUsbCandidate();
@@ -386,8 +390,12 @@ public final class ConnectionManager implements Session.Listener {
     /** Manual Wi-Fi mode and Self Mode: connect to a phone whose head-unit server is listening. */
     public void connectTcp(final String host, final int port) {
         if (isBusy()) return;
+        resetRecovery();
+        dial(host, port);
+    }
+
+    private void dial(final String host, final int port) {
         userStopped = false;
-        retries = 0;
         usbMode = false;
         wirelessMode = false;
         manualHost = host;
@@ -409,8 +417,9 @@ public final class ConnectionManager implements Session.Listener {
                 main.post(() -> {
                     if (phase != Phase.CONNECTING || attempt != tcpAttempt) return;
                     addLog("TCP " + endpoint + ": " + e);
-                    setPhase(Phase.ERROR, isSelfMode() ? app.getString(R.string.err_self_tcp)
-                            : app.getString(R.string.err_tcp, endpoint));
+                    String reason = isSelfMode() ? app.getString(R.string.err_self_tcp)
+                            : app.getString(R.string.err_tcp, endpoint);
+                    if (!reconnecting || !retryDropped(reason, false)) setPhase(Phase.ERROR, reason);
                 });
             }
         }, "tcp-connect").start();
@@ -433,7 +442,7 @@ public final class ConnectionManager implements Session.Listener {
     public void startWireless() {
         if (isBusy()) return;
         userStopped = false;
-        retries = 0;
+        resetRecovery();
         usbMode = false;
         wirelessMode = true;
         if (!Perms.hasBluetooth(app)) { setPhase(Phase.ERROR, app.getString(R.string.bt_permission)); return; }
@@ -591,8 +600,11 @@ public final class ConnectionManager implements Session.Listener {
         cfg.prepareTls = this::prepareNativeTls;
         cfg.fpsEnum = prefs.fps() == 60 ? Wire.FPS_60 : Wire.FPS_30;
         cfg.wifi = !isUsb() && !isSelfMode();
+        if (cfg.wifi) media.video.enableStallRecovery();
+        if (cfg.wifi && prefs.adaptiveAudio()) media.mediaAudio.enableAdaptiveMusic();
         cfg.dpi = prefs.dpi();
         cfg.media = prefs.audioMedia();
+        cfg.aac = cfg.wifi && cfg.media && prefs.aac() && !forcePcm;
         cfg.speech = prefs.audioSpeech();
         // Always declare the microphone: a real phone closes the connection right after discovery when the
         // head unit has no audio input channel. Whether capture actually starts is decided when it asks.
@@ -669,7 +681,16 @@ public final class ConnectionManager implements Session.Listener {
                 case HANDSHAKE: setPhase(Phase.HANDSHAKE, null); break;
                 case DISCOVERY: setPhase(Phase.DISCOVERY, null); break;
                 case READY: setPhase(Phase.READY, d); break;
-                case PROJECTING: setPhase(Phase.PROJECTING, s.phoneLabel()); break;
+                case PROJECTING:
+                    setPhase(Phase.PROJECTING, s.phoneLabel());
+                    if (reconnecting) {
+                        reconnecting = false;
+                        main.postDelayed(() -> resumeIfIdle(s), 3000);
+                    }
+                    main.postDelayed(() -> {
+                        if (s == session && !s.isClosed()) recovery.reset();
+                    }, 30000);
+                    break;
                 case CLOSED: onClosed(s, d); break;
                 default: break;
             }
@@ -686,17 +707,32 @@ public final class ConnectionManager implements Session.Listener {
             media = null;
         }
         ProjectionService.stop(app);
+        addLog(s.stats.summary());
         boolean wasProjecting = phase == Phase.PROJECTING || phase == Phase.READY;
-        if (userStopped) {
+        if (userStopped || s.phoneEnded()) {
+            resetRecovery();
             stopWireless();
             setPhase(Phase.IDLE, reason);
             return;
         }
-        if (wirelessMode && prefs.autoReconnect() && wireless != null && wasProjecting) {
+        if (wasProjecting && s.config().wifi && prefs.resumeMusic() && s.stats.audio.bytes > 0) {
+            recovery.remember(phoneKey(s), Session.monotonicMs(), s.stats.audio.lastMs);
+        }
+        boolean fallback = s.needsPcm() && s.config().aac;
+        if (fallback) {
+            forcePcm = true;
+            addLog("AAC decoder failed. Retrying once with PCM.");
+            if (!wirelessMode) {
+                dial(manualHost, manualPort);
+                return;
+            }
+        }
+        if (wirelessMode && wireless != null && (fallback || (prefs.autoReconnect() && wasProjecting))) {
             // Keep the hotspot and servers up: the phone reconnects over Wi-Fi by itself.
             addLog("wireless: session ended (" + reason + "), waiting for the phone again");
             try {
                 wireless.start(BluetoothAdapter.getDefaultAdapter(), lastWifiInfo(), prefs.btPhone());
+                reconnecting = true;
                 setPhase(Phase.WIRELESS_WAITING, reason);
                 return;
             } catch (IOException | RuntimeException e) {
@@ -704,28 +740,56 @@ public final class ConnectionManager implements Session.Listener {
             }
         }
         stopWireless();
-        if (prefs.autoReconnect() && retries < 3 && wasProjecting && !wirelessMode) {
-            retries++;
-            final int attempt = retries;
-            long delay = 2000L * attempt;
-            setPhase(Phase.RECONNECTING, reason);
-            addLog("reconnect attempt " + attempt + " in " + delay + " ms");
-            main.postDelayed(() -> {
-                if (phase != Phase.RECONNECTING || userStopped) return;
-                if (usbMode) {
-                    UsbDevice dev = findUsbCandidate();
-                    if (dev == null) { setPhase(Phase.ERROR, reason); return; }
-                    phase = Phase.IDLE;
-                    connectUsb(dev);
-                } else if (manualHost != null) {
-                    phase = Phase.IDLE;
-                    connectTcp(manualHost, manualPort);
-                }
-                retries = attempt;
-            }, delay);
-            return;
-        }
-        setPhase(Phase.ERROR, reason);
+        if (wirelessMode || !retryDropped(reason, wasProjecting)) setPhase(Phase.ERROR, reason);
+    }
+
+    private void resetRecovery() {
+        recoveryId++;
+        forcePcm = false;
+        recovery.reset();
+        reconnecting = false;
+    }
+
+    private boolean retryDropped(String reason, boolean wasConnected) {
+        if (!prefs.autoReconnect() || userStopped) return false;
+        long delay = recovery.retry(wasConnected);
+        if (delay < 0) return false;
+        int id = ++recoveryId;
+        reconnecting = true;
+        setPhase(Phase.RECONNECTING, reason);
+        addLog("retry in " + delay + " ms");
+        main.postDelayed(() -> {
+            if (id != recoveryId || phase != Phase.RECONNECTING || userStopped) return;
+            if (!prefs.autoReconnect()) {
+                setPhase(Phase.ERROR, reason);
+            } else if (usbMode) {
+                UsbDevice dev = findUsbCandidate();
+                if (dev == null) { setPhase(Phase.ERROR, reason); return; }
+                phase = Phase.IDLE;
+                proceedUsb(dev);
+            } else {
+                dial(manualHost, manualPort);
+            }
+        }, delay);
+        return true;
+    }
+
+    private String phoneKey(Session s) {
+        String address = wirelessMode ? prefs.btPhone() : ManualAddress.endpoint(manualHost, manualPort);
+        if (address == null || address.isEmpty() || s.phoneLabel().isEmpty()) return "";
+        return address + "/" + s.transportName() + "/" + s.phoneBrand + "/" + s.phoneName;
+    }
+
+    private void resumeIfIdle(Session s) {
+        if (session != s || s.isClosed() || userStopped || !s.config().wifi) return;
+        if (!recovery.take(phoneKey(s), Session.monotonicMs()) || !prefs.resumeMusic()
+                || !s.config().media || s.stats.audio.bytes != 0 || !s.input.isBound()) return;
+        sender.post(() -> {
+            if (!s.isClosed() && s.stats.audio.bytes == 0) {
+                s.input.button(Wire.BTN_PLAY, true);
+                s.input.button(Wire.BTN_PLAY, false);
+            }
+        });
     }
 
     @Override
@@ -787,6 +851,7 @@ public final class ConnectionManager implements Session.Listener {
     /** User-initiated stop: polite shutdown request, then close. */
     public void stop() {
         userStopped = true;
+        resetRecovery();
         tcpAttempt++; // ignore a late result even when a new session is already connecting
         cancelSwitchWait();
         final Session ses = session;

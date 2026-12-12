@@ -52,6 +52,7 @@ public final class VideoChannel extends Channel implements Media.VideoOut.Feedba
                 break;
             }
             case Wire.AV_STOP:
+                s.stats.video.pause();
                 started = false;
                 s.log("video: stop");
                 break;
@@ -85,6 +86,7 @@ public final class VideoChannel extends Channel implements Media.VideoOut.Feedba
     }
 
     private void deliver(byte[] data, int off, int len, long ts) {
+        s.stats.receive(id, len, Session.monotonicMs());
         framesReceived++;
         bytesReceived += len;
         out.write(data, off, len, ts);

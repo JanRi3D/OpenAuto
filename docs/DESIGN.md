@@ -60,10 +60,24 @@ be confirmed on hardware).
 - Manual Wi-Fi sessions request a [Wi-Fi lock](https://developer.android.com/reference/android/net/wifi/WifiManager#WIFI_MODE_FULL_LOW_LATENCY)
   for low latency on API 29+ or high performance on older radios. This can use more power.
   The projection service releases it on shutdown. Hotspot, USB and Self Mode skip the lock.
-- Both wireless modes allow up to three unacknowledged video messages and eight audio packets per
-  audio channel. At 30 fps this gives video 100 ms of headroom for replies. Each video message
-  can occupy two decoder slots when it includes parameter sets. USB and Self Mode keep the
-  single-message limit. See [the delayed-reply test](TEST-RESULTS.md#3c-shared-wi-fi-playback).
+- Manual setup optionally uses [Android network service discovery](https://developer.android.com/develop/connectivity/wifi/use-nsd).
+  The phone advertises a temporary OpenAuto name and port under `_openauto._tcp.` when asked.
+  The radio resolves names one at a time. Selecting a result fills the form for review.
+  Leaving the screen or reaching 60 seconds ends each operation. Android Auto’s head unit
+  server still needs to be started independently on the phone.
+- Both wireless modes allow six outstanding video messages and sixteen packets per audio
+  channel. This covers 200 ms at 30 fps and 171 ms for 512-frame audio packets at 48 kHz.
+  A combined parameter set and video frame can occupy two decoder slots. USB and Self Mode
+  keep the single-message limit. See [playback measurements](TEST-RESULTS.md#3d-wireless-playback-in-080).
+- A Wi-Fi socket write pending for eight seconds triggers a disconnect. Closing the transport
+  first lets blocked writers exit. Manual retries wait 2, 4 and 6 seconds, including after a
+  failed redial. Thirty seconds of projection restores the retry budget. A deliberate shutdown
+  cancels retries. Automatic mode can keep listening on the existing hotspot.
+- Optional music resume remembers recent media packets (within 1.2 seconds) until a stop
+  indication or disconnect. Three seconds after reconnecting, OpenAuto can send one Play key
+  press and release if the connection matches, input is bound and no music has arrived.
+  This expires after a minute. Matching the endpoint, reported phone details and, in hotspot
+  mode, the selected Bluetooth device is a heuristic.
 - **Observed.** Automatic: the phone connects to the head unit over Bluetooth RFCOMM (UUID
   `4de17a00-52cb-11e6-bdf4-0800200c9a66`), receives Wi-Fi credentials and the head unit's address,
   joins that network and opens the session on TCP 5288. Open-source dongles also advertise a headset
@@ -85,6 +99,12 @@ be confirmed on hardware).
   decoder at each size and disables the ones it rejects.
 - **Fact.** A device may list its software decoder first (the test radio does); decoders are chosen
   by name, hardware first.
+- The optional video test feeds the projection decoder 72 frames per size at up to 45 fps.
+  It recommends the highest display-appropriate resolution sustaining 30 fps and leaves the
+  choice to the user. It runs offline with a separate Surface.
+- Wi-Fi projection restarts a decoder after 2.5 seconds of continuous input attempts without
+  rendered output. A 500 ms gap in attempts breaks that interval. Two consecutive restarts
+  are allowed until the decoder has rendered another 150 frames. Music stays on its own thread.
 - **Observed.** A real phone sends one keyframe per stream and only predicted frames after it. A
   coded frame must therefore never be dropped. Frames are acknowledged when the decoder has taken
   them, which makes the phone follow the decoder's pace (`max_unacked`). The queue holds the first
@@ -97,10 +117,17 @@ be confirmed on hardware).
 
 ## 8. Memory
 
-- Video uses six pooled units in addition to the codec's buffers. Each open audio channel has a
-  circular buffer for 600 ms of PCM (115,200 bytes at 48 kHz stereo), independent of packet size.
-  It absorbs bursts without waiting for space on the shared reader thread. AudioTrack keeps its
-  existing 500 ms playback cushion. The player can start draining the circular buffer immediately.
+- Video uses twelve pooled units with storage allocated on demand. Fixed audio mode uses a
+  600 ms PCM ring and a 500 ms cushion above the platform minimum in AudioTrack.
+- By default Wi-Fi music uses a 1.4 second PCM ring and a 180 ms AudioTrack cushion above the
+  minimum. The combined target above that minimum starts at 500 ms. Packet gaps and underruns
+  can raise it to 800 ms. Stable playback lowers it by 40 ms every eight seconds to a floor
+  of 240 ms. The player adjusts [playback rate](https://developer.android.com/reference/android/media/AudioTrack#setPlaybackRate(int))
+  by up to 0.5% where supported. Only the player waits for the reserve to fill.
+- Optional AAC-LC decodes on a separate [MediaCodec](https://developer.android.com/reference/android/media/MediaCodec)
+  worker using 64 reusable 4 KiB input buffers and feeds the same PCM ring. Incompatible
+  configuration, sustained lack of decoder progress or overflow triggers a PCM reconnect.
+  The preference stays unchanged for the next user-initiated session.
 
 ## 9. Build
 

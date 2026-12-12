@@ -12,7 +12,7 @@ public final class InputChannel extends Channel {
 
     private final ProtoWriter w = new ProtoWriter(64);
     private final ProtoWriter touch = new ProtoWriter(32), loc = new ProtoWriter(16), btn = new ProtoWriter(16), btns = new ProtoWriter(24);
-    private boolean bound;
+    private volatile boolean bound;
 
     InputChannel(Session s) {
         super(s, Wire.CH_INPUT);
