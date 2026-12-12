@@ -33,7 +33,8 @@ public class FakePhoneServerTest {
             log(video.size() + " access units from " + videoPath);
         }
         TlsCredentials creds = LoopbackTlsServer.testCredentials();
-        final ServerSocket server = new ServerSocket(port, 4, InetAddress.getByName("0.0.0.0"));
+        String bind = System.getenv("FAKE_PHONE_BIND");
+        final ServerSocket server = new ServerSocket(port, 4, InetAddress.getByName(bind == null ? "0.0.0.0" : bind));
         log("listening on " + port + " for " + seconds + " s");
         final long end = System.currentTimeMillis() + seconds * 1000L;
         Thread deadline = new Thread(() -> {
@@ -53,6 +54,11 @@ public class FakePhoneServerTest {
             // FAKE_PHONE_AUDIO_STALL=<ms>: stream media audio that stalls this long every 5 s; FAKE_PHONE_AUDIO_BURST=1 sends the held-back packets afterwards
             if (System.getenv("FAKE_PHONE_AUDIO_STALL") != null) phone.audioStallMs = Integer.parseInt(System.getenv("FAKE_PHONE_AUDIO_STALL"));
             phone.audioBurst = "1".equals(System.getenv("FAKE_PHONE_AUDIO_BURST"));
+            if (System.getenv("FAKE_PHONE_ACK_DELAY_MS") != null) phone.ackDelayMs = Integer.parseInt(System.getenv("FAKE_PHONE_ACK_DELAY_MS"));
+            if (System.getenv("FAKE_PHONE_AUDIO_FRAMES") != null) phone.audioFrames = Integer.parseInt(System.getenv("FAKE_PHONE_AUDIO_FRAMES"));
+            if (phone.audioFrames <= 0 || phone.audioFrames % 128 != 0 || phone.audioFrames > 8192 || phone.ackDelayMs < 0) {
+                throw new IllegalArgumentException("Expected 128..8192 frames in multiples of 128 and a nonnegative ACK delay");
+            }
             Thread t = new Thread(phone, "fake-phone");
             t.start();
             if (dropAfter > 0 && first) {
@@ -64,7 +70,8 @@ public class FakePhoneServerTest {
             }
             phone.finished.await();
             if (phone.sock != null) {
-                log("session summary: video sent " + phone.videoSent + ", acks " + phone.videoAcks + ", waits for an ack " + phone.videoHeldBack + ", touches " + phone.touches
+                log("session summary: video sent " + phone.videoSent + ", acks " + phone.videoAcks + ", waits for an ack " + phone.videoHeldBack
+                        + ", audio sent " + phone.audioSent + ", acks " + phone.audioAcks + ", touches " + phone.touches
                         + (phone.error == null ? "" : ", error " + phone.error));
             }
             phone.close();

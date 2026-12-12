@@ -16,19 +16,21 @@ Evidence is kept in four separate classes. Nothing in one class implies another.
 | Test | What it proves | Result |
 |---|---|---|
 | ProtoCodecTest (5) | varint/string/message/fixed64 encoding against protobuf reference bytes; truncated and oversized input rejected | pass |
-| FrameCodecTest (5) | VERSION_REQUEST equals the reference bytes `00 03 00 06 00 01 00 01 00 01`; round trips at any chunking; 16 KiB split; per-frame encryption; orphan/oversized/interleaved frames rejected | pass |
+| FrameCodecTest (6) | reference VERSION_REQUEST bytes, chunking, encryption, truncation, malformed frames and independent reassembly of interleaved channels | pass |
 | TlsEngineTest (2) | TLS 1.2 handshake with the head-unit client certificate against a JSSE server; records both ways | pass |
-| FakePhoneTest (4) | full startup to PROJECTING, media/audio acks, mic data, binding, sensors, ping, touch, shutdown both ways, version mismatch, truncated frame | pass |
+| FakePhoneTest (6) | full startup to PROJECTING, wireless and wired acknowledgement limits, delayed replies, mic data, binding, sensors, ping, touch, shutdown both ways, version mismatch, timeout, truncated frame | pass |
+| ManualAddressTest (5) | host and port validation, endpoint formatting and hotspot gateway hints | pass |
 | WifiExchangeTest (3) | RFCOMM credential exchange bytes and error handling | pass |
 | WirelessTriggerTest (4) | automatic wireless trigger without Bluetooth: "any paired phone" tries every bonded phone in order and nothing else, a chosen device is the only target; failed attempts never end the loop, a phone paired while waiting is tried in the next round, a phone that took the credentials ends its round, the loop stops once the phone is on Wi-Fi and wakes from its 20 s pause when stopped | pass |
 | HotspotAddressTest (3) | the phone is sent the hotspot's address: with Wi-Fi client and hotspot running together the station on wlan0 loses to wlan1/ap0, wlan0 counts when it is the only access point, public, IPv6 and non-Wi-Fi addresses never count | pass |
 | ResampleTest (2) | 48 kHz to 16 kHz microphone fallback | pass |
+| PcmBufferTest (4) | byte-for-byte burst playback across packet sizes, wraparound, whole-frame overflow and short mono prompts | pass |
 | VideoGeometryTest (3) | margins for the screen's shape (incl. the 1920x720 radio), the video view never leaves the screen, touch in content coordinates | pass |
 | UsbKindsTest (3) | the radio's DAB tuner, hubs, storage, HID and audio devices are not phones; MTP, PTP, ADB, tethering and accessory mode are | pass |
-| VideoQueueTest (5) | a frame is acknowledged when the decoder takes it, once per message; a decoder that starts late skips to the next keyframe and asks for one (once, not per frame); an overflow gives up everything until the next keyframe instead of dropping one frame | pass |
+| VideoQueueTest (7) | one acknowledgement per message, capacity for combined parameter sets and frames, retaining the first keyframe until a Surface exists, keyframe recovery, overflow and shutdown | pass |
 | H264Test (5) | size and cropping read from a real phone's SPS and an x264 SPS with VUI and emulation prevention; margins written as cropping without disturbing the rest; inexact margins refused; keyframe detection | pass |
 
-49 tests in total, 3 of them opt-in (fake phone server, real phone probe, SPS rewrite of a file for
+61 tests in total, 3 of them opt-in (fake phone server, real phone probe, SPS rewrite of a file for
 ffprobe) and skipped by default.
 
 The fake phone is an independent re-implementation of the phone's half (own frame parser, JSSE
@@ -96,6 +98,40 @@ phone. API 16 emulator 1280x480 unless stated.
 | Video output Direct (SurfaceView, scaling-mode crop) | Android 16 emulator: correct picture and touch (379,198), 29.9 fps. API 16 emulator: stretched (§3a) |
 | Video output Direct 2 (SurfaceView, margins written into the SPS) | Decoders accept it: API 16 reports `crop-top=90, crop-bottom=389`, ffmpeg decodes the rewritten streams as 800x300 and 800x380. But API 16 shows a software decoder's output uncropped, and the Android 16 emulator's decoder applies the size without the top offset (picture shifted down by the margin). Hence not the default |
 | SurfaceView smaller than the screen (Bars with Direct) | still black on the API 16 emulator, unexplained (§3a); Auto does not use it there |
+
+### 3c. Shared Wi-Fi playback
+
+On 2026-12-12 the scripted phone streamed a 1280×720 H.264 test pattern at 30 fps and about
+5 Mbit/s to OpenAuto's manual Wi-Fi client. Each run lasted about 16 seconds. The phone waited
+an extra 65 ms before counting each acknowledgement and held back 300 ms of stereo PCM every
+five seconds, then sent the backlog. Both APKs used the same simulator and per-device settings.
+
+| Android emulator | Original average FPS | Updated average FPS | Original audio refills | Updated audio refills |
+|---|---:|---:|---:|---:|
+| API 16, OMX.google.h264.decoder | 12.9 | 30.1 | 6 | 0 |
+| API 37, c2.goldfish.h264.decoder | 12.8 | 30.1 | 6 | 0 |
+
+Both updated runs logged zero discarded video units, zero dropped PCM frames and zero audio
+write errors. The sender respected the negotiated limits of three video messages and eight audio
+packets, up from one each. In a separate burst test with 512-frame packets, 420 ms audio stalls
+and no added acknowledgement delay, both emulators logged zero refills and zero dropped PCM frames.
+
+The final APK also ran for about 46 seconds on each emulator with 512-frame audio packets,
+420 ms stalls every five seconds and 65 ms of added acknowledgement delay together. Both
+averaged 30.0 fps with no video discards, refills, dropped PCM frames or write errors.
+
+To repeat the comparison, set OpenAuto to 720p and 30 fps, run the server with an absolute path
+to a 30 fps Annex B stream and connect the emulator to `10.0.2.2:5277`.
+
+```bash
+FAKE_PHONE_BIND=127.0.0.1 FAKE_PHONE_PORT=5277 FAKE_PHONE_VIDEO=/path/to/720p.h264 \
+FAKE_PHONE_ACK_DELAY_MS=65 FAKE_PHONE_AUDIO_FRAMES=1024 \
+FAKE_PHONE_AUDIO_STALL=300 FAKE_PHONE_AUDIO_BURST=1 \
+./gradlew :app:testDebugUnitTest --tests '*FakePhoneServerTest*' -i --rerun
+```
+
+These are decoder and playback counters from headless emulators over local TCP. Physical Wi-Fi
+conditions, a real phone's response to the new limits and audible playback remain unverified.
 
 ## 4. Physical radio and phone results
 

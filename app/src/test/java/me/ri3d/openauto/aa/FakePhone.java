@@ -9,11 +9,13 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import me.ri3d.openauto.proto.ProtoReader;
 import me.ri3d.openauto.proto.ProtoWriter;
@@ -43,7 +45,30 @@ final class FakePhone implements Runnable {
     /** >= 0: stream media audio, stalling this long every 5 s; afterwards send the held-back packets at once (burst) or skip them. */
     int audioStallMs = -1;
     boolean audioBurst;
-    private volatile int maxUnacked = Integer.MAX_VALUE, streamGeneration;
+    int audioFrames = 2048;
+    int ackDelayMs;
+    volatile long audioSent, audioAcks;
+    private volatile int streamGeneration;
+    final Window videoWindow = new Window(), audioWindow = new Window();
+
+    /** Simulate return-path latency without sleeping the phone's reader or blocking the other stream. */
+    static final class Window {
+        int limit;
+        private final ArrayDeque<Long> due = new ArrayDeque<>();
+        private long returned;
+
+        synchronized void acknowledge(long availableAtNs) {
+            due.addLast(availableAtNs);
+        }
+
+        synchronized boolean full(long sent, long nowNs) {
+            while (!due.isEmpty() && nowNs - due.peekFirst() >= 0) {
+                due.removeFirst();
+                returned++;
+            }
+            return sent - returned >= limit;
+        }
+    }
     private boolean tlsStarted;
     private volatile boolean streaming;
     private Thread streamer;
@@ -223,8 +248,8 @@ final class FakePhone implements Runnable {
                 if (id == Wire.AV_SETUP_RESPONSE) {
                     ProtoReader setup = new ProtoReader(d, off, len);
                     assertEquals(Wire.AV_SETUP_OK, setup.nextField(1).int32());
-                    maxUnacked = setup.nextField(2).int32();
-                    say("video setup OK, max_unacked " + maxUnacked);
+                    videoWindow.limit = setup.nextField(2).int32();
+                    say("video setup OK, max_unacked " + videoWindow.limit);
                     send(ch, false, Wire.AV_START, proto(new ProtoWriter().int32(1, 7).uint(2, 0)), true);
                     if (video == null) {
                         byte[] frame = new byte[8 + 100_000];
@@ -238,6 +263,7 @@ final class FakePhone implements Runnable {
                     assertEquals(7, r.nextField(1).int32());
                     assertEquals(1, r.nextField(2).int32());
                     videoAcks++;
+                    videoWindow.acknowledge(System.nanoTime() + ackDelayMs * 1_000_000L);
                     mediaAcked.countDown();
                 } else if (id == Wire.VIDEO_FOCUS_INDICATION) {
                     int mode = new ProtoReader(d, off, len).nextField(1).int32();
@@ -251,10 +277,16 @@ final class FakePhone implements Runnable {
                 break;
             case Wire.CH_MEDIA_AUDIO:
                 if (id == Wire.AV_SETUP_RESPONSE) {
+                    ProtoReader setup = new ProtoReader(d, off, len);
+                    assertEquals(Wire.AV_SETUP_OK, setup.nextField(1).int32());
+                    audioWindow.limit = setup.nextField(2).int32();
+                    say("audio setup OK, max_unacked " + audioWindow.limit);
                     send(ch, false, Wire.AV_START, proto(new ProtoWriter().int32(1, 3).uint(2, 0)), true);
                     if (audioStallMs >= 0) streamAudio(); else send(ch, false, Wire.AV_MEDIA_WITH_TIMESTAMP, new byte[8 + 3840], true);
                 } else if (id == Wire.AV_MEDIA_ACK) {
                     assertEquals(3, new ProtoReader(d, off, len).nextField(1).int32());
+                    audioAcks++;
+                    audioWindow.acknowledge(System.nanoTime() + ackDelayMs * 1_000_000L);
                     audioAcked.countDown();
                 }
                 break;
@@ -317,10 +349,18 @@ final class FakePhone implements Runnable {
         final int generation = ++streamGeneration;
         streamer = new Thread(() -> {
             long pts = 0;
+            long nextFrame = System.nanoTime();
+            final long period = 1_000_000_000L / 30;
             int i = 0;
             try {
                 while (streaming && generation == streamGeneration) {
-                    if (videoSent - videoAcks >= maxUnacked) {
+                    // Absolute deadlines avoid adding timer rounding and TLS work to every 33 ms frame.
+                    long delay = nextFrame - System.nanoTime();
+                    if (delay > 0) {
+                        TimeUnit.NANOSECONDS.sleep(delay);
+                        continue;
+                    }
+                    if (videoWindow.full(videoSent, System.nanoTime())) {
                         videoHeldBack++;
                         Thread.sleep(5);
                         continue;
@@ -334,7 +374,8 @@ final class FakePhone implements Runnable {
                     send(Wire.CH_VIDEO, false, Wire.AV_MEDIA_WITH_TIMESTAMP, body, true);
                     pts += 33333;
                     i = (i + 1) % video.size();
-                    Thread.sleep(33);
+                    // No accumulated catch-up burst if the receiver was blocked for many frames.
+                    nextFrame = Math.max(nextFrame + period, System.nanoTime());
                 }
             } catch (Exception e) {
                 if (streaming) error = e;
@@ -344,11 +385,11 @@ final class FakePhone implements Runnable {
         streamer.start();
     }
 
-    /** A 375 Hz tone, 48 kHz stereo in packets of 2048 frames, sent in real time with the stalls of {@link #audioStallMs}. */
+    /** A 375 Hz tone, 48 kHz stereo in packets of audioFrames, with the stalls of {@link #audioStallMs}. */
     private void streamAudio() {
         Thread t = new Thread(() -> {
-            byte[] body = new byte[8 + 8192];
-            for (int i = 0; i < 2048; i++) { // exactly 16 periods per packet, so packets join without a click
+            byte[] body = new byte[8 + 4 * audioFrames];
+            for (int i = 0; i < audioFrames; i++) { // each block of 128 frames is a whole period
                 short s = (short) (3000 * Math.sin(2 * Math.PI * 375 * i / 48000.0));
                 for (int k = 8 + i * 4; k < 12 + i * 4; k += 2) { body[k] = (byte) s; body[k + 1] = (byte) (s >> 8); }
             }
@@ -359,8 +400,9 @@ final class FakePhone implements Runnable {
                     if (audioStallMs > 0 && ms >= stallAt) {
                         Thread.sleep(audioStallMs);
                         stallAt += 5000;
-                        if (!audioBurst) sent = (System.currentTimeMillis() - start) * 48 / 2048;
-                    } else if (sent < ms * 48 / 2048) {
+                        if (!audioBurst) sent = (System.currentTimeMillis() - start) * 48 / audioFrames;
+                    } else if (sent < ms * 48 / audioFrames && !audioWindow.full(audioSent, System.nanoTime())) {
+                        audioSent++;
                         send(Wire.CH_MEDIA_AUDIO, false, Wire.AV_MEDIA_WITH_TIMESTAMP, body, true);
                         sent++;
                     } else {

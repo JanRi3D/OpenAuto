@@ -6,19 +6,19 @@ import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
+import android.os.Build;
 import android.util.AttributeSet;
 import android.view.View;
 
 import me.ri3d.openauto.R;
 
 /**
- * Stroke icons drawn with Canvas on a 24x24 grid (the reference SVGs), scaled to the view.
- * No bitmaps, no vector drawables (API 21), crisp at any density.
+ * Stroke icons drawn with Canvas on a 24x24 grid, scaled to the view.
  */
 public class IconView extends View {
-    public static final int WIFI = 0, USB = 1, SELF = 2, SLIDERS = 3, ARROW_RIGHT = 4, ARROW_LEFT = 5,
+    public static final int WIFI = 0, USB = 1, SELF = 2, SLIDERS = 3, CHEVRON = 4, ARROW_LEFT = 5,
             MONITOR = 6, SPEAKER = 7, TARGET = 8, BLUETOOTH = 9, PLUS = 10, MINUS = 11, ACTIVITY = 12, CLOSE = 13,
-            MINIMIZE = 14;
+            MINIMIZE = 14, ARROW_UP_RIGHT = 15, GEAR = 16;
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
@@ -28,7 +28,10 @@ public class IconView extends View {
 
     public IconView(Context context, AttributeSet attrs) {
         super(context, attrs);
-        int color = 0xFFEEF2F4;
+        // Older hardware renderers rasterize paths before the canvas scale,
+        // enlarging a blurry 24px icon. Only rasterize these small views in software.
+        if (Build.VERSION.SDK_INT < 28) setLayerType(LAYER_TYPE_SOFTWARE, null);
+        int color = getResources().getColor(R.color.fg);
         if (attrs != null) {
             TypedArray a = context.obtainStyledAttributes(attrs, R.styleable.IconView);
             icon = a.getInt(R.styleable.IconView_icon, WIFI);
@@ -63,32 +66,65 @@ public class IconView extends View {
         path.reset();
         switch (icon) {
             case WIFI:
-                arc(c, 12, 20, 15, 228.2f, 83.6f);
-                arc(c, 12, 20, 10, 225.6f, 88.8f);
-                arc(c, 12, 20, 5, 225.6f, 88.8f);
-                c.drawPoint(12, 20, paint);
+                arc(c, 12, 19.5f, 15, 228, 84);
+                arc(c, 12, 19.5f, 10.4f, 228, 84);
+                arc(c, 12, 19.5f, 5.8f, 228, 84);
+                paint.setStyle(Paint.Style.FILL);
+                c.drawCircle(12, 19.5f, 1.45f, paint);
+                paint.setStyle(Paint.Style.STROKE);
                 break;
             case USB:
-                c.drawLine(12, 22, 12, 17, paint);
-                c.drawLine(9, 8, 9, 2, paint);
-                c.drawLine(15, 8, 15, 2, paint);
-                path.moveTo(18, 8);
-                path.lineTo(18, 13);
-                rect.set(10, 9, 18, 17);
-                path.arcTo(rect, 0, 90);
-                path.lineTo(10, 17);
-                rect.set(6, 9, 14, 17);
-                path.arcTo(rect, 90, 90);
-                path.lineTo(6, 8);
+                path.moveTo(7, 9);
+                path.lineTo(7, 2);
+                path.lineTo(17, 2);
+                path.lineTo(17, 9);
+                path.moveTo(5, 9);
+                path.lineTo(19, 9);
+                path.lineTo(19, 13);
+                path.quadTo(19, 18, 14, 18);
+                path.lineTo(10, 18);
+                path.quadTo(5, 18, 5, 13);
                 path.close();
+                path.moveTo(10, 5);
+                path.lineTo(10, 6);
+                path.moveTo(14, 5);
+                path.lineTo(14, 6);
+                path.moveTo(12, 18);
+                path.lineTo(12, 22);
                 c.drawPath(path, paint);
                 break;
             case SELF:
-                c.drawCircle(12, 12, 9.5f, paint);
-                c.drawCircle(12, 12, 2.5f, paint);
-                c.drawLine(9.5f, 12, 2.5f, 12, paint);
-                c.drawLine(14.5f, 12, 21.5f, 12, paint);
-                c.drawLine(12, 14.5f, 12, 21.5f, paint);
+                c.drawCircle(12, 12, 10, paint);
+                c.drawCircle(12, 12.5f, 2.4f, paint);
+                path.moveTo(2.2f, 10);
+                path.quadTo(6, 9.6f, 9.6f, 12);
+                path.moveTo(21.8f, 10);
+                path.quadTo(18, 9.6f, 14.4f, 12);
+                path.moveTo(12, 15);
+                path.lineTo(12, 22);
+                c.drawPath(path, paint);
+                break;
+            case GEAR:
+                // Repeat a single tooth around the hub.
+                for (int i = 0; i < 8; i++) {
+                    double angle = i * Math.PI / 4;
+                    if (i == 0) path.moveTo(19.6f, 9.65f);
+                    toothPoint(angle, 7.6f, -2.35f);
+                    toothPoint(angle, 10, -1.5f);
+                    toothPoint(angle, 10, 1.5f);
+                    toothPoint(angle, 7.6f, 2.35f);
+                }
+                path.close();
+                c.drawPath(path, paint);
+                c.drawCircle(12, 12, 3.25f, paint);
+                break;
+            case ARROW_UP_RIGHT:
+                path.moveTo(5, 19);
+                path.lineTo(18.5f, 5.5f);
+                path.moveTo(6.5f, 5.5f);
+                path.lineTo(18.5f, 5.5f);
+                path.lineTo(18.5f, 17.5f);
+                c.drawPath(path, paint);
                 break;
             case SLIDERS:
                 c.drawLine(21, 4, 14, 4, paint);
@@ -101,11 +137,10 @@ public class IconView extends View {
                 c.drawLine(8, 10, 8, 14, paint);
                 c.drawLine(16, 18, 16, 22, paint);
                 break;
-            case ARROW_RIGHT:
-                c.drawLine(5, 12, 19, 12, paint);
-                path.moveTo(12, 5);
-                path.lineTo(19, 12);
-                path.lineTo(12, 19);
+            case CHEVRON:
+                path.moveTo(9, 6);
+                path.lineTo(15, 12);
+                path.lineTo(9, 18);
                 c.drawPath(path, paint);
                 break;
             case ARROW_LEFT:
@@ -167,12 +202,17 @@ public class IconView extends View {
                 c.drawLine(18, 6, 6, 18, paint);
                 break;
             case MINIMIZE:
-                c.drawLine(6, 18, 18, 18, paint);
+                c.drawLine(5, 12, 19, 12, paint);
                 break;
             default:
                 break;
         }
         c.restore();
+    }
+
+    private void toothPoint(double angle, float x, float y) {
+        float cos = (float) Math.cos(angle), sin = (float) Math.sin(angle);
+        path.lineTo(12 + cos * x - sin * y, 12 + sin * x + cos * y);
     }
 
     private void arc(Canvas c, float cx, float cy, float r, float start, float sweep) {

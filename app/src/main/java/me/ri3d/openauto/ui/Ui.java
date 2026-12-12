@@ -4,7 +4,7 @@ import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
 import android.view.View;
 
-/** Tiny view helpers shared by the launcher and settings screens. */
+/** Density-aware view helpers. */
 public final class Ui {
     private Ui() {}
 
@@ -19,10 +19,5 @@ public final class Ui {
         d.setStroke(dp(v.getContext(), 2), ring);
         d.setColor(fill);
         v.setBackground(d);
-    }
-
-    /** Thin circular ring used around the tile arrows. */
-    public static void ring(View v, int color) {
-        dot(v, color, 0);
     }
 }

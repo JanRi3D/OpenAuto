@@ -46,6 +46,7 @@ import me.ri3d.openauto.transport.Transport;
 import me.ri3d.openauto.transport.UsbKinds;
 import me.ri3d.openauto.transport.UsbTransport;
 import me.ri3d.openauto.wireless.Hotspot;
+import me.ri3d.openauto.wireless.ManualAddress;
 import me.ri3d.openauto.wireless.WirelessServer;
 
 /**
@@ -92,12 +93,12 @@ public final class ConnectionManager implements Session.Listener {
     private boolean usbMode;
     private boolean wirelessMode;
     private Hotspot hotspot;
-    private Runnable btWait; // waiting for Bluetooth to come on before the hotspot starts
     private WirelessServer wireless;
     private boolean userStopped;
     private int retries;
     private String manualHost;
     private int manualPort;
+    private int tcpAttempt;
     private long switchStartedAt;
     private String permissionDevice;
     private boolean permissionAsked;
@@ -153,6 +154,7 @@ public final class ConnectionManager implements Session.Listener {
     public AndroidMedia media() { return media; }
     public boolean isBusy() { return phase != Phase.IDLE && phase != Phase.ERROR; }
     public boolean isUsb() { return usbMode; }
+    public boolean isSelfMode() { return !usbMode && !wirelessMode && "127.0.0.1".equals(manualHost); }
 
     public synchronized List<String> logLines() {
         return new ArrayList<>(log);
@@ -170,6 +172,9 @@ public final class ConnectionManager implements Session.Listener {
 
     /** Video started (first time or after a reconnect): make sure the projection screen is showing. */
     private void bringProjectionToFront() {
+        // The projection activity registers this handler while visible. Relaunching its singleTask
+        // instance at first video would dismiss a permission prompt that is already on top of it.
+        if (leaveProjection != null) return;
         try {
             Intent i = new Intent(app, ProjectionActivity.class);
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
@@ -387,23 +392,35 @@ public final class ConnectionManager implements Session.Listener {
         wirelessMode = false;
         manualHost = host;
         manualPort = port;
-        setPhase(Phase.CONNECTING, host + ":" + port);
+        final String endpoint = ManualAddress.endpoint(host, port);
+        final int attempt = ++tcpAttempt;
+        setPhase(Phase.CONNECTING, endpoint);
         new Thread(() -> {
             try {
                 final Transport t = TcpTransport.connect(host, port, 8000);
                 main.post(() -> {
-                    if (phase != Phase.CONNECTING) {
+                    if (phase != Phase.CONNECTING || attempt != tcpAttempt) {
                         try { t.close(); } catch (IOException ignored) { }
                         return;
                     }
                     startSession(t);
                 });
-            } catch (final IOException e) {
+            } catch (IOException | IllegalArgumentException | SecurityException e) {
                 main.post(() -> {
-                    if (phase == Phase.CONNECTING) setPhase(Phase.ERROR, app.getString(R.string.err_tcp, host, port, e.getMessage()));
+                    if (phase != Phase.CONNECTING || attempt != tcpAttempt) return;
+                    addLog("TCP " + endpoint + ": " + e);
+                    setPhase(Phase.ERROR, isSelfMode() ? app.getString(R.string.err_self_tcp)
+                            : app.getString(R.string.err_tcp, endpoint));
                 });
             }
         }, "tcp-connect").start();
+    }
+
+    /** Retry exactly the address from the failed session, including a non-default port. */
+    public void retryManual() {
+        if (phase == Phase.ERROR && !usbMode && !wirelessMode && manualHost != null) {
+            connectTcp(manualHost, manualPort);
+        }
     }
 
     // ---- automatic wireless ------------------------------------------------------------------------
@@ -419,43 +436,29 @@ public final class ConnectionManager implements Session.Listener {
         retries = 0;
         usbMode = false;
         wirelessMode = true;
-        final BluetoothAdapter bt = BluetoothAdapter.getDefaultAdapter();
-        if (bt == null) { setPhase(Phase.ERROR, app.getString(R.string.err_bt_none)); return; }
         if (!Perms.hasBluetooth(app)) { setPhase(Phase.ERROR, app.getString(R.string.bt_permission)); return; }
         if (!Hotspot.supported(app)) { setPhase(Phase.ERROR, app.getString(R.string.err_hotspot_unsupported)); return; }
         if (!Perms.hasHotspot(app)) { setPhase(Phase.ERROR, app.getString(R.string.err_location_permission)); return; }
-        // From API 33 enable() fails at once for apps (the launcher asks the user to switch Bluetooth on instead).
-        if (!bt.isEnabled() && bt.getState() != BluetoothAdapter.STATE_TURNING_ON && !bt.enable()) {
-            setPhase(Phase.ERROR, app.getString(R.string.err_bt_off));
+        // The guide asks the user to enable Bluetooth. It can still turn off between screens.
+        final BluetoothAdapter bt;
+        try {
+            bt = BluetoothAdapter.getDefaultAdapter();
+            if (bt == null) { setPhase(Phase.ERROR, app.getString(R.string.err_bt_none)); return; }
+            if (!bt.isEnabled()) { setPhase(Phase.ERROR, app.getString(R.string.err_bt_off)); return; }
+        } catch (SecurityException e) {
+            setPhase(Phase.ERROR, app.getString(R.string.bt_permission));
             return;
         }
         setPhase(Phase.HOTSPOT, null);
-        // Wait for Bluetooth on the main looper, not in a sleep loop: this runs on the UI thread.
-        final long until = System.currentTimeMillis() + 6000;
-        btWait = new Runnable() {
-            @Override
-            public void run() {
-                if (btWait != this) return; // stopped, or superseded by a newer attempt
-                if (bt.isEnabled()) {
-                    btWait = null;
-                    startHotspot(bt);
-                } else if (System.currentTimeMillis() < until) {
-                    main.postDelayed(this, 200);
-                } else {
-                    btWait = null;
-                    setPhase(Phase.ERROR, app.getString(R.string.err_bt_off));
-                }
-            }
-        };
-        btWait.run();
+        startHotspot(bt);
     }
 
     private void startHotspot(final BluetoothAdapter adapter) {
         final String phoneMac = prefs.btPhone();
-        if (prefs.apSsid() == null) {
+        if (Build.VERSION.SDK_INT < 26 && (prefs.apSsid() == null || prefs.apPass() == null)) {
             SecureRandom rnd = new SecureRandom();
             prefs.put(Prefs.AP_SSID, "OPENAUTO-" + Integer.toHexString(0x1000 + rnd.nextInt(0xEFFF)).toUpperCase(Locale.ROOT));
-            prefs.put(Prefs.AP_PASS, Long.toString(Math.abs(rnd.nextLong()), 36).substring(0, 10));
+            prefs.put(Prefs.AP_PASS, String.format(Locale.ROOT, "%016x", rnd.nextLong()));
         }
         final Hotspot h = hotspot = new Hotspot(app);
         h.start(prefs.apSsid(), prefs.apPass(), new Hotspot.Callback() {
@@ -471,17 +474,18 @@ public final class ConnectionManager implements Session.Listener {
                     @Override public void onLog(String line) { addLog(line); }
                     @Override public void onPhone(final Socket socket) {
                         main.post(() -> {
-                            if (phase != Phase.WIRELESS_WAITING) { try { socket.close(); } catch (IOException ignored) { } return; }
+                            if (h != hotspot || phase != Phase.WIRELESS_WAITING) { try { socket.close(); } catch (IOException ignored) { } return; }
                             try {
                                 startSession(new TcpTransport(socket, "Wi-Fi " + socket.getInetAddress().getHostAddress()));
                             } catch (IOException e) {
+                                stopWireless();
                                 setPhase(Phase.ERROR, e.getMessage());
                             }
                         });
                     }
                     @Override public void onFailed(final String reason) {
                         main.post(() -> {
-                            if (phase != Phase.WIRELESS_WAITING) return;
+                            if (h != hotspot || phase != Phase.WIRELESS_WAITING) return;
                             stopWireless();
                             setPhase(Phase.ERROR, reason);
                         });
@@ -492,9 +496,9 @@ public final class ConnectionManager implements Session.Listener {
                             WirelessServer.TCP_PORT);
                     wireless.start(adapter, lastWifiInfo, phoneMac);
                     setPhase(Phase.WIRELESS_WAITING, ssid);
-                } catch (IOException e) {
-                    setPhase(Phase.ERROR, e.getMessage());
+                } catch (IOException | SecurityException e) {
                     stopWireless();
+                    setPhase(Phase.ERROR, e.getMessage());
                 }
             }
 
@@ -509,7 +513,6 @@ public final class ConnectionManager implements Session.Listener {
     }
 
     private void stopWireless() {
-        btWait = null;
         if (wireless != null) { wireless.stop(); wireless = null; }
         if (hotspot != null) { hotspot.stop(); hotspot = null; }
     }
@@ -570,6 +573,7 @@ public final class ConnectionManager implements Session.Listener {
             credentials();
         } catch (Exception e) {
             try { t.close(); } catch (IOException ignored) { }
+            if (wirelessMode) stopWireless();
             setPhase(Phase.ERROR, app.getString(R.string.err_credentials, e.getMessage()));
             return;
         }
@@ -586,6 +590,7 @@ public final class ConnectionManager implements Session.Listener {
         };
         cfg.prepareTls = this::prepareNativeTls;
         cfg.fpsEnum = prefs.fps() == 60 ? Wire.FPS_60 : Wire.FPS_30;
+        cfg.wifi = !isUsb() && !isSelfMode();
         cfg.dpi = prefs.dpi();
         cfg.media = prefs.audioMedia();
         cfg.speech = prefs.audioSpeech();
@@ -601,7 +606,7 @@ public final class ConnectionManager implements Session.Listener {
         try { cfg.swVersion = app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionName; } catch (Exception ignored) { }
         session = new Session(t, creds, cfg, media, this);
         publishNav(navOff()); // clears a route left behind by a session that died with the process
-        ProjectionService.start(app);
+        ProjectionService.start(app, cfg.wifi && !wirelessMode); // a client lock has no effect on a hosted hotspot
         setPhase(Phase.CONNECTING, t.describe());
         session.start();
     }
@@ -676,6 +681,8 @@ public final class ConnectionManager implements Session.Listener {
         publishNav(navOff());
         if (media != null) {
             media.release();
+            if (media.video.framesRendered > 0) addLog(media.video.stats());
+            if (media.mediaAudio.bytesPlayed > 0 || media.mediaAudio.writeErrors > 0) addLog(media.mediaAudio.stats());
             media = null;
         }
         ProjectionService.stop(app);
@@ -780,6 +787,7 @@ public final class ConnectionManager implements Session.Listener {
     /** User-initiated stop: polite shutdown request, then close. */
     public void stop() {
         userStopped = true;
+        tcpAttempt++; // ignore a late result even when a new session is already connecting
         cancelSwitchWait();
         final Session ses = session;
         if (ses != null) {

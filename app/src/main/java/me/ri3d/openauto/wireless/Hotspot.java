@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import me.ri3d.openauto.R;
 import me.ri3d.openauto.diag.DeviceInfo;
 
 /**
@@ -28,7 +29,7 @@ import me.ri3d.openauto.diag.DeviceInfo;
  * API 16–25: the hidden {@code WifiManager.setWifiApEnabled} via reflection (no public API exists;
  * works on most pre-Oreo devices, and Diagnostics shows whether the method is present).
  * API 26+: {@code startLocalOnlyHotspot}, which picks its own SSID/passphrase (we pass them to the
- * phone over Bluetooth, so that is fine) and needs the location permission.
+ * phone over Bluetooth). The setup guide checks the required permissions before starting it.
  */
 public final class Hotspot {
     private static final String TAG = "Hotspot";
@@ -50,13 +51,15 @@ public final class Hotspot {
     }
 
     public static boolean supported(Context ctx) {
-        if (Build.VERSION.SDK_INT >= 26) return true;
+        if (Build.VERSION.SDK_INT >= 26) {
+            return ctx.getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_WIFI);
+        }
         return DeviceInfo.wifiApApi(ctx);
     }
 
     public void start(final String ssid, final String passphrase, final Callback cb) {
         if (wm == null) {
-            cb.onFailed("no Wi-Fi service");
+            cb.onFailed(ctx.getString(R.string.err_hotspot_unsupported));
             return;
         }
         if (Build.VERSION.SDK_INT >= 26) startLocalOnly(cb);
@@ -65,7 +68,7 @@ public final class Hotspot {
 
     // ---- API 26+ -------------------------------------------------------------------------------
 
-    @SuppressLint("MissingPermission") // caller checks location permission (Perms.hasLocation)
+    @SuppressLint("MissingPermission") // caller checks Perms.hasHotspot
     private void startLocalOnly(final Callback cb) {
         if (Build.VERSION.SDK_INT < 26) return;
         try {
@@ -77,21 +80,31 @@ public final class Hotspot {
                     String ssid, pass;
                     if (Build.VERSION.SDK_INT >= 30) {
                         SoftApConfiguration c = r.getSoftApConfiguration();
-                        ssid = c.getSsid();
-                        pass = c.getPassphrase();
+                        ssid = c == null ? null : c.getSsid();
+                        pass = c == null ? null : c.getPassphrase();
                     } else {
                         WifiConfiguration c = r.getWifiConfiguration();
                         ssid = c == null ? null : c.SSID;
                         pass = c == null ? null : c.preSharedKey;
                     }
-                    String ip = apAddress();
-                    Log.i(TAG, "local-only hotspot up: " + ssid + " at " + ip);
-                    cb.onStarted(ssid, pass, macOf(ip), ip);
+                    if (ssid == null || pass == null) {
+                        cb.onFailed(ctx.getString(R.string.hotspot_failed));
+                        return;
+                    }
+                    waitForAddress(r, ssid, pass, cb, 20);
                 }
 
                 @Override
                 public void onFailed(int reason) {
-                    cb.onFailed("hotspot failed (reason " + reason + ")");
+                    Log.w(TAG, "Hotspot start failed: " + reason);
+                    int message;
+                    switch (reason) {
+                        case ERROR_NO_CHANNEL: message = R.string.hotspot_no_channel; break;
+                        case ERROR_INCOMPATIBLE_MODE: message = R.string.hotspot_busy; break;
+                        case ERROR_TETHERING_DISALLOWED: message = R.string.hotspot_restricted; break;
+                        default: message = R.string.hotspot_failed;
+                    }
+                    cb.onFailed(ctx.getString(message));
                 }
 
                 @Override
@@ -99,11 +112,27 @@ public final class Hotspot {
                     // The system withdrew it (tethering, Wi-Fi switched off). After our own stop() it is already null.
                     if (reservation == null) return;
                     reservation = null;
-                    cb.onFailed("hotspot stopped by the system");
+                    cb.onFailed(ctx.getString(R.string.hotspot_stopped));
                 }
             }, main);
-        } catch (SecurityException | IllegalStateException e) {
-            cb.onFailed("hotspot: " + e.getMessage());
+        } catch (RuntimeException e) {
+            Log.w(TAG, "Hotspot start failed", e);
+            cb.onFailed(ctx.getString(e instanceof SecurityException
+                    ? R.string.err_location_permission : R.string.hotspot_failed));
+        }
+    }
+
+    // The local-only hotspot callback can precede its network interface getting an IPv4 address.
+    private void waitForAddress(Object owner, String ssid, String pass, Callback cb, int remaining) {
+        if (owner != reservation) return;
+        String ip = apAddress();
+        if (ip != null) {
+            Log.i(TAG, "local-only hotspot up: " + ssid + " at " + ip);
+            cb.onStarted(ssid, pass, macOf(ip), ip);
+        } else if (remaining > 0) {
+            main.postDelayed(() -> waitForAddress(owner, ssid, pass, cb, remaining - 1), 250);
+        } else {
+            cb.onFailed(ctx.getString(R.string.hotspot_failed));
         }
     }
 
@@ -142,7 +171,7 @@ public final class Hotspot {
                 main.post(() -> cb.onStarted(ssid, passphrase, macOf(ipFinal), ipFinal));
             } catch (final Exception e) {
                 Log.w(TAG, "legacy hotspot failed", e);
-                main.post(() -> cb.onFailed("hotspot: " + e));
+                main.post(() -> cb.onFailed(ctx.getString(R.string.hotspot_failed)));
             }
         }, "hotspot").start();
     }

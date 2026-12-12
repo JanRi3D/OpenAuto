@@ -7,13 +7,10 @@ import android.os.Build;
 import android.os.Process;
 import android.util.Log;
 
-import java.util.concurrent.ArrayBlockingQueue;
-import java.util.concurrent.TimeUnit;
-
 import me.ri3d.openauto.aa.Media;
 
 /**
- * PCM playback through AudioTrack (streaming mode). The reader thread queues pooled chunks; a
+ * PCM playback through AudioTrack (streaming mode). The reader thread queues PCM samples. A
  * player thread writes them so AudioTrack's blocking write never stalls protocol reads.
  *
  * Audio shares the link with video, so packets come late whenever the phone or the head unit is
@@ -23,28 +20,21 @@ import me.ri3d.openauto.aa.Media;
  */
 public final class AudioOutput implements Media.AudioOut {
     private static final String TAG = "AudioOutput";
-    private static final int QUEUE = 16, CHUNK = 8192;
-    /** Delays up to this long go unheard; it is also how much later the sound starts. */
+    private static final int CHUNK = 8192;
+    /** Target playout cushion. The extra queue capacity absorbs bursts without delaying startup. */
     private static final int CUSHION_MS = 500;
-
-    private static final class Chunk {
-        byte[] data = new byte[CHUNK];
-        int len;
-    }
+    private static final int BURST_MS = CUSHION_MS + 100;
 
     private final String name;
-    private final ArrayBlockingQueue<Chunk> queue = new ArrayBlockingQueue<>(QUEUE);
-    private final ArrayBlockingQueue<Chunk> pool = new ArrayBlockingQueue<>(QUEUE);
+    private volatile PcmBuffer queue;
     private AudioTrack track;
     private Thread thread;
     private int frameBytes, lowFrames;
-    private volatile boolean running;
     private volatile boolean ducked;
-    public volatile long bytesPlayed, chunksDropped, writeErrors, refills;
+    public volatile long bytesPlayed, framesDropped, writeErrors, refills;
 
     public AudioOutput(String name) {
         this.name = name;
-        for (int i = 0; i < QUEUE; i++) pool.offer(new Chunk());
     }
 
     @Override
@@ -71,28 +61,31 @@ public final class AudioOutput implements Media.AudioOut {
             return false;
         }
         applyVolume();
-        running = true;
-        thread = new Thread(this::loop, "audio-" + name);
+        PcmBuffer pending = new PcmBuffer(sampleRate * BURST_MS / 1000, frameBytes);
+        queue = pending;
+        AudioTrack output = track;
+        thread = new Thread(() -> loop(output, pending), "audio-" + name);
         thread.start();
         Log.i(TAG, name + ": open " + sampleRate + " Hz x" + channels + ", buffer " + size + " B");
         return true;
     }
 
-    private void loop() {
+    private void loop(AudioTrack t, PcmBuffer pending) {
         Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO);
-        AudioTrack t = track;
+        byte[] pcm = new byte[CHUNK];
         byte[] silence = new byte[CHUNK];
         int written = 0; // frames; wraps around like the playback head position
         try {
-            while (running) {
-                Chunk c = queue.poll(100, TimeUnit.MILLISECONDS);
+            while (queue == pending) {
+                int len = pending.read(pcm, 100);
+                if (queue != pending) return;
                 boolean playing = t.getPlayState() == AudioTrack.PLAYSTATE_PLAYING;
-                if (c == null) {
+                if (len == 0) {
                     // a short sound, or the end of a stream, may never fill a paused track: pad it with silence
                     if (!playing && written != t.getPlaybackHeadPosition()) {
                         int n;
-                        while (running && (n = t.write(silence, 0, silence.length)) > 0) written += n / frameBytes;
-                        t.play();
+                        while (queue == pending && (n = t.write(silence, 0, silence.length)) > 0) written += n / frameBytes;
+                        if (queue == pending) t.play();
                     }
                     continue;
                 }
@@ -101,9 +94,9 @@ public final class AudioOutput implements Media.AudioOut {
                     refills++;
                     Log.i(TAG, name + ": ran dry, refilling");
                 }
-                int len = c.len - c.len % frameBytes, off = 0;
-                while (off < len && running) {
-                    int n = t.write(c.data, off, len - off);
+                int off = 0;
+                while (off < len && queue == pending) {
+                    int n = t.write(pcm, off, len - off);
                     if (n < 0) {
                         writeErrors++;
                         break;
@@ -112,8 +105,7 @@ public final class AudioOutput implements Media.AudioOut {
                     if (off < len) t.play(); // only a track that is not playing takes less: its buffer is full
                 }
                 written += off / frameBytes;
-                bytesPlayed += c.len;
-                pool.offer(c);
+                bytesPlayed += off;
             }
         } catch (InterruptedException ignored) {
         } catch (RuntimeException e) {
@@ -123,21 +115,13 @@ public final class AudioOutput implements Media.AudioOut {
 
     @Override
     public void write(byte[] data, int off, int len) {
-        if (!running) return;
-        while (len > 0) {
-            int part = Math.min(len, CHUNK);
-            Chunk c = pool.poll();
-            if (c == null) {
-                c = queue.poll();
-                if (c == null) return;
-                chunksDropped++;
-            }
-            System.arraycopy(data, off, c.data, 0, part);
-            c.len = part;
-            if (!queue.offer(c)) pool.offer(c);
-            off += part;
-            len -= part;
-        }
+        PcmBuffer pending = queue;
+        if (pending != null) framesDropped += pending.write(data, off, len);
+    }
+
+    public String stats() {
+        return name + ": played " + bytesPlayed / 1024 + " KiB, refilled " + refills
+                + " times, dropped " + framesDropped + " PCM frames, write errors " + writeErrors;
     }
 
     /** The phone ended the stream. What is still buffered plays out, so the end of a prompt is not cut off. */
@@ -147,20 +131,18 @@ public final class AudioOutput implements Media.AudioOut {
 
     @Override
     public synchronized void close() {
-        if (track != null && bytesPlayed > 0) Log.i(TAG, name + ": played " + bytesPlayed / 1024 + " KiB, refilled " + refills + " times, dropped " + chunksDropped + " chunks, write errors " + writeErrors);
-        running = false;
+        queue = null;
         if (thread != null) {
             thread.interrupt();
             try { thread.join(1000); } catch (InterruptedException ignored) { }
             thread = null;
         }
         if (track != null) {
+            if (bytesPlayed > 0) Log.i(TAG, stats());
             try { track.stop(); } catch (IllegalStateException ignored) { }
             track.release();
             track = null;
         }
-        Chunk c;
-        while ((c = queue.poll()) != null) pool.offer(c);
     }
 
     @Override

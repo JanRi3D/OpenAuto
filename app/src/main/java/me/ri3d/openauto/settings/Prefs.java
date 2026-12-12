@@ -22,6 +22,7 @@ public final class Prefs {
     public static final String MEDIA_KEYS = "media_keys";
     public static final String BACK_KEY = "back_key";        // exit | phone
     public static final String WIRELESS_AUTO = "wireless_auto";
+    private static final String SETUP_FINISHED = "setup_finished";
     public static final String AP_SSID = "ap_ssid";
     public static final String AP_PASS = "ap_pass";
     public static final String MANUAL_IP = "manual_ip";
@@ -56,6 +57,26 @@ public final class Prefs {
     public boolean mediaKeys() { return sp.getBoolean(MEDIA_KEYS, true); }
     public String backKey() { return sp.getString(BACK_KEY, "exit"); }
     public boolean wirelessAuto() { return sp.getBoolean(WIRELESS_AUTO, false); }
+
+    /** Existing installs with settings predate the guide. Leave their startup unchanged. */
+    public boolean shouldShowSetup() {
+        if (sp.contains(SETUP_FINISHED)) return !sp.getBoolean(SETUP_FINISHED, false);
+        return sp.getAll().isEmpty();
+    }
+    public void finishSetup() { sp.edit().putBoolean(SETUP_FINISHED, true).apply(); }
+
+    public void saveManual(String host, int port) {
+        sp.edit().putString(MANUAL_IP, host).putInt(MANUAL_PORT, port)
+                .putBoolean(WIRELESS_AUTO, false).putBoolean(SETUP_FINISHED, true).apply();
+    }
+
+    public void saveAutomatic(String phone) {
+        sp.edit().putString(BT_PHONE, phone).putBoolean(WIRELESS_AUTO, true)
+                .putBoolean(SETUP_FINISHED, true).apply();
+    }
+
+    public void forgetManual() { sp.edit().remove(MANUAL_IP).remove(MANUAL_PORT).apply(); }
+
     public String apSsid() { return sp.getString(AP_SSID, null); }
     public String apPass() { return sp.getString(AP_PASS, null); }
     public String manualIp() { return sp.getString(MANUAL_IP, ""); }

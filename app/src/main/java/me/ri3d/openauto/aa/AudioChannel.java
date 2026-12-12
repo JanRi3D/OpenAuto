@@ -38,7 +38,7 @@ public final class AudioChannel extends Channel {
     protected void handle(int msgId, byte[] data, int off, int len) throws IOException {
         switch (msgId) {
             case Wire.AV_SETUP_REQUEST:
-                w.reset().uint(1, Wire.AV_SETUP_OK).uint(2, 1).uint(3, 0);
+                w.reset().uint(1, Wire.AV_SETUP_OK).uint(2, s.cfg.audioWindow()).uint(3, 0);
                 s.send(id, false, Wire.AV_SETUP_RESPONSE, w);
                 break;
             case Wire.AV_START:

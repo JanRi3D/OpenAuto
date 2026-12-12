@@ -27,11 +27,11 @@ public final class TcpTransport implements Transport {
         Socket s = new Socket();
         try {
             s.connect(new InetSocketAddress(host, port), timeoutMs);
-        } catch (IOException e) {
+            return new TcpTransport(s, "TCP " + host + ":" + port);
+        } catch (IOException | RuntimeException e) {
             try { s.close(); } catch (IOException ignored) { }
             throw e;
         }
-        return new TcpTransport(s, "TCP " + host + ":" + port);
     }
 
     @Override

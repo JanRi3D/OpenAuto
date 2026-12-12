@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="setup_option_height">70dp</dimen>
+    <dimen name="setup_option_pad">6dp</dimen>
+    <dimen name="setup_form_pad">8dp</dimen>
+    <style name="SetupInput">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">@dimen/seg_h</item>
+        <item name="android:layout_marginTop">6dp</item>
+        <item name="android:background">@drawable/bg_input</item>
+        <item name="android:paddingLeft">10dp</item>
+        <item name="android:paddingRight">10dp</item>
+        <item name="android:textSize">@dimen/seg_text</item>
+        <item name="android:textColor">@color/fg</item>
+        <item name="android:textColorHint">@color/muted</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:saveEnabled">false</item>
+    </style>
+
+    <string name="setup_title">Connection setup</string>
+    <string name="setup_desc">Walk through wireless, USB or Self Mode</string>
+    <string name="setup_skip">Skip setup</string>
+    <string name="setup_close">Close</string>
+    <string name="setup_done">Done</string>
+    <string name="setup_save">Save</string>
+    <string name="setup_saved">Saved. Tap Wireless on the home screen to connect.</string>
+    <string name="setup_resume">Continue setup</string>
+    <string name="setup_retry">Try again</string>
+    <string name="setup_waiting_help">Keep Bluetooth and Wi-Fi on your phone turned on. You can pair a phone in Bluetooth settings while OpenAuto listens.</string>
+    <string name="setup_welcome">Connect your phone</string>
+    <string name="setup_welcome_desc">Choose how to start Android Auto. Reopen this guide anytime in Settings › General.</string>
+    <string name="setup_wireless_hint">Wi-Fi or Bluetooth pairing</string>
+    <string name="setup_usb_hint">Connect with a USB data cable</string>
+    <string name="setup_self_hint">Run on this device</string>
+    <string name="setup_usb_title">Plug in your phone</string>
+    <string name="setup_usb_desc">Unlock your phone and use a USB data cable. Accept the USB prompt on this display, then follow the steps on your phone.</string>
+    <string name="setup_usb_wait">No phone detected yet. Plug in your phone and tap Connect, or choose Wired on the home screen later.</string>
+    <string name="setup_usb_ready">Phone detected. Tap Connect to start.</string>
+    <string name="setup_self_title">Use this device</string>
+    <string name="setup_self_desc">In Android Auto settings, tap Version 10 times and confirm. Open the menu and choose Start head unit server. Return here and tap Connect.</string>
+
+    <string name="setup_wireless">Wireless setup</string>
+    <string name="setup_wireless_title">Choose a wireless mode</string>
+    <string name="setup_wireless_desc">Manual Wi-Fi works on older radios too. Automatic pairing needs Bluetooth and a hotspot on this device.</string>
+    <string name="setup_manual">Manual Wi-Fi</string>
+    <string name="setup_manual_desc">Use a phone hotspot or shared Wi-Fi</string>
+    <string name="setup_automatic">Automatic pairing</string>
+    <string name="setup_automatic_desc">Experimental · Start over Bluetooth, then switch to Wi-Fi</string>
+    <string name="setup_using_auto">Using automatic pairing · %1$s</string>
+    <string name="setup_using_manual">Using manual Wi-Fi · %1$s</string>
+    <string name="setup_choose">Choose manual Wi-Fi or automatic pairing</string>
+    <string name="setup_forget">Forget address</string>
+    <string name="setup_forget_confirm">Remove the saved phone address and port?</string>
+    <string name="setup_auto_off">Turn off automatic pairing</string>
+    <string name="setup_auto_off_desc">Use the saved Wi-Fi address or choose a mode next time</string>
+
+    <string name="setup_network_step">1. Join Wi-Fi</string>
+    <string name="setup_network_help">Join your phone’s hotspot or the same Wi-Fi network as your phone.</string>
+    <string name="setup_wifi_settings">Wi-Fi settings</string>
+    <string name="setup_server_step">2. On your phone</string>
+    <string name="setup_server_help">In Android Auto settings, tap Version 10 times and confirm. Open the menu › Start head unit server.</string>
+    <string name="setup_ip_example">IP or hostname</string>
+    <string name="setup_ip_help">Find the IP in your phone’s Wi-Fi details. Default port 5277.</string>
+    <string name="setup_gateway">On a phone hotspot? Use %1$s</string>
+    <string name="setup_bad_ip">Enter the phone’s IP address or hostname without a URL or port.</string>
+    <string name="setup_bad_port">Enter a port from 1 to 65535. The default is 5277.</string>
+
+    <string name="setup_auto_title">Pair your phone</string>
+    <string name="setup_experimental">Keep Bluetooth and Wi-Fi on your phone turned on. Automatic pairing is experimental.</string>
+    <string name="setup_auto_unavailable">Pairing unavailable</string>
+    <string name="setup_nearby">Allow nearby devices</string>
+    <string name="setup_nearby_help">OpenAuto needs Bluetooth to reach your phone and Wi-Fi to start a hotspot.</string>
+    <string name="setup_bt_help">OpenAuto uses Bluetooth to reach a paired phone before starting Wi-Fi.</string>
+    <string name="setup_enable_bt">Turn on Bluetooth</string>
+    <string name="setup_enable_bt_help">Enable Bluetooth on this display, then return here.</string>
+    <string name="setup_allow_wifi">Allow nearby Wi-Fi</string>
+    <string name="setup_allow_wifi_help">Android requires Nearby devices access to start the radio’s hotspot.</string>
+    <string name="setup_allow_location">Allow precise location</string>
+    <string name="setup_location_help">This Android version requires precise location for a local hotspot.</string>
+    <string name="setup_enable_location">Turn on Location</string>
+    <string name="setup_enable_location_help">Android needs Location on to start a hotspot. Return here after switching it on.</string>
+    <string name="setup_denied">Access is still off. You can grant it in App settings › Permissions or use manual Wi-Fi.</string>
+    <string name="setup_permissions">App settings</string>
+    <string name="setup_settings_missing">Open the system settings on this device to continue.</string>
+    <string name="setup_pair">Bluetooth settings</string>
+    <string name="setup_pair_help">Pair your phone with this display, then come back here.</string>
+    <string name="setup_pair_missing">The saved phone is no longer paired. Pair it again or choose another phone.</string>
+    <string name="setup_wait">Wait for phone</string>
+    <string name="setup_wait_desc">You can also save now and pair later.</string>
+    <string name="setup_fallback">Use manual Wi-Fi</string>
+    <string name="hotspot_failed">This radio couldn’t start a hotspot. Turn off any other hotspot on the radio and try again, or use your phone’s hotspot with manual Wi-Fi.</string>
+    <string name="hotspot_no_channel">No Wi-Fi channel is available for a hotspot. Try again later or use manual Wi-Fi.</string>
+    <string name="hotspot_busy">Turn off tethering on this radio before trying again, or use manual Wi-Fi.</string>
+    <string name="hotspot_restricted">This device blocks hotspot sharing. Use manual Wi-Fi to join your phone’s network.</string>
+    <string name="hotspot_stopped">Android stopped the radio’s hotspot. Reconnect from Wireless setup or use manual Wi-Fi.</string>
+</resources>

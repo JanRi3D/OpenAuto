@@ -61,15 +61,19 @@ public class VideoQueueTest {
         assertEquals(0, c.keyframeRequests);
     }
 
+    private static byte[] keyframeWithConfig() {
+        byte[] both = new byte[CONFIG.length + IDR.length];
+        System.arraycopy(CONFIG, 0, both, 0, CONFIG.length);
+        System.arraycopy(IDR, 0, both, CONFIG.length, IDR.length);
+        return both;
+    }
+
     @Test
     public void parameterSetsAndKeyframeInOneMessageAreAcknowledgedOnce() throws Exception {
         Counter c = new Counter();
         VideoQueue q = queue(c, 6);
         q.setOpen(true);
-        byte[] both = new byte[CONFIG.length + IDR.length];
-        System.arraycopy(CONFIG, 0, both, 0, CONFIG.length);
-        System.arraycopy(IDR, 0, both, CONFIG.length, IDR.length);
-        offer(q, both);
+        offer(q, keyframeWithConfig());
         VideoQueue.Unit config = q.take(0);
         assertTrue(config.config);
         assertEquals(CONFIG.length, config.len);
@@ -79,6 +83,47 @@ public class VideoQueueTest {
         assertFalse(frame.config);
         q.done(frame);
         assertEquals(1, c.acks);
+    }
+
+    @Test
+    public void wifiWindowFitsEvenIfEveryMessageContainsParameterSetsAndAFrame() throws Exception {
+        Counter c = new Counter();
+        VideoQueue q = queue(c, VideoQueue.CAPACITY);
+        q.setOpen(true);
+        byte[] both = keyframeWithConfig();
+        Session.Config cfg = new Session.Config();
+        cfg.wifi = true;
+        int window = cfg.videoWindow();
+        for (int i = 0; i < window; i++) offer(q, both);
+        assertEquals(window * 2, q.size());
+        assertEquals(0, c.acks);
+        for (int i = 0; i < window; i++) {
+            q.done(q.take(0));
+            assertEquals(i, c.acks);
+            q.done(q.take(0));
+            assertEquals(i + 1, c.acks);
+            offer(q, both);
+        }
+        q.setOpen(false);
+        assertEquals(window * 2, c.acks);
+        assertEquals(0, c.keyframeRequests);
+    }
+
+    @Test
+    public void firstSurfaceKeepsTheKeyframeReceivedDuringStartup() throws Exception {
+        Counter c = new Counter();
+        VideoQueue q = queue(c, VideoQueue.CAPACITY);
+        q.setOpen(true); // stream opens before the Surface is ready
+        offer(q, keyframeWithConfig());
+        offer(q, P);
+        assertEquals(0, c.acks);
+        q.setOpen(true); // decoder attaches to the same stream
+        offer(q, P);
+        assertEquals(0, c.keyframeRequests);
+        assertEquals(0, q.unitsDiscarded);
+        assertEquals(4, q.size());
+        for (int i = 0; i < 4; i++) q.done(q.take(0));
+        assertEquals(3, c.acks);
     }
 
     /** "Sound but no picture": the stream began before the decoder existed and its only keyframe went by. */

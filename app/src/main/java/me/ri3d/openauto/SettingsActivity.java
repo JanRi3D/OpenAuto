@@ -3,32 +3,27 @@ package me.ri3d.openauto;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.bluetooth.BluetoothAdapter;
-import android.bluetooth.BluetoothDevice;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
-import android.text.InputType;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import java.security.SecureRandom;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
-import java.util.Set;
 
 import me.ri3d.openauto.aa.NativeTls;
 import me.ri3d.openauto.diag.CryptoBench;
 import me.ri3d.openauto.diag.Decoders;
 import me.ri3d.openauto.diag.DeviceInfo;
+import me.ri3d.openauto.settings.PairedPhones;
 import me.ri3d.openauto.settings.Prefs;
 import me.ri3d.openauto.settings.Rows;
 import me.ri3d.openauto.ui.BarlowText;
@@ -36,7 +31,7 @@ import me.ri3d.openauto.ui.Dialogs;
 import me.ri3d.openauto.ui.Fonts;
 import me.ri3d.openauto.ui.IconView;
 import me.ri3d.openauto.ui.Insets;
-import me.ri3d.openauto.wireless.Hotspot;
+import me.ri3d.openauto.wireless.ManualAddress;
 
 /** Left navigation + right content panel. Rows are built from the implemented settings only. */
 public class SettingsActivity extends Activity {
@@ -58,8 +53,18 @@ public class SettingsActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        refresh();
+    }
+
+    @Override protected void onRestart() {
+        super.onRestart();
+        if (current == WIRELESS || current == BLUETOOTH) refresh();
+    }
+
+    private void refresh() {
+        int category = current;
         current = -1;
-        show(requestCode == Perms.REQ_BT ? BLUETOOTH : AUDIO);
+        show(category);
     }
 
     @Override
@@ -84,7 +89,13 @@ public class SettingsActivity extends Activity {
             if (i > 0) lp.topMargin = getResources().getDimensionPixelSize(R.dimen.nav_gap);
             nav.addView(item, lp);
         }
-        show(getIntent().getIntExtra(EXTRA_CATEGORY, VIDEO));
+        show(savedInstanceState == null ? getIntent().getIntExtra(EXTRA_CATEGORY, VIDEO)
+                : savedInstanceState.getInt(EXTRA_CATEGORY, VIDEO));
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        state.putInt(EXTRA_CATEGORY, current);
+        super.onSaveInstanceState(state);
     }
 
     @Override
@@ -97,14 +108,22 @@ public class SettingsActivity extends Activity {
         if (cat == current) return;
         current = cat;
         generation++;
+        findViewById(R.id.scroll).scrollTo(0, 0);
         for (int i = 0; i < nav.getChildCount(); i++) {
             View item = nav.getChildAt(i);
             boolean on = i == cat;
+            item.setSelected(on);
             item.setBackgroundResource(on ? R.drawable.bg_nav_active : R.drawable.bg_nav);
             ((IconView) item.findViewById(R.id.icon)).setColor(getResources().getColor(on ? R.color.accent : R.color.muted));
             BarlowText label = (BarlowText) item.findViewById(R.id.label);
-            label.setTextColor(getResources().getColor(on ? R.color.fg : R.color.muted));
+            label.setTextColor(getResources().getColor(on ? R.color.accent : R.color.muted));
             label.setFont(on ? Fonts.SEMIBOLD : Fonts.MEDIUM);
+            if (on) item.post(() -> {
+                View scroll = findViewById(R.id.nav_scroll);
+                int y = scroll.getScrollY();
+                if (item.getTop() < y) scroll.scrollTo(0, item.getTop());
+                else if (item.getBottom() > y + scroll.getHeight()) scroll.scrollTo(0, item.getBottom() - scroll.getHeight());
+            });
         }
         rows.removeAllViews();
         switch (cat) {
@@ -134,6 +153,8 @@ public class SettingsActivity extends Activity {
     private static final int[] BAR_LABELS = {R.string.bars_notch, R.string.bars_status, R.string.bars_full, R.string.bars_normal};
 
     private void buildGeneral() {
+        add(Rows.action(this, s(R.string.setup_title), s(R.string.setup_desc),
+                v -> SetupActivity.open(this, SetupActivity.Page.WELCOME)));
         add(Rows.toggle(this, s(R.string.set_keep_screen_on), s(R.string.set_keep_screen_on_desc), prefs.keepScreenOn(), null,
                 i -> prefs.put(Prefs.KEEP_ON, i == 1)));
         add(Rows.toggle(this, s(R.string.set_auto_start), s(R.string.set_auto_start_desc), prefs.autoStart(), null,
@@ -159,7 +180,7 @@ public class SettingsActivity extends Activity {
     private void pickBars(int selected) {
         CharSequence[] labels = new CharSequence[BARS.length];
         for (int i = 0; i < labels.length; i++) labels[i] = s(BAR_LABELS[i]);
-        Dialogs.builder(this).setTitle(R.string.set_bars).setSingleChoiceItems(labels, selected, (d, w) -> {
+        Dialogs.builder(this, R.string.set_bars).setSingleChoiceItems(labels, selected, (d, w) -> {
             d.dismiss();
             prefs.put(Prefs.SYSTEM_BARS, BARS[w]);
             Insets.systemBars(getWindow());
@@ -174,6 +195,11 @@ public class SettingsActivity extends Activity {
 
     private void buildVideo() {
         final int gen = generation;
+        // All of the video controls except Night mode take effect at the same time.
+        BarlowText note = Rows.text(this, s(R.string.video_reconnect_note), Fonts.MEDIUM, R.dimen.row_desc, R.color.segment_text);
+        int pad = getResources().getDimensionPixelSize(R.dimen.gap_h);
+        note.setPadding(0, pad, 0, pad);
+        add(note);
         final LinearLayout placeholder = Rows.row(this, s(R.string.set_resolution), s(R.string.diag_probe_running));
         add(placeholder);
         // The decoder probe configures a real MediaCodec per size; keep it off the UI thread.
@@ -190,27 +216,26 @@ public class SettingsActivity extends Activity {
                 LinearLayout row = Rows.choice(this, s(R.string.set_resolution), s(R.string.set_resolution_desc),
                         new CharSequence[]{s(R.string.res_480), s(R.string.res_720), s(R.string.res_1080)}, sel, reasons,
                         i -> prefs.put(Prefs.RES, RES_VALUES[i]));
-                reconnectNote(row);
                 int at = rows.indexOfChild(placeholder);
                 rows.removeViewAt(at);
                 rows.addView(row, at, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             });
         }, "decoder-probe").start();
 
-        add(reconnectNote(Rows.choice(this, s(R.string.set_fps), s(R.string.set_fps_desc),
+        add(Rows.choice(this, s(R.string.set_fps), s(R.string.set_fps_desc),
                 new CharSequence[]{s(R.string.fps_30), s(R.string.fps_60)}, prefs.fps() == 60 ? 1 : 0, null,
-                i -> prefs.put(Prefs.FPS, i == 1 ? 60 : 30))));
-        add(reconnectNote(Rows.stepper(this, s(R.string.set_dpi), s(R.string.set_dpi_desc), 80, 240, 10, prefs.dpi(),
-                v -> prefs.put(Prefs.DPI, v))));
-        add(reconnectNote(Rows.choice(this, s(R.string.set_fit), s(R.string.set_fit_desc),
+                i -> prefs.put(Prefs.FPS, i == 1 ? 60 : 30)));
+        add(Rows.stepper(this, s(R.string.set_dpi), s(R.string.set_dpi_desc), 80, 240, 10, prefs.dpi(),
+                v -> prefs.put(Prefs.DPI, v)));
+        add(Rows.choice(this, s(R.string.set_fit), s(R.string.set_fit_desc),
                 new CharSequence[]{s(R.string.fit_fill), s(R.string.fit_bars)}, "bars".equals(prefs.fit()) ? 1 : 0, null,
-                i -> prefs.put(Prefs.FIT, i == 1 ? "bars" : "fill"))));
-        add(reconnectNote(Rows.choice(this, s(R.string.set_output), s(R.string.set_output_desc),
+                i -> prefs.put(Prefs.FIT, i == 1 ? "bars" : "fill")));
+        add(Rows.choice(this, s(R.string.set_output), s(R.string.set_output_desc),
                 new CharSequence[]{s(R.string.output_auto), s(R.string.output_direct), s(R.string.output_stream), s(R.string.output_gpu)},
-                Math.max(0, indexOf(OUTPUTS, prefs.videoOut())), null, i -> prefs.put(Prefs.VIDEO_OUT, OUTPUTS[i]))));
-        add(reconnectNote(Rows.choice(this, s(R.string.set_decoder), s(R.string.set_decoder_desc),
+                Math.max(0, indexOf(OUTPUTS, prefs.videoOut())), null, i -> prefs.put(Prefs.VIDEO_OUT, OUTPUTS[i])));
+        add(Rows.choice(this, s(R.string.set_decoder), s(R.string.set_decoder_desc),
                 new CharSequence[]{s(R.string.decoder_hw), s(R.string.decoder_sw)}, "sw".equals(prefs.decoder()) ? 1 : 0, null,
-                i -> prefs.put(Prefs.DECODER, i == 1 ? "sw" : "hw"))));
+                i -> prefs.put(Prefs.DECODER, i == 1 ? "sw" : "hw")));
         String[] nights = {"day", "night", "auto"};
         LinearLayout night = Rows.choice(this, s(R.string.set_night), s(R.string.set_night_desc),
                 new CharSequence[]{s(R.string.night_day), s(R.string.night_night), s(R.string.night_auto)},
@@ -288,107 +313,45 @@ public class SettingsActivity extends Activity {
                 Toast.makeText(this, e.getMessage(), Toast.LENGTH_SHORT).show();
             }
         }));
-        String phone = prefs.btPhone();
-        String phoneLabel = phone == null ? getString(R.string.bt_phone_any) : bondedName(adapter, phone);
-        add(Rows.action(this, s(R.string.set_bt_phone), phoneLabel, v -> pickPhone(adapter)));
-    }
-
-    @SuppressLint("MissingPermission") // only reached from buildBluetooth()
-    private String bondedName(BluetoothAdapter a, String mac) {
-        try {
-            for (BluetoothDevice d : a.getBondedDevices()) {
-                if (mac.equals(d.getAddress())) return d.getName() + " · " + mac;
-            }
-        } catch (SecurityException ignored) {
-        }
-        return mac;
-    }
-
-    @SuppressLint("MissingPermission") // only reached from buildBluetooth()
-    private void pickPhone(BluetoothAdapter a) {
-        final List<BluetoothDevice> devs = new ArrayList<>();
-        try {
-            Set<BluetoothDevice> bonded = a.getBondedDevices();
-            if (bonded != null) devs.addAll(bonded);
-        } catch (SecurityException e) {
-            Toast.makeText(this, e.getMessage(), Toast.LENGTH_SHORT).show();
-            return;
-        }
-        CharSequence[] names = new CharSequence[devs.size() + 1];
-        names[0] = getString(R.string.bt_phone_any);
-        for (int i = 1; i < names.length; i++) names[i] = devs.get(i - 1).getName() + "\n" + devs.get(i - 1).getAddress();
-        Dialogs.builder(this).setTitle(R.string.bt_pick_title).setItems(names, (d, w) -> {
-            prefs.put(Prefs.BT_PHONE, w == 0 ? null : devs.get(w - 1).getAddress()); // null: any paired phone
-            current = -1;
-            show(BLUETOOTH);
-        }).show();
+        PairedPhones paired = new PairedPhones(this);
+        add(Rows.action(this, s(R.string.set_bt_phone), paired.label(prefs.btPhone()),
+                v -> paired.choose(this, address -> {
+                    prefs.put(Prefs.BT_PHONE, address);
+                    refresh();
+                })));
     }
 
     // ---- Wireless -----------------------------------------------------------------------------
 
     private void buildWireless() {
-        boolean bt = DeviceInfo.hasBluetooth();
-        boolean ap = Hotspot.supported(this);
-        String reason = !bt ? getString(R.string.wireless_auto_needs_bt) : !ap ? getString(R.string.wireless_auto_needs_ap) : null;
-        add(Rows.toggle(this, s(R.string.set_wireless_auto), s(R.string.set_wireless_auto_desc), reason == null && prefs.wirelessAuto(),
-                reason, i -> prefs.put(Prefs.WIRELESS_AUTO, i == 1)));
-        if (reason == null && !Perms.hasHotspot(this)) {
-            add(Rows.action(this, s(R.string.err_location_permission), s(R.string.set_hotspot_desc), v -> Perms.requestHotspot(this)));
-        }
-        if (ap) {
-            if (prefs.apSsid() == null) {
-                SecureRandom rnd = new SecureRandom(); // hotspot credentials, shown to the user; not a secret key
-                prefs.put(Prefs.AP_SSID, "OPENAUTO-" + Integer.toHexString(0x1000 + rnd.nextInt(0xEFFF)).toUpperCase(Locale.ROOT));
-                prefs.put(Prefs.AP_PASS, Long.toString(Math.abs(rnd.nextLong()), 36).substring(0, 10));
-            }
-            add(Rows.row(this, s(R.string.set_hotspot), prefs.apSsid() + "  ·  " + prefs.apPass()));
-        }
-        String ip = prefs.manualIp();
-        add(Rows.action(this, s(R.string.set_manual), ip.isEmpty() ? s(R.string.set_manual_desc) : ip + ":" + prefs.manualPort(),
-                v -> manualDialog()));
+        boolean automatic = prefs.wirelessAuto();
+        String host = prefs.manualIp();
+        String address = host.isEmpty() ? "" : ManualAddress.endpoint(host, prefs.manualPort());
+        String mode = automatic ? getString(R.string.setup_using_auto, new PairedPhones(this).label(prefs.btPhone()))
+                : address.isEmpty() ? s(R.string.setup_choose) : getString(R.string.setup_using_manual, address);
+        add(Rows.action(this, s(R.string.setup_wireless), mode,
+                v -> SetupActivity.open(this, SetupActivity.Page.WIRELESS)));
+        add(Rows.action(this, s(R.string.setup_manual), address.isEmpty() ? s(R.string.setup_manual_desc) : address,
+                v -> SetupActivity.open(this, SetupActivity.Page.MANUAL)));
+        add(Rows.action(this, s(R.string.setup_automatic), s(R.string.setup_automatic_desc),
+                v -> SetupActivity.open(this, SetupActivity.Page.AUTOMATIC)));
         add(Rows.toggle(this, s(R.string.set_auto_reconnect), s(R.string.set_auto_reconnect_desc), prefs.autoReconnect(), null,
                 i -> prefs.put(Prefs.AUTO_RECONNECT, i == 1)));
-    }
-
-    private void manualDialog() {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        int p = getResources().getDimensionPixelSize(R.dimen.panel_pad);
-        box.setPadding(p, p / 2, p, 0);
-        final EditText ipField = new EditText(this);
-        ipField.setHint(R.string.manual_ip_hint);
-        ipField.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-        ipField.setText(prefs.manualIp());
-        final EditText portField = new EditText(this);
-        portField.setHint(R.string.manual_port_hint);
-        portField.setInputType(InputType.TYPE_CLASS_NUMBER);
-        portField.setText(String.valueOf(prefs.manualPort()));
-        box.addView(ipField);
-        box.addView(portField);
-        Dialogs.builder(this).setTitle(R.string.manual_title).setMessage(R.string.set_manual_desc).setView(box)
-                .setNegativeButton(R.string.cancel, null)
-                .setPositiveButton(R.string.connect, (d, w) -> {
-                    String ip = ipField.getText().toString().trim();
-                    int port;
-                    try {
-                        port = Integer.parseInt(portField.getText().toString().trim());
-                    } catch (NumberFormatException e) {
-                        port = Prefs.DEFAULT_PORT;
-                    }
-                    prefs.put(Prefs.MANUAL_IP, ip);
-                    prefs.put(Prefs.MANUAL_PORT, port);
-                    current = -1;
-                    show(WIRELESS);
-                    startManual(ip, port);
-                }).show();
-    }
-
-    private void startManual(String ip, int port) {
-        if (ip.isEmpty()) return;
-        ConnectionManager cm = ConnectionManager.get(this);
-        cm.clearError();
-        cm.connectTcp(ip, port);
-        ProjectionActivity.open(this);
+        if (automatic) {
+            add(Rows.action(this, s(R.string.setup_auto_off), s(R.string.setup_auto_off_desc), v -> {
+                prefs.put(Prefs.WIRELESS_AUTO, false);
+                refresh();
+            }));
+        }
+        if (!address.isEmpty()) {
+            add(Rows.action(this, s(R.string.setup_forget), address, v ->
+                    Dialogs.builder(this, R.string.setup_forget).setMessage(R.string.setup_forget_confirm)
+                            .setNegativeButton(R.string.cancel, null)
+                            .setPositiveButton(R.string.setup_forget, (d, w) -> {
+                                prefs.forgetManual();
+                                refresh();
+                            }).show()));
+        }
     }
 
     // ---- Diagnostics --------------------------------------------------------------------------

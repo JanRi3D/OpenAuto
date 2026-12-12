@@ -22,6 +22,8 @@ import java.util.concurrent.TimeUnit;
  * </ul>
  */
 public final class VideoQueue {
+    public static final int CAPACITY = 6;
+
     /** One access unit, or the parameter sets (SPS/PPS) that precede a keyframe. */
     public static final class Unit {
         public byte[] data = new byte[64 * 1024];
@@ -54,15 +56,14 @@ public final class VideoQueue {
         feedback = f;
     }
 
-    /**
-     * A decoder starts (true) or stops (false) taking units. A decoder that starts has seen nothing,
-     * so it always begins at a keyframe.
-     */
+    /** A stream can start before its first Surface. Attaching the decoder keeps that first keyframe. */
     public void setOpen(boolean on) {
-        open = on;
+        if (on && open) return;
+        if (!on) open = false;
         awaitingKeyframe = true;
         unanswered = 0;
-        if (!on) discardQueued();
+        if (on) open = true;
+        else discardQueued();
     }
 
     /** Reader thread: one message from the phone. Always results in exactly one acknowledgement. */
@@ -156,8 +157,9 @@ public final class VideoQueue {
 
     /** Decoder thread: the unit is in the codec. Acknowledges it to the phone and recycles the buffer. */
     public void done(Unit u) {
-        if (u.ack) acknowledge();
+        boolean ack = u.ack;
         pool.offer(u);
+        if (ack) acknowledge(); // a fast peer can send the next unit as soon as the ACK goes out
     }
 
     /** The parameter sets as last received, for a decoder that starts after they went by; may be null. */

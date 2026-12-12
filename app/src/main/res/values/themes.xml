@@ -4,6 +4,29 @@
         <item name="android:windowBackground">@color/bg</item>
         <item name="android:textColor">@color/fg</item>
     </style>
+    <style name="OpenAutoDialog" parent="android:Theme.Holo.Dialog.NoActionBar">
+        <item name="android:windowBackground">@color/tile</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:alertDialogStyle">@style/DialogPanels</item>
+        <item name="android:buttonBarButtonStyle">@style/DialogAction</item>
+        <item name="android:textColorPrimary">@color/fg</item>
+    </style>
+    <!-- Holo normally draws a separate grey background behind each part of the dialog. -->
+    <style name="DialogPanels">
+        <item name="android:fullDark">@android:color/transparent</item>
+        <item name="android:topDark">@android:color/transparent</item>
+        <item name="android:centerDark">@android:color/transparent</item>
+        <item name="android:bottomDark">@android:color/transparent</item>
+        <item name="android:fullBright">@android:color/transparent</item>
+        <item name="android:topBright">@android:color/transparent</item>
+        <item name="android:centerBright">@android:color/transparent</item>
+        <item name="android:bottomBright">@android:color/transparent</item>
+        <item name="android:bottomMedium">@android:color/transparent</item>
+    </style>
+    <style name="DialogAction" parent="android:Widget.Holo.Button.Borderless">
+        <item name="android:textColor">@color/accent</item>
+        <item name="android:minHeight">48dp</item>
+    </style>
     <!-- Black window; nothing but the video Surface is drawn during projection. -->
     <style name="Theme.OpenAuto.Projection" parent="android:Theme.Holo.NoActionBar.Fullscreen">
         <item name="android:windowBackground">@android:color/black</item>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A setting sun above a bend in the road. Android's resource compiler also
+     renders this vector as PNGs for the pre-Lollipop in-app wordmark. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="44dp"
+    android:height="44dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:fillColor="#FFB063"
+        android:pathData="M0.25,45 A50,50 0,0 1,99.75,45 Z" />
+    <path
+        android:fillColor="#FF8047"
+        android:pathData="M0.16,54 H42 C87,68 28,67 19,89.23 A50,50 0,0 1,0.16,54 Z" />
+    <path
+        android:fillColor="#FF8047"
+        android:pathData="M54,54 H99.84 A50,50 0,0 1,44,99.64 C43,78 110,73 54,54 Z" />
+</vector>

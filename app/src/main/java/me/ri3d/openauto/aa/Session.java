@@ -45,6 +45,9 @@ public final class Session implements FrameAssembler.Sink {
         /** Run on the reader thread before the TLS engine is chosen (the Android side tries the system library here). */
         public Runnable prepareTls;
         public boolean media = true, speech = true, mic = true;
+        /** Manual Wi-Fi or the radio's hotspot. USB and local Self Mode retain one outstanding packet. */
+        public boolean wifi;
+
         public boolean night;
         public NightSource nightSource;
         public String headUnitName = "OpenAuto", carModel = "Universal", carYear = "2026", carSerial = "OPENAUTO0001",
@@ -55,6 +58,11 @@ public final class Session implements FrameAssembler.Sink {
         public int handshakeTimeoutMs = 10000;
         /** Log every non-media message in both directions with a short hex dump (diagnostics). */
         public boolean trace;
+
+        // Three messages span 100 ms at 30 fps. A message can occupy two decoder slots (config + frame).
+        int videoWindow() { return wifi ? VideoQueue.CAPACITY / 2 : 1; }
+        // Allow for small packets too: eight 512-frame blocks span 85 ms at 48 kHz.
+        int audioWindow() { return wifi ? 8 : 1; }
 
         public void setResolution(int res) {
             if (res >= 1080) { videoWidth = 1920; videoHeight = 1080; resEnum = Wire.RES_1080P; }

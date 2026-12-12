@@ -13,8 +13,9 @@ import me.ri3d.openauto.R;
 import me.ri3d.openauto.ui.BarlowText;
 import me.ri3d.openauto.ui.Fonts;
 import me.ri3d.openauto.ui.IconView;
+import me.ri3d.openauto.ui.Ui;
 
-/** Settings row widgets in the reference style: title + description left, control right. */
+/** Settings rows share the same label, description and touch target sizes. */
 public final class Rows {
     public interface OnChoice { void onChoice(int index); }
     public interface OnStep { void onStep(int value); }
@@ -29,10 +30,38 @@ public final class Rows {
         return new LinearLayout.LayoutParams(w, h);
     }
 
-    /** A row shell. Returns the row; the right-hand slot is child index 1. */
+    /** Move wide controls below the description when the two would otherwise crowd each other. */
+    private static final class SettingRow extends LinearLayout {
+        SettingRow(Context context) {
+            super(context);
+        }
+
+        @Override
+        protected void onMeasure(int widthSpec, int heightSpec) {
+            if (getChildCount() == 2 && !(getChildAt(1) instanceof IconView)) {
+                View control = getChildAt(1);
+                int natural = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+                control.measure(natural, natural);
+                int remaining = MeasureSpec.getSize(widthSpec) - control.getMeasuredWidth();
+                boolean stack = remaining < 10 * px(getContext(), R.dimen.row_title);
+                if (stack != (getOrientation() == VERTICAL)) {
+                    setOrientation(stack ? VERTICAL : HORIZONTAL);
+                    LayoutParams text = (LayoutParams) getChildAt(0).getLayoutParams();
+                    text.width = stack ? LayoutParams.MATCH_PARENT : 0;
+                    text.weight = stack ? 0 : 1;
+                    text.rightMargin = stack ? 0 : px(getContext(), R.dimen.gap_v);
+                    text.bottomMargin = stack ? px(getContext(), R.dimen.gap_h) : 0;
+                }
+            }
+            super.onMeasure(widthSpec, heightSpec);
+        }
+    }
+
+    /** A row shell. The control is child index 1. */
     public static LinearLayout row(Context c, CharSequence title, CharSequence desc) {
-        LinearLayout row = new LinearLayout(c);
+        LinearLayout row = new SettingRow(c);
         row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setBaselineAligned(false);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setMinimumHeight(px(c, R.dimen.row_h));
         int pv = px(c, R.dimen.gap_h);
@@ -81,7 +110,7 @@ public final class Rows {
     public static View divider(Context c) {
         View v = new View(c);
         v.setBackgroundColor(c.getResources().getColor(R.color.tile_border));
-        v.setLayoutParams(lp(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, px(c, R.dimen.dot_ring) / 2)));
+        v.setLayoutParams(lp(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Ui.dp(c, 1))));
         return v;
     }
 
@@ -108,13 +137,13 @@ public final class Rows {
             final int idx = i;
             BarlowText b = text(c, labels[i], Fonts.SEMIBOLD, R.dimen.seg_text, R.color.segment_text);
             b.setGravity(Gravity.CENTER);
-            b.setMinHeight(px(c, R.dimen.seg_h));
             b.setMinWidth(px(c, R.dimen.seg_minw));
             int ph = px(c, R.dimen.seg_pad_h);
             b.setPadding(ph, 0, ph, 0);
             b.setSingleLine(true);
+            b.setFocusable(true);
             boolean disabled = disabledReason != null && disabledReason[i] != null;
-            if (disabled) b.setAlpha(0.35f);
+            if (disabled) b.setAlpha(0.6f);
             b.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -127,7 +156,7 @@ public final class Rows {
                     cb.onChoice(idx);
                 }
             });
-            LinearLayout.LayoutParams blp = lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            LinearLayout.LayoutParams blp = lp(ViewGroup.LayoutParams.WRAP_CONTENT, px(c, R.dimen.seg_h));
             if (i > 0) blp.leftMargin = px(c, R.dimen.group_pad);
             g.addView(b, blp);
         }
@@ -141,6 +170,7 @@ public final class Rows {
         for (int i = 0; i < g.getChildCount(); i++) {
             BarlowText b = (BarlowText) g.getChildAt(i);
             boolean on = i == idx;
+            b.setSelected(on);
             b.setBackgroundResource(on ? R.drawable.bg_segment_active : R.drawable.bg_segment);
             b.setTextColor(r.getColor(on ? R.color.on_accent : R.color.segment_text));
         }
@@ -190,6 +220,8 @@ public final class Rows {
         FrameLayout.LayoutParams ilp = new FrameLayout.LayoutParams(s, s, Gravity.CENTER);
         f.addView(iv, ilp);
         f.setTag(dir);
+        f.setFocusable(true);
+        f.setContentDescription(c.getString(dir > 0 ? R.string.dpi_increase : R.string.dpi_decrease));
         f.setOnClickListener(l);
         f.setClickable(true);
         return f;
@@ -203,7 +235,7 @@ public final class Rows {
         row.setFocusable(true);
         row.setOnClickListener(l);
         IconView iv = new IconView(c, null);
-        iv.setIcon(IconView.ARROW_RIGHT);
+        iv.setIcon(IconView.CHEVRON);
         iv.setColor(c.getResources().getColor(R.color.muted));
         int s = px(c, R.dimen.nav_icon);
         row.addView(iv, lp(s, s));
@@ -221,7 +253,7 @@ public final class Rows {
         LinearLayout.LayoutParams llp = lp(0, ViewGroup.LayoutParams.WRAP_CONTENT);
         llp.weight = 0.42f;
         row.addView(l, llp);
-        BarlowText v = text(c, value, Fonts.REGULAR, R.dimen.diag_text, R.color.muted);
+        BarlowText v = text(c, value, Fonts.MEDIUM, R.dimen.diag_text, R.color.segment_text);
         v.setGravity(Gravity.RIGHT);
         LinearLayout.LayoutParams vlp = lp(0, ViewGroup.LayoutParams.WRAP_CONTENT);
         vlp.weight = 0.58f;

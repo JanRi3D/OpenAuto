@@ -1,7 +1,6 @@
 package me.ri3d.openauto;
 
 import android.annotation.SuppressLint;
-import android.annotation.TargetApi;
 import android.app.Activity;
 import android.content.Intent;
 import android.graphics.Matrix;
@@ -9,6 +8,7 @@ import android.graphics.SurfaceTexture;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
+import android.provider.Settings;
 import android.view.Gravity;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
@@ -20,13 +20,14 @@ import android.view.View;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.TextView;
-import android.window.OnBackInvokedDispatcher;
+import android.widget.Toast;
 
 import me.ri3d.openauto.aa.Session;
 import me.ri3d.openauto.aa.VideoGeometry;
 import me.ri3d.openauto.aa.Wire;
 import me.ri3d.openauto.diag.Decoders;
 import me.ri3d.openauto.media.VideoDecoder;
+import me.ri3d.openauto.ui.BackGesture;
 import me.ri3d.openauto.ui.Insets;
 
 /**
@@ -44,6 +45,7 @@ public class ProjectionActivity extends Activity implements ConnectionManager.Li
     private int decoderCrop;     // VideoDecoder.CROP_*: how the decoder removes the margins for a SurfaceView
     private boolean started;
     private TextView status;
+    private boolean askedForMic;
     private final Handler ui = new Handler();
     private final Runnable statsTick = this::updateStatus;
     private final int[] point = new int[2];
@@ -65,9 +67,33 @@ public class ProjectionActivity extends Activity implements ConnectionManager.Li
             cm.stop();
             finish();
         });
-        if (Build.VERSION.SDK_INT >= 33) Api33.registerBack(this, this::onBack);
-        // Android 6+: the assistant needs the microphone; ask once here rather than failing silently later.
-        if (cm.prefs().mic() && !Perms.hasMic(this)) Perms.requestMic(this);
+        findViewById(R.id.fix_wireless).setOnClickListener(v -> {
+            cm.stop();
+            SetupActivity.open(this, SetupActivity.Page.WIRELESS);
+            finish();
+        });
+        findViewById(R.id.wireless_action).setOnClickListener(v -> {
+            if (cm.phase() == ConnectionManager.Phase.WIRELESS_WAITING) {
+                try {
+                    startActivity(new Intent(Settings.ACTION_BLUETOOTH_SETTINGS));
+                } catch (RuntimeException e) {
+                    Toast.makeText(this, R.string.setup_settings_missing, Toast.LENGTH_LONG).show();
+                }
+            } else if (cm.isWireless()) {
+                cm.stop();
+                SetupActivity.open(this, SetupActivity.Page.MANUAL);
+                finish();
+            } else {
+                cm.retryManual();
+            }
+        });
+        BackGesture.register(this, this::onBack);
+        askedForMic = savedInstanceState != null && savedInstanceState.getBoolean("askedForMic");
+    }
+
+    @Override protected void onSaveInstanceState(Bundle state) {
+        state.putBoolean("askedForMic", askedForMic);
+        super.onSaveInstanceState(state);
     }
 
     @Override
@@ -276,15 +302,6 @@ public class ProjectionActivity extends Activity implements ConnectionManager.Li
         finish();
     }
 
-    /** Android 13+ delivers the Back gesture through a callback instead of a key event. */
-    @TargetApi(33)
-    private static final class Api33 {
-        static void registerBack(Activity a, final Runnable onBack) {
-            a.getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
-                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, onBack::run);
-        }
-    }
-
     static int mediaButton(int keyCode) {
         switch (keyCode) {
             case KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE: return Wire.BTN_TOGGLE_PLAY;
@@ -307,8 +324,49 @@ public class ProjectionActivity extends Activity implements ConnectionManager.Li
             return;
         }
         // ERROR included: the reason stays on screen until the user closes it (a toast was too short to read).
+        if (m.isConnected() && !askedForMic && m.prefs().mic() && !Perms.hasMic(this)) {
+            askedForMic = true;
+            Perms.requestMic(this);
+        }
         layoutVideo(); // the session's margins are final once it exists
         updateStatus();
+    }
+
+    private boolean wirelessStatus(ConnectionManager.Phase phase) {
+        if (cm.isUsb() || cm.isSelfMode()) return false;
+        int title;
+        String help;
+        switch (phase) {
+            case ERROR:
+                title = R.string.status_error;
+                help = cm.detail();
+                break;
+            case WIRELESS_WAITING:
+                title = R.string.wireless_waiting;
+                help = getString(R.string.setup_waiting_help);
+                break;
+            case HOTSPOT:
+                title = R.string.phase_hotspot;
+                help = null;
+                break;
+            case CONNECTING:
+                title = R.string.status_connecting;
+                help = cm.detail();
+                break;
+            default:
+                return false;
+        }
+        ((TextView) findViewById(R.id.wireless_state)).setText(title);
+        TextView detail = (TextView) findViewById(R.id.wireless_help);
+        detail.setText(help);
+        detail.setVisibility(help == null ? View.GONE : View.VISIBLE);
+        TextView action = (TextView) findViewById(R.id.wireless_action);
+        boolean waiting = phase == ConnectionManager.Phase.WIRELESS_WAITING;
+        action.setText(waiting ? R.string.setup_pair : cm.isWireless() ? R.string.setup_fallback : R.string.setup_retry);
+        int visibility = phase == ConnectionManager.Phase.ERROR || waiting ? View.VISIBLE : View.GONE;
+        action.setVisibility(visibility);
+        findViewById(R.id.fix_wireless).setVisibility(visibility);
+        return true;
     }
 
     private void updateStatus() {
@@ -318,7 +376,9 @@ public class ProjectionActivity extends Activity implements ConnectionManager.Li
         boolean videoFlowing = dec != null && dec.framesRendered > 0 && System.currentTimeMillis() - dec.lastFrameAtMs < 2000;
         // Nothing of ours covers the phone's interface while it is showing; Back (or the phone's Exit entry) leaves.
         findViewById(R.id.close).setVisibility(videoFlowing ? View.GONE : View.VISIBLE);
-        if (videoFlowing) {
+        boolean wireless = !videoFlowing && wirelessStatus(p);
+        findViewById(R.id.wireless_progress).setVisibility(wireless ? View.VISIBLE : View.GONE);
+        if (videoFlowing || wireless) {
             status.setVisibility(View.GONE);
         } else {
             status.setVisibility(View.VISIBLE);

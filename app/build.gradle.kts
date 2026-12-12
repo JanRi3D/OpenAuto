@@ -68,7 +68,7 @@ android {
             "SpUsage",               // text sizes are dp on purpose: head units have no font scaling and fixed layouts
             "RtlHardcoded",          // landscape head-unit UI, English, left-to-right only
             "UnusedResources",       // strings are added one stage ahead of the code that uses them
-            "DuplicateIncludedIds",  // tile_main/tile_small are included twice and looked up via their parent
+            "DuplicateIncludedIds",  // tile_main and shortcut children are looked up via their parent
             "NestedWeights", "UselessParent", "RelativeOverlap",
             "DiscouragedApi",        // fixed landscape orientation is the point of a head-unit app
             "OldTargetApi", "AndroidGradlePluginVersion", "GradleDependency", "DataExtractionRules"

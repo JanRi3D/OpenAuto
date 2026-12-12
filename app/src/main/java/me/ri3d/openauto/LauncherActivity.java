@@ -12,21 +12,23 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
 
-import me.ri3d.openauto.diag.DeviceInfo;
+import me.ri3d.openauto.settings.PairedPhones;
 import me.ri3d.openauto.settings.Prefs;
+import me.ri3d.openauto.ui.ClockView;
 import me.ri3d.openauto.ui.Dialogs;
 import me.ri3d.openauto.ui.IconView;
 import me.ri3d.openauto.ui.Insets;
 import me.ri3d.openauto.ui.Ui;
+import me.ri3d.openauto.wireless.AutomaticSetup;
+import me.ri3d.openauto.wireless.ManualAddress;
 
-/** The Type B launcher: header, two large mode tiles, Self Mode and Settings stacked on the right. */
+/** Dashboard with one launch target per connection mode. */
 public class LauncherActivity extends Activity implements ConnectionManager.Listener {
-    private static final int REQ_BT_ON = 10;
-
-    private View wireless, wired, self, settings;
+    private View wireless, wired, self;
     private View minimize;
-    private View statusDot;
+    private View statusBox, statusDot;
     private TextView statusText;
+    private TextView videoSummary, audioSummary, bluetoothSummary;
     private ConnectionManager cm;
     private Prefs prefs;
 
@@ -41,22 +43,32 @@ public class LauncherActivity extends Activity implements ConnectionManager.List
         wireless = findViewById(R.id.tile_wireless);
         wired = findViewById(R.id.tile_wired);
         self = findViewById(R.id.tile_self);
-        settings = findViewById(R.id.tile_settings);
+        statusBox = findViewById(R.id.status_box);
         statusDot = findViewById(R.id.status_dot);
         statusText = (TextView) findViewById(R.id.status_text);
         minimize = findViewById(R.id.minimize);
 
-        setMain(wireless, IconView.WIFI, R.string.wireless);
-        setMain(wired, IconView.USB, R.string.wired);
-        setSmall(self, IconView.SELF, R.string.self_mode, R.string.self_mode_sub);
-        setSmall(settings, IconView.SLIDERS, R.string.settings, R.string.settings_sub);
+        ((ClockView) findViewById(R.id.clock)).setDateView((TextView) findViewById(R.id.date));
+        setMode(wireless, IconView.WIFI, R.string.wireless);
+        setMode(wired, IconView.USB, R.string.wired);
+        setMode(self, IconView.SELF, R.string.self_mode);
+        videoSummary = shortcut(R.id.quick_video, IconView.MONITOR, R.string.cat_video, SettingsActivity.VIDEO);
+        audioSummary = shortcut(R.id.quick_audio, IconView.SPEAKER, R.string.cat_audio, SettingsActivity.AUDIO);
+        bluetoothSummary = shortcut(R.id.quick_bluetooth, IconView.BLUETOOTH, R.string.cat_bluetooth, SettingsActivity.BLUETOOTH);
 
-        settings.setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+        findViewById(R.id.tile_settings).setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
+        statusBox.setOnClickListener(v -> Dialogs.info(this, getString(R.string.status_error), cm.detail()));
         self.setOnClickListener(v -> onSelfMode());
         wireless.setOnClickListener(v -> onWireless());
         wired.setOnClickListener(v -> onWired(null));
         minimize.setOnClickListener(v -> onMinimize());
-        handleUsbIntent(getIntent());
+        Intent launch = getIntent();
+        if (savedInstanceState == null && !cm.isBusy() && prefs.shouldShowSetup()
+                && !UsbManager.ACTION_USB_DEVICE_ATTACHED.equals(launch.getAction())
+                && !launch.hasExtra("connect_ip") && !launch.hasExtra("dump_threads")) {
+            SetupActivity.open(this, SetupActivity.Page.WELCOME);
+        }
+        handleUsbIntent(launch);
     }
 
     @Override
@@ -94,7 +106,10 @@ public class LauncherActivity extends Activity implements ConnectionManager.List
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         cm.setUiFocused(hasFocus); // a system dialog (USB permission) in front of us takes the focus
-        if (hasFocus) Insets.systemBars(getWindow());
+        if (hasFocus) {
+            Insets.systemBars(getWindow());
+            bluetoothSummary.setText(bluetoothStatus());
+        }
     }
 
     @Override
@@ -102,7 +117,12 @@ public class LauncherActivity extends Activity implements ConnectionManager.List
         super.onStart();
         String action = prefs.minimize();
         minimize.setVisibility("off".equals(action) ? View.GONE : View.VISIBLE);
+        minimize.setContentDescription(getString("close".equals(action) ? R.string.minimize_close : R.string.minimize));
         ((IconView) minimize.findViewById(R.id.minimize_icon)).setIcon("close".equals(action) ? IconView.CLOSE : IconView.MINIMIZE);
+        videoSummary.setText(getString(R.string.video_summary, prefs.res(), prefs.fps()));
+        audioSummary.setText(prefs.audioMedia()
+                ? (prefs.audioSpeech() ? R.string.audio_both : R.string.audio_media_only)
+                : (prefs.audioSpeech() ? R.string.audio_voice_only : R.string.off));
         cm.addListener(this);
         render();
     }
@@ -118,17 +138,12 @@ public class LauncherActivity extends Activity implements ConnectionManager.List
         render();
     }
 
-    @Override
-    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
-        super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == REQ_BT_ON && resultCode == RESULT_OK) onWireless();
-    }
-
     // ---- actions ---------------------------------------------------------------------------------
 
     private void onWired(UsbDevice device) {
         if (!cm.usbHostAvailable()) {
-            Dialogs.info(this, getString(R.string.wired), getString(R.string.wired_no_host));
+            Dialogs.info(this, getString(R.string.wired), getString(R.string.wired_no_host_help),
+                    R.string.setup_wireless, (d, w) -> SetupActivity.open(this, SetupActivity.Page.WIRELESS));
             return;
         }
         if (cm.isBusy()) {
@@ -144,41 +159,32 @@ public class LauncherActivity extends Activity implements ConnectionManager.List
         ProjectionActivity.open(this);
     }
 
-    @SuppressLint("MissingPermission") // Perms.hasBluetooth() checked first
+    private boolean manualReady() {
+        return ManualAddress.validHost(prefs.manualIp()) && prefs.manualPort() >= 1 && prefs.manualPort() <= 65535;
+    }
+
     private void onWireless() {
         if (cm.isBusy()) {
             ProjectionActivity.open(this);
             return;
         }
-        if (prefs.wirelessAuto() && cm.wirelessCapable()) {
-            if (!Perms.hasHotspot(this)) {
-                Perms.requestHotspot(this);
-                return;
-            }
-            BluetoothAdapter bt = BluetoothAdapter.getDefaultAdapter();
-            if (Build.VERSION.SDK_INT >= 33 && bt != null && !bt.isEnabled() && Perms.hasBluetooth(this)) {
-                // From API 33 apps cannot switch Bluetooth on themselves: the system asks the user.
-                startActivityForResult(new Intent(BluetoothAdapter.ACTION_REQUEST_ENABLE), REQ_BT_ON);
+        if (prefs.wirelessAuto()) {
+            String savedPhone = prefs.btPhone();
+            if (AutomaticSetup.check(this) != AutomaticSetup.READY ||
+                    (savedPhone != null && !new PairedPhones(this).contains(savedPhone))) {
+                SetupActivity.open(this, SetupActivity.Page.AUTOMATIC);
                 return;
             }
             cm.clearError();
             cm.startWireless();
-            if (cm.phase() == ConnectionManager.Phase.ERROR) {
-                Dialogs.info(this, getString(R.string.wireless), cm.detail());
+        } else {
+            if (!manualReady()) {
+                SetupActivity.open(this, SetupActivity.Page.WIRELESS);
                 return;
             }
-            ProjectionActivity.open(this);
-            return;
+            cm.clearError();
+            cm.connectTcp(prefs.manualIp(), prefs.manualPort());
         }
-        String ip = prefs.manualIp();
-        if (ip.isEmpty()) {
-            Intent i = new Intent(this, SettingsActivity.class);
-            i.putExtra(SettingsActivity.EXTRA_CATEGORY, SettingsActivity.WIRELESS);
-            startActivity(i);
-            return;
-        }
-        cm.clearError();
-        cm.connectTcp(ip, prefs.manualPort());
         ProjectionActivity.open(this);
     }
 
@@ -193,17 +199,17 @@ public class LauncherActivity extends Activity implements ConnectionManager.List
     }
 
     private void onSelfMode() {
+        if (cm.isBusy()) {
+            ProjectionActivity.open(this);
+            return;
+        }
         String reason = SelfMode.unavailableReason(this);
         if (reason != null) {
             Dialogs.info(this, getString(R.string.self_title), reason);
             return;
         }
-        if (cm.isBusy()) {
-            ProjectionActivity.open(this);
-            return;
-        }
         Intent aa = SelfMode.openAndroidAuto(this);
-        Dialogs.builder(this).setTitle(R.string.self_title).setMessage(R.string.self_howto)
+        Dialogs.builder(this, R.string.self_title).setMessage(R.string.self_howto)
                 .setNegativeButton(R.string.cancel, null)
                 .setNeutralButton(R.string.self_open_aa, (d, w) -> { if (aa != null) startActivity(aa); })
                 .setPositiveButton(R.string.connect, (d, w) -> {
@@ -213,82 +219,107 @@ public class LauncherActivity extends Activity implements ConnectionManager.List
                 }).show();
     }
 
+    private void openSettings(int category) {
+        startActivity(new Intent(this, SettingsActivity.class).putExtra(SettingsActivity.EXTRA_CATEGORY, category));
+    }
+
     // ---- rendering -----------------------------------------------------------------------------
 
+    private TextView shortcut(int id, int icon, int title, int category) {
+        View row = findViewById(id);
+        ((IconView) row.findViewById(R.id.icon)).setIcon(icon);
+        ((TextView) row.findViewById(R.id.label)).setText(title);
+        row.setOnClickListener(v -> openSettings(category));
+        return (TextView) row.findViewById(R.id.value);
+    }
+
+    @SuppressLint("MissingPermission") // Perms.hasBluetooth() checked before reading adapter state
+    private int bluetoothStatus() {
+        try {
+            BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
+            if (adapter == null) return R.string.bt_unavailable;
+            if (!Perms.hasBluetooth(this)) return R.string.bt_allow;
+            return adapter.isEnabled() ? R.string.on : R.string.off;
+        } catch (RuntimeException e) {
+            return R.string.unknown;
+        }
+    }
+
     private void render() {
-        Resources r = getResources();
         boolean usbHost = cm.usbHostAvailable();
         boolean phoneOnUsb = usbHost && cm.findUsbCandidate() != null;
-        boolean bt = DeviceInfo.hasBluetooth();
-        String manualIp = prefs.manualIp();
-        ConnectionManager.Phase p = cm.phase();
-        boolean busy = cm.isBusy();
-
-        boolean connected = cm.isConnected();
-        int wiredStatus = !usbHost ? R.string.wired_no_host
-                : connected && cm.isUsb() ? R.string.status_return
-                : busy && cm.isUsb() ? R.string.status_connecting
-                : phoneOnUsb ? R.string.wired_found : R.string.wired_plug_in;
-        boolean autoWireless = prefs.wirelessAuto() && cm.wirelessCapable();
-        String wirelessStatus = p == ConnectionManager.Phase.WIRELESS_WAITING ? getString(R.string.wireless_waiting)
-                : connected && !cm.isUsb() ? getString(R.string.status_return)
-                : busy && !cm.isUsb() ? getString(R.string.status_connecting)
-                : autoWireless ? getString(R.string.wireless_auto_waiting)
-                : !manualIp.isEmpty() ? getString(R.string.wireless_tap_manual, manualIp)
-                : bt ? getString(R.string.wireless_setup_first) : getString(R.string.wireless_no_bt);
-
-        // The accent tile follows the detected phone, as in the reference's two states.
-        styleMain(wireless, !phoneOnUsb, wirelessStatus, busy && !cm.isUsb());
-        styleMain(wired, phoneOnUsb, getString(wiredStatus), phoneOnUsb || (busy && cm.isUsb()));
-
-        String head;
-        int color;
-        boolean dot;
-        switch (p) {
-            case PROJECTING: // the launcher is showing, so nothing is being projected right now
-            case READY: head = getString(R.string.status_connected); color = R.color.fg; dot = true; break;
-            case ERROR: head = cm.detail() == null ? getString(R.string.status_error) : cm.detail(); color = R.color.danger; dot = false; break;
-            case RECONNECTING: head = getString(R.string.status_reconnecting); color = R.color.accent; dot = false; break;
-            case IDLE:
-                head = getString(phoneOnUsb ? R.string.status_phone_usb : R.string.status_no_phone);
-                color = phoneOnUsb ? R.color.fg : R.color.muted;
-                dot = phoneOnUsb;
-                break;
-            default: head = getString(R.string.status_connecting); color = R.color.fg; dot = false;
+        String wifiHint;
+        if (prefs.wirelessAuto()) {
+            wifiHint = getString(AutomaticSetup.check(this) == AutomaticSetup.READY
+                    ? R.string.wireless_auto_waiting : R.string.setup_resume);
+        } else {
+            wifiHint = manualReady() ? getString(R.string.wireless_tap_manual, prefs.manualIp())
+                    : getString(R.string.wireless_setup_first);
         }
-        statusText.setText(head);
-        statusText.setTextColor(r.getColor(color));
-        int ring = r.getColor(p == ConnectionManager.Phase.IDLE && !phoneOnUsb ? R.color.muted : R.color.accent);
-        Ui.dot(statusDot, ring, dot ? ring : 0);
+        int usbHint = !usbHost ? R.string.wired_no_host : phoneOnUsb ? R.string.wired_found : R.string.wired_plug_in;
+
+        // A live session takes precedence over another phone on the USB port.
+        View primary = phoneOnUsb ? wired : wireless;
+        if (cm.isBusy()) primary = cm.isUsb() ? wired : cm.isSelfMode() ? self : wireless;
+        styleMode(wireless, primary, wifiHint);
+        styleMode(wired, primary, getString(usbHint));
+        styleMode(self, primary, getString(Build.VERSION.SDK_INT < SelfMode.MIN_SDK_FOR_AA
+                ? R.string.self_needs_android : R.string.self_mode_sub));
+
+        int label;
+        int indicator = R.color.accent;
+        boolean details = false;
+        switch (cm.phase()) {
+            case PROJECTING:
+            case READY:
+                label = R.string.status_connected;
+                indicator = R.color.connected;
+                break;
+            case ERROR:
+                details = cm.detail() != null;
+                label = details ? R.string.status_error_details : R.string.status_error;
+                indicator = R.color.danger;
+                break;
+            case RECONNECTING:
+                label = R.string.status_reconnecting;
+                break;
+            case IDLE:
+                label = phoneOnUsb ? R.string.status_phone_usb : R.string.status_no_phone;
+                indicator = phoneOnUsb ? R.color.connected : R.color.muted;
+                break;
+            default:
+                label = R.string.status_connecting;
+        }
+        statusBox.setClickable(details);
+        statusBox.setFocusable(details);
+        String phone = cm.isConnected() && cm.session() != null ? cm.session().phoneLabel() : "";
+        statusText.setText(phone.isEmpty() ? getString(label) : getString(R.string.connected_to, phone));
+        statusText.setTextColor(getResources().getColor(indicator == R.color.connected ? R.color.fg : indicator));
+        int color = getResources().getColor(indicator);
+        Ui.dot(statusDot, color, indicator == R.color.muted ? 0 : color);
     }
 
-    private void setMain(View tile, int icon, int title) {
+    private void setMode(View tile, int icon, int title) {
         ((IconView) tile.findViewById(R.id.icon)).setIcon(icon);
         ((TextView) tile.findViewById(R.id.title)).setText(title);
     }
 
-    private void setSmall(View tile, int icon, int title, int sub) {
-        ((IconView) tile.findViewById(R.id.icon)).setIcon(icon);
-        ((TextView) tile.findViewById(R.id.title)).setText(title);
-        ((TextView) tile.findViewById(R.id.subtitle)).setText(sub);
-    }
-
-    /** Accent (golden) or dark variant of a large tile, as in the reference's two states. */
-    private void styleMain(View tile, boolean accent, String status, boolean ready) {
+    private void styleMode(View tile, View primary, String hint) {
+        boolean accent = tile == primary;
+        if (accent && cm.isBusy()) {
+            hint = getString(cm.isConnected() ? R.string.status_return
+                    : cm.phase() == ConnectionManager.Phase.WIRELESS_WAITING ? R.string.wireless_waiting
+                    : R.string.status_connecting);
+        }
         Resources r = getResources();
         int fg = r.getColor(accent ? R.color.on_accent : R.color.fg);
         int sub = r.getColor(accent ? R.color.on_accent_sub : R.color.muted);
         tile.setBackgroundResource(accent ? R.drawable.bg_tile_accent : R.drawable.bg_tile);
-        tile.findViewById(R.id.well).setBackgroundResource(accent ? R.drawable.bg_well_on_accent : R.drawable.bg_well);
         ((IconView) tile.findViewById(R.id.icon)).setColor(accent ? fg : r.getColor(R.color.accent));
-        Ui.ring(tile.findViewById(R.id.arrow_ring), sub);
         ((IconView) tile.findViewById(R.id.arrow)).setColor(sub);
         ((TextView) tile.findViewById(R.id.title)).setTextColor(fg);
-        ((TextView) tile.findViewById(R.id.subtitle)).setTextColor(fg);
-        TextView st = (TextView) tile.findViewById(R.id.status);
-        st.setText(status);
-        st.setTextColor(sub);
-        int ring = accent ? fg : r.getColor(R.color.muted);
-        Ui.dot(tile.findViewById(R.id.dot), ring, ready ? ring : 0);
+        TextView status = (TextView) tile.findViewById(R.id.status);
+        status.setText(hint);
+        status.setTextColor(sub);
     }
 }

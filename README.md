@@ -11,7 +11,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Android-4.1%2B-3ddc84" alt="Android 4.1+">
   <img src="https://img.shields.io/badge/minSdk-16-blue" alt="minSdk 16">
-  <img src="https://img.shields.io/badge/APK-~1%20MB-f5b83d" alt="APK about 1 MB">
+  <img src="https://img.shields.io/badge/APK-~1%20MB-ff9955" alt="APK about 1 MB">
   <img src="https://img.shields.io/badge/language-Java-orange" alt="Java">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
 </p>
@@ -60,19 +60,28 @@ megabytes of RAM, the kind of radio that never got Android Auto from its manufac
 
 ## Quick start
 
-1. Install the APK from [dist/](dist/) on the head unit:
+1. For the new setup guide, [build the current source](#building) and install the debug APK on the head unit.
 
    ```bash
-   adb install -r dist/openauto-0.5.0-release.apk
+   adb install -r app/build/outputs/apk/debug/app-debug.apk
    ```
 
-2. Plug the phone into the radio's USB port and tap **Wired**. Confirm the two USB dialogs; tick
-   "use by default" on the second one.
-3. Android Auto starts on the phone and shows up on the radio.
+2. Open OpenAuto and choose **Wireless**, **Wired** or **Self Mode**. **Skip setup** opens the dashboard.
+3. Use **Settings › General › Connection setup** to reopen the guide. On radios with existing settings,
+   the dashboard opens directly. USB attachment and scripted connection launches bypass the guide.
 
-No USB port that Android can see? Use [Wi-Fi](#wireless-by-ip-address) instead.
+Earlier release builds are available in [dist/](dist/).
+
+<p align="center">
+  <img src="docs/images/setup.png" width="48%" alt="First run with wireless, wired and Self Mode choices">
+  <img src="docs/images/wireless.png" width="48%" alt="Manual Wi-Fi instructions, phone IP, port and optional hotspot shortcut">
+</p>
 
 ## Connecting a phone
+
+The launcher highlights the active connection, or **Wired** when it detects a phone on USB.
+Tap **Video**, **Audio** or **Bluetooth** beside the clock to open those settings directly.
+The gear opens all settings. If a connection fails, tap **Details** for the full message.
 
 ### Wired (USB)
 
@@ -85,20 +94,31 @@ No USB port that Android can see? Use [Wi-Fi](#wireless-by-ip-address) instead.
 
 ### Wireless by IP address
 
-1. On the phone: Android Auto › tap the version number ten times › developer settings ›
-   **Start head unit server**.
-2. Put both devices on one network (for example the phone's hotspot).
-3. On the radio: Settings › Wireless › Manual connection, enter the phone's IP address and port 5277.
+1. Choose **Wireless › Manual Wi-Fi** in the guide, or **Settings › Wireless › Manual Wi-Fi**.
+   Open **Wi-Fi settings** and join the phone’s hotspot or the same Wi-Fi network as your phone.
+2. On the phone, open Android Auto settings. Tap **Version** ten times and confirm developer mode.
+   Open the menu and choose **Start head unit server**. See the [Android Auto head unit guide](https://developer.android.com/training/cars/testing/dhu).
+3. Enter the phone’s IP address or hostname. Leave the port at **5277** unless you changed it.
+   If the phone is hosting the network, tap the suggested gateway address when available.
+   On shared Wi-Fi, use the IP in the phone’s Wi-Fi details instead.
+4. **Save** stores the address for the Wireless tile. **Connect** saves it and starts the session.
+   After a failed attempt, choose **Try again** or **Wireless setup**. To clear the saved address,
+   open **Settings › Wireless › Forget address**.
 
 ### Automatic wireless (experimental)
 
-Needs a Bluetooth adapter that apps can use, the phone paired with the radio, and a hotspot the app
-can start. Settings › Wireless shows what is missing. The radio starts its hotspot, hands the Wi-Fi
-credentials to the phone over Bluetooth and waits for it on TCP 5288. By default any paired phone
-will do: the radio accepts whichever phone connects and reaches out to each paired phone every 20 s
-until one arrives. Settings › Bluetooth › Phone for wireless limits this to one phone.
-Commercial dongles also present a Bluetooth headset profile, which an app cannot do with public
-APIs; whether a phone connects without it is not verified.
+1. Open **Wireless › Automatic pairing**. The guide checks Bluetooth and hotspot support and asks for
+   the permissions required by this Android version. Android uses [Nearby devices or location access](https://developer.android.com/develop/connectivity/wifi/localonlyhotspot)
+   for a local hotspot.
+2. Open **Bluetooth settings**, pair the phone and return to the guide. Choose a paired phone or
+   leave **Any paired phone** selected. **Save** keeps this choice for the Wireless tile.
+3. Tap **Connect** to start the radio’s hotspot. With no paired devices you can choose **Wait for phone**
+   and pair while listening. If the radio cannot host the network, choose **Use manual Wi-Fi**.
+
+The radio sends the network details over Bluetooth and listens on TCP 5288. By default it tries
+paired phones every 20 seconds. Choosing a specific phone limits outgoing attempts to that phone.
+Commercial dongles also expose a Bluetooth headset profile. An app cannot register that profile
+using public APIs, so automatic pairing still needs verification on a physical radio and phone.
 
 ### Self Mode
 
@@ -114,12 +134,12 @@ launcher; Android Auto's own Exit entry returns to the launcher and keeps the co
 
 | Category | What it holds |
 |---|---|
-| General | Keep screen on, start when a phone is plugged in, system bars (keep the notch clear, hide only the status bar, full screen, normal), minimize button (minimize, close the app, or hidden), reset |
+| General | Connection setup, keep screen on, USB auto-start, system bars, minimize button, reset |
 | Video | Resolution, frame rate, DPI, screen fit, video output, decoder, day and night colours |
 | Audio | Media, navigation and assistant audio, microphone |
 | Input | Media keys, Back key behaviour |
 | Bluetooth | Adapter state, discoverable, phone for wireless |
-| Wireless | Automatic connection, hotspot, manual connection, reconnect |
+| Wireless | Current mode, guided setup, manual Wi-Fi, automatic pairing, reconnect, forget address |
 | Diagnostics | Everything needed to tell why something does not work |
 
 Head units differ, so three Video settings are there to adapt:
@@ -175,10 +195,11 @@ measurements and test logs: [docs/TEST-RESULTS.md](docs/TEST-RESULTS.md).
 | Problem | What to do |
 |---|---|
 | "The phone accepted the connection but did not answer" | Stop and start the head unit server in Android Auto's developer settings and keep the phone awake |
+| Sound cuts out or video slows down on Wi-Fi | Disconnect and open **Settings › Diagnostics › Connection log**. Check the last video and media entries for average FPS, audio buffer refills and dropped PCM frames. Include both entries when reporting the issue. |
 | Squeezed or shifted picture, or low frame rate | Settings › Video › Video output: try the next option |
 | Corrupt or missing picture | Settings › Video › Decoder: Software |
 | The phone is not found on USB | Settings › Diagnostics lists each USB device with a "phone / not a phone" verdict; switch the phone to file transfer |
-| Wired says "USB host not supported" | The radio's USB port is not wired to Android; use Wi-Fi |
+| Wired says "USB unavailable" | Android does not report USB host support. Tap **Wired**, then **Wireless setup** to set up Wi-Fi |
 
 To report a problem, collect logs while reproducing it:
 
@@ -225,7 +246,7 @@ production session against a real phone from the build machine and traces every 
 | `aa/` | framing, TLS, channels, session state machine, H.264 helpers |
 | `transport/` | USB accessory and TCP transports |
 | `media/` | video decoder, audio output, microphone |
-| `wireless/` | Bluetooth credential exchange, hotspot |
+| `wireless/` | Manual address validation, automatic setup checks, Bluetooth credential exchange, hotspot |
 | `ui/`, `settings/`, `diag/` | views, settings rows, diagnostics |
 | `src/main/cpp/` | JNI shim over the system's OpenSSL |
 

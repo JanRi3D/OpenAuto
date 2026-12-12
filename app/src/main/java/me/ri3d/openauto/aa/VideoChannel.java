@@ -36,7 +36,7 @@ public final class VideoChannel extends Channel implements Media.VideoOut.Feedba
             case Wire.AV_SETUP_REQUEST: {
                 boolean ok = out.open(s.cfg.videoWidth, s.cfg.videoHeight, s.cfg.fpsEnum == Wire.FPS_60 ? 60 : 30);
                 s.log("video: setup " + s.cfg.videoWidth + "x" + s.cfg.videoHeight + " -> " + (ok ? "OK" : "FAIL"));
-                w.reset().uint(1, ok ? Wire.AV_SETUP_OK : Wire.AV_SETUP_FAIL).uint(2, 1).uint(3, 0);
+                w.reset().uint(1, ok ? Wire.AV_SETUP_OK : Wire.AV_SETUP_FAIL).uint(2, s.cfg.videoWindow()).uint(3, 0);
                 s.send(id, false, Wire.AV_SETUP_RESPONSE, w);
                 if (ok) sendFocus(true, false);
                 break;
@@ -93,7 +93,7 @@ public final class VideoChannel extends Channel implements Media.VideoOut.Feedba
 
     /**
      * Acknowledges one unit. This is the stream's flow control: the phone sends at most max_unacked
-     * (we declare 1) units beyond what was acknowledged, so acknowledging when the decoder has taken
+     * units beyond what was acknowledged, so acknowledging when the decoder has taken
      * a unit makes the phone follow the decoder's pace instead of flooding it.
      */
     @Override

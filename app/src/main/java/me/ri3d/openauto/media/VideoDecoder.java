@@ -26,7 +26,7 @@ public final class VideoDecoder implements Media.VideoOut {
     private static final String TAG = "VideoDecoder";
 
     private final Object lock = new Object();
-    private final VideoQueue queue = new VideoQueue(6);
+    private final VideoQueue queue = new VideoQueue(VideoQueue.CAPACITY);
     private final MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
 
     /** How the video margins are removed when the Surface has the shape of the content area. */
@@ -64,7 +64,7 @@ public final class VideoDecoder implements Media.VideoOut {
             if (surface == s && this.crop == crop) return;
             this.crop = crop;
             Log.i(TAG, "surface " + (s == null ? "removed" : "set") + (opened ? " (stream open)" : " (no stream yet)"));
-            stopCodec();
+            if (surface != null) stopCodec(); // keep any units waiting for the first Surface
             surface = s;
             if (opened && s != null) startCodec();
         }
@@ -105,6 +105,9 @@ public final class VideoDecoder implements Media.VideoOut {
                 Log.e(TAG, error);
                 return false;
             }
+            // Hold the first keyframe while Android creates the Surface. The phone then waits for
+            // decoder acknowledgements once its window is full, without blocking audio or control.
+            queue.setOpen(true);
             if (surface != null) startCodec(); else Log.i(TAG, "stream open, waiting for a Surface");
             return true;
         }
@@ -141,6 +144,7 @@ public final class VideoDecoder implements Media.VideoOut {
             }
         }
         if (codec == null) {
+            queue.setOpen(false);
             error = names.isEmpty() ? "no H.264 decoder on this device" : "no decoder could start (" + failures + ")";
             Log.e(TAG, error);
             return;
@@ -149,7 +153,7 @@ public final class VideoDecoder implements Media.VideoOut {
             inputs = codec.getInputBuffers();
             configFed = false;
             running = true;
-            queue.setOpen(true); // from here on units are queued, beginning with the next keyframe
+            queue.setOpen(true); // also reopen after a Surface change or codec restart
             thread = new Thread(this::loop, "video-decoder");
             thread.start();
             Log.i(TAG, "decoder started " + width + "x" + height + " using " + codecName + ", input buffers of " + inputs[0].capacity() + " bytes" + (crop == CROP_SCALE ? ", cropping by scaling mode" : crop == CROP_STREAM ? ", cropping through the stream" : ""));
@@ -209,15 +213,19 @@ public final class VideoDecoder implements Media.VideoOut {
             while (running) {
                 VideoQueue.Unit u = queue.take(20);
                 if (u != null) {
-                    if (u.config) {
-                        feedConfig(c, u.data, u.len);
-                    } else {
-                        // A decoder started after the parameter sets went by gets the remembered ones first.
-                        byte[] config = queue.lastConfig();
-                        if (!configFed && config != null) feedConfig(c, config, config.length);
-                        feed(c, u.data, u.len, u.pts, 0);
+                    try {
+                        if (u.config) {
+                            feedConfig(c, u.data, u.len);
+                        } else {
+                            // A decoder started after the parameter sets went by gets the remembered ones first.
+                            byte[] config = queue.lastConfig();
+                            if (!configFed && config != null) feedConfig(c, config, config.length);
+                            feed(c, u.data, u.len, u.pts, 0);
+                        }
+                    } finally {
+                        // Keep the full queue capacity even if the surface disappears while feeding a unit.
+                        queue.done(u);
                     }
-                    queue.done(u); // acknowledged to the phone only now: the decoder sets the pace
                 }
                 drain(c);
             }

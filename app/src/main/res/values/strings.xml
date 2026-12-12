@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Provisional display name; change here only. -->
     <string name="app_name">OpenAuto</string>
-    <string name="android_auto">Android Auto</string>
     <string name="back">Back</string>
     <string name="settings">Settings</string>
 
@@ -10,8 +8,14 @@
     <string name="wireless">Wireless</string>
     <string name="wired">Wired</string>
     <string name="self_mode">Self Mode</string>
-    <string name="self_mode_sub">Use the head unit on its own</string>
-    <string name="settings_sub">Video, audio, connections</string>
+    <string name="self_mode_sub">Run on this device</string>
+    <string name="video_summary">%1$dp · %2$d fps</string>
+    <string name="audio_both">Media and voice</string>
+    <string name="audio_media_only">Media only</string>
+    <string name="audio_voice_only">Voice only</string>
+    <string name="bt_unavailable">Unavailable</string>
+    <string name="bt_allow">Allow access</string>
+    <string name="connected_to">Connected to %1$s</string>
 
     <!-- Header / tile status lines (only ever set from the real session state) -->
     <string name="status_no_phone">No phone connected</string>
@@ -19,17 +23,19 @@
     <string name="status_connecting">Connecting…</string>
     <string name="status_connected">Connected</string>
     <string name="status_error">Connection failed</string>
+    <string name="status_error_details">Connection failed · Details</string>
     <string name="wireless_waiting">Waiting for phone</string>
-    <string name="wireless_no_bt">Bluetooth not available to apps</string>
     <string name="wired_plug_in">Plug in a USB cable</string>
-    <string name="wired_found">Phone detected, tap to start</string>
-    <string name="wired_no_host">USB host not supported</string>
+    <string name="wired_found">Tap to start Android Auto</string>
+    <string name="wired_no_host">USB unavailable</string>
+    <string name="wired_no_host_help">This device does not support USB host mode. You can connect over Wi-Fi instead.</string>
     <string name="wired_permission">Waiting for USB permission</string>
 
     <!-- Self mode -->
     <string name="self_title">Self Mode</string>
-    <string name="self_unavailable_api">Unavailable: the Android Auto app needs Android 9 or newer. This device runs Android %1$s.</string>
-    <string name="self_unavailable_app">Unavailable: the Android Auto app (com.google.android.projection.gearhead) is not installed on this device.</string>
+    <string name="self_needs_android">Needs Android 9+</string>
+    <string name="self_unavailable_api">Self Mode needs Android 9 or newer. This device runs Android %1$s.</string>
+    <string name="self_unavailable_app">Install Android Auto on this device to use Self Mode.</string>
     <string name="self_howto">Open Android Auto settings on this device, enable developer settings (tap the version 10 times) and turn on “Start head unit server”. Then tap Self Mode again.</string>
     <string name="self_open_aa">Open Android Auto</string>
 
@@ -46,6 +52,7 @@
     <string name="on">On</string>
     <string name="off">Off</string>
     <string name="reconnect_note">Applies the next time a phone connects.</string>
+    <string name="video_reconnect_note">Reconnect to apply changes. Night mode updates immediately.</string>
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
     <string name="connect">Connect</string>
@@ -78,31 +85,33 @@
 
     <!-- Video -->
     <string name="set_resolution">Resolution</string>
-    <string name="set_resolution_desc">Picture size the phone sends</string>
+    <string name="set_resolution_desc">Video size sent by the phone</string>
     <string name="res_480">480p</string>
     <string name="res_720">720p</string>
     <string name="res_1080">1080p</string>
     <string name="res_unsupported">%1$s: this device’s H.264 decoder did not accept that size</string>
     <string name="set_fit">Screen fit</string>
-    <string name="set_fit_desc">Fill uses the whole screen; Bars shows the full picture with bars beside it</string>
+    <string name="set_fit_desc">Fill the screen or show the full picture with side bars</string>
     <string name="fit_fill">Fill</string>
     <string name="fit_bars">Bars</string>
     <string name="set_output">Video output</string>
-    <string name="set_output_desc">Squeezed or shifted picture: try the next one. Compatible is always right, but can be slow</string>
+    <string name="set_output_desc">Try another output if the picture looks stretched or off-centre. Compatible may be slower.</string>
     <string name="output_stream">Direct 2</string>
     <string name="output_auto">Auto</string>
     <string name="output_gpu">Compatible</string>
     <string name="output_direct">Direct</string>
     <string name="set_decoder">Decoder</string>
-    <string name="set_decoder_desc">Hardware is faster; try Software if the picture is broken</string>
+    <string name="set_decoder_desc">Use Software if hardware decoding distorts the picture</string>
     <string name="decoder_hw">Hardware</string>
     <string name="decoder_sw">Software</string>
     <string name="set_fps">Frame rate</string>
-    <string name="set_fps_desc">Higher is smoother, needs more power</string>
+    <string name="set_fps_desc">Smoother motion at 60 fps uses more power</string>
     <string name="fps_30">30 fps</string>
     <string name="fps_60">60 fps</string>
     <string name="set_dpi">Screen DPI</string>
-    <string name="set_dpi_desc">Lower fits more on the screen</string>
+    <string name="set_dpi_desc">Lower values fit more on screen</string>
+    <string name="dpi_increase">Increase screen DPI</string>
+    <string name="dpi_decrease">Decrease screen DPI</string>
     <string name="set_night">Night mode</string>
     <string name="set_night_desc">Colours Android Auto uses</string>
     <string name="night_day">Day</string>
@@ -142,15 +151,8 @@
     <string name="bt_pick_title">Choose a paired phone</string>
 
     <!-- Wireless -->
-    <string name="set_wireless_auto">Automatic connection</string>
-    <string name="set_wireless_auto_desc">Bluetooth handshake, then Wi-Fi projection</string>
     <string name="wireless_auto_needs_bt">Needs a Bluetooth adapter apps can use</string>
     <string name="wireless_auto_needs_ap">This device cannot start a Wi-Fi hotspot from an app</string>
-    <string name="set_hotspot">Head unit hotspot</string>
-    <string name="set_hotspot_desc">Network the phone joins for projection</string>
-    <string name="set_manual">Manual connection</string>
-    <string name="set_manual_desc">Enter the phone’s IP. Needs “Start head unit server” in Android Auto developer settings.</string>
-    <string name="manual_title">Connect to phone</string>
     <string name="manual_ip_hint">Phone IP address</string>
     <string name="manual_port_hint">Port</string>
     <string name="set_auto_reconnect">Reconnect automatically</string>
@@ -197,12 +199,13 @@
     <string name="err_aoa_timeout">The phone did not reappear in accessory mode. Unlock it and allow Android Auto, then try again.</string>
     <string name="err_usb_permission">USB permission was not granted</string>
     <string name="err_usb_detached">USB cable disconnected</string>
-    <string name="err_tcp">Could not reach %1$s:%2$d (%3$s). Is “Start head unit server” on and both devices on the same network?</string>
+    <string name="err_tcp">Could not reach %1$s. Check the phone’s IP address, join the same Wi-Fi and turn on “Start head unit server” in Android Auto.</string>
+    <string name="err_self_tcp">Turn on “Start head unit server” in Android Auto settings on this device.</string>
     <string name="err_credentials">Head unit certificate could not be loaded: %1$s</string>
     <string name="stopped_by_user">Stopped</string>
     <string name="notification_text">Android Auto session active</string>
-    <string name="wireless_tap_manual">Tap to connect to %1$s</string>
-    <string name="wireless_setup_first">Set up in Settings › Wireless</string>
+    <string name="wireless_tap_manual">Connect to %1$s</string>
+    <string name="wireless_setup_first">Set up wireless</string>
     <string name="diag_crypto">Encryption speed</string>
     <string name="diag_usb_list">USB devices</string>
     <string name="diag_log">Connection log</string>
@@ -211,13 +214,13 @@
     <string name="phase_reconnecting">Connection lost (%1$s). Reconnecting…</string>
     <string name="connection_failed">Connection failed: %1$s. Tap ✕ to go back.</string>
     <string name="status_reconnecting">Reconnecting…</string>
-    <string name="status_return">Connected, tap to return</string>
+    <string name="status_return">Return to Android Auto</string>
     <string name="phase_wireless_waiting">Waiting for the phone over Bluetooth…</string>
     <string name="err_bt_off">Bluetooth is off and could not be turned on</string>
     <string name="err_bt_none">This device has no Bluetooth adapter apps can use</string>
     <string name="err_hotspot_unsupported">This device cannot start a Wi-Fi hotspot from an app</string>
-    <string name="err_location_permission">Android 8 and newer need the location permission to start a hotspot</string>
-    <string name="wireless_auto_waiting">Tap to wait for a paired phone</string>
+    <string name="err_location_permission">Open Wireless setup to allow hotspot access</string>
+    <string name="wireless_auto_waiting">Use a paired phone</string>
     <string name="mic_permission">Allow microphone access</string>
     <string name="mic_permission_desc">Needed so the phone’s assistant can hear you</string>
 </resources>

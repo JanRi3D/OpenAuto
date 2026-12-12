@@ -57,6 +57,13 @@ be confirmed on hardware).
 
 - **Fact.** By IP address: the phone's "Start head unit server" developer setting listens on TCP
   5277 and the head unit connects to it. Both only need to share a network.
+- Manual Wi-Fi sessions request a [Wi-Fi lock](https://developer.android.com/reference/android/net/wifi/WifiManager#WIFI_MODE_FULL_LOW_LATENCY)
+  for low latency on API 29+ or high performance on older radios. This can use more power.
+  The projection service releases it on shutdown. Hotspot, USB and Self Mode skip the lock.
+- Both wireless modes allow up to three unacknowledged video messages and eight audio packets per
+  audio channel. At 30 fps this gives video 100 ms of headroom for replies. Each video message
+  can occupy two decoder slots when it includes parameter sets. USB and Self Mode keep the
+  single-message limit. See [the delayed-reply test](TEST-RESULTS.md#3c-shared-wi-fi-playback).
 - **Observed.** Automatic: the phone connects to the head unit over Bluetooth RFCOMM (UUID
   `4de17a00-52cb-11e6-bdf4-0800200c9a66`), receives Wi-Fi credentials and the head unit's address,
   joins that network and opens the session on TCP 5288. Open-source dongles also advertise a headset
@@ -80,9 +87,9 @@ be confirmed on hardware).
   by name, hardware first.
 - **Observed.** A real phone sends one keyframe per stream and only predicted frames after it. A
   coded frame must therefore never be dropped. Frames are acknowledged when the decoder has taken
-  them, which makes the phone follow the decoder's pace (`max_unacked`); after a late start or an
-  overflow everything up to the next keyframe is discarded and the phone is asked to restart the
-  stream through a video focus change (`VideoQueue`).
+  them, which makes the phone follow the decoder's pace (`max_unacked`). The queue holds the first
+  keyframe while Android creates the Surface. If a keyframe is missing or the queue overflows,
+  `VideoQueue` asks the phone to restart through a video focus change and skips to the next keyframe.
 - **Observed.** With video margins the phone lays out for the screen's shape and leaves the rest of
   the frame black. Three ways to crop the margins exist and none is honoured everywhere, so the
   method is a setting: a TextureView transform, the codec's scaling mode, or cropping fields written
@@ -90,8 +97,10 @@ be confirmed on hardware).
 
 ## 8. Memory
 
-- **Fact.** Queues are bounded and pooled: video 6 units, audio 16 chunks of 4 KiB. Decoder buffers
-  belong to the codec. On the API 16 emulator the process uses about 16 MiB while projecting.
+- Video uses six pooled units in addition to the codec's buffers. Each open audio channel has a
+  circular buffer for 600 ms of PCM (115,200 bytes at 48 kHz stereo), independent of packet size.
+  It absorbs bursts without waiting for space on the shared reader thread. AudioTrack keeps its
+  existing 500 ms playback cushion. The player can start draining the circular buffer immediately.
 
 ## 9. Build
 

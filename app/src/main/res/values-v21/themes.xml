@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="OpenAutoDialog" parent="android:Theme.Material.Dialog.Alert">
+        <item name="android:windowBackground">@drawable/bg_panel</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:buttonBarPositiveButtonStyle">@style/DialogAction</item>
+        <item name="android:textColorPrimary">@color/fg</item>
+        <item name="android:textColorSecondary">@color/segment_text</item>
+    </style>
+    <style name="DialogAction" parent="android:Widget.Material.Button.Borderless">
+        <item name="android:textColor">@color/accent</item>
+        <item name="android:minHeight">48dp</item>
+    </style>
+</resources>

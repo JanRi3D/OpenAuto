@@ -28,6 +28,16 @@ public final class Perms {
         }
     }
 
+    /** Android 13+ groups Bluetooth and hotspot access under one Nearby devices prompt. */
+    public static void requestPairing(Activity a) {
+        if (Build.VERSION.SDK_INT >= 33) {
+            a.requestPermissions(new String[]{"android.permission.BLUETOOTH_CONNECT",
+                    "android.permission.BLUETOOTH_ADVERTISE", "android.permission.NEARBY_WIFI_DEVICES"}, REQ_BT);
+        } else {
+            requestBluetooth(a);
+        }
+    }
+
     /** Location is what startLocalOnlyHotspot demands on API 26-32; NEARBY_WIFI_DEVICES from 33. */
     public static boolean hasHotspot(Context ctx) {
         if (Build.VERSION.SDK_INT < 26) return true;
@@ -37,7 +47,8 @@ public final class Perms {
 
     public static void requestHotspot(Activity a) {
         if (Build.VERSION.SDK_INT >= 33) a.requestPermissions(new String[]{"android.permission.NEARBY_WIFI_DEVICES"}, REQ_HOTSPOT);
-        else if (Build.VERSION.SDK_INT >= 26) a.requestPermissions(new String[]{Manifest.permission.ACCESS_FINE_LOCATION}, REQ_HOTSPOT);
+        else if (Build.VERSION.SDK_INT >= 26) a.requestPermissions(new String[]{
+                Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION}, REQ_HOTSPOT);
     }
 
     public static boolean hasMic(Context ctx) {

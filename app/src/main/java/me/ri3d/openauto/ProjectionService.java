@@ -7,8 +7,10 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.IBinder;
+import android.util.Log;
 
 /**
  * Foreground service that exists only while a session is alive, so the process keeps its priority
@@ -17,9 +19,11 @@ import android.os.IBinder;
 public class ProjectionService extends Service {
     private static final int NOTIFICATION_ID = 1;
     private static final String CHANNEL = "projection";
+    private static final String WIFI_CLIENT = "wifi_client";
+    private WifiManager.WifiLock wifiLock;
 
-    public static void start(Context ctx) {
-        Intent i = new Intent(ctx, ProjectionService.class);
+    public static void start(Context ctx, boolean wifiClient) {
+        Intent i = new Intent(ctx, ProjectionService.class).putExtra(WIFI_CLIENT, wifiClient);
         if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i); else ctx.startService(i);
     }
 
@@ -35,7 +39,32 @@ public class ProjectionService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        setWifiActive(intent != null && intent.getBooleanExtra(WIFI_CLIENT, false));
         return START_NOT_STICKY;
+    }
+
+    /** Keep Wi-Fi power saving from batching media while the radio is a client on a shared network. */
+    @SuppressWarnings("deprecation")
+    private void setWifiActive(boolean active) {
+        if (active == (wifiLock != null)) return;
+        try {
+            if (active) {
+                WifiManager wifi = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
+                if (wifi == null) return;
+                int mode = Build.VERSION.SDK_INT >= 29 ? WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                        : WifiManager.WIFI_MODE_FULL_HIGH_PERF;
+                WifiManager.WifiLock lock = wifi.createWifiLock(mode, "OpenAuto:projection");
+                lock.acquire();
+                wifiLock = lock;
+            } else {
+                WifiManager.WifiLock lock = wifiLock;
+                wifiLock = null;
+                lock.release();
+            }
+        } catch (RuntimeException e) {
+            // Some radios have a limited Wi-Fi service. Playback can continue without a lock.
+            Log.w("Connection", "Wi-Fi lock unavailable", e);
+        }
     }
 
     @SuppressWarnings("deprecation")
@@ -53,14 +82,15 @@ public class ProjectionService extends Service {
         }
         b.setContentTitle(getString(R.string.app_name))
                 .setContentText(getString(R.string.notification_text))
-                .setSmallIcon(android.R.drawable.stat_sys_data_bluetooth)
+                .setSmallIcon(R.drawable.ic_stat_openauto)
                 .setContentIntent(pi)
                 .setOngoing(true);
-        return Build.VERSION.SDK_INT >= 16 ? b.build() : b.getNotification();
+        return b.build();
     }
 
     @Override
     public void onDestroy() {
+        setWifiActive(false);
         stopForeground(true);
         super.onDestroy();
     }

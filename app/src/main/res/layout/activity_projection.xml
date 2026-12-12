@@ -19,7 +19,7 @@
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|left"
         android:layout_margin="@dimen/page_pad"
-        android:background="@drawable/bg_back"
+        android:background="@drawable/bg_panel"
         android:paddingLeft="18dp"
         android:paddingTop="12dp"
         android:paddingRight="18dp"
@@ -28,15 +28,17 @@
         android:textSize="@dimen/status_text"
         app:font="medium" />
 
+    <include layout="@layout/wireless_status" />
+
     <FrameLayout
         android:id="@+id/close"
         android:layout_width="@dimen/back_h"
         android:layout_height="@dimen/back_h"
         android:layout_gravity="top|right"
         android:layout_margin="@dimen/gap_h"
-        android:alpha="0.6"
         android:background="@drawable/bg_back"
         android:clickable="true"
+        android:contentDescription="@string/back"
         android:focusable="true">
 
         <me.ri3d.openauto.ui.IconView

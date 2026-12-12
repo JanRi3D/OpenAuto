@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_panel"
+    android:orientation="vertical"
+    android:padding="@dimen/setup_form_pad">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginRight="@dimen/gap_h"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <me.ri3d.openauto.ui.BarlowText
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:labelFor="@+id/manual_host"
+                android:text="@string/manual_ip_hint"
+                android:textColor="@color/fg"
+                android:textSize="@dimen/seg_text"
+                app:font="semibold" />
+
+            <EditText
+                android:id="@id/manual_host"
+                style="@style/SetupInput"
+                android:hint="@string/setup_ip_example"
+                android:importantForAutofill="no"
+                android:imeOptions="actionNext|flagNoExtractUi"
+                android:inputType="textUri|textNoSuggestions"
+                android:nextFocusForward="@+id/manual_port" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="84dp"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <me.ri3d.openauto.ui.BarlowText
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:labelFor="@id/manual_port"
+                android:text="@string/manual_port_hint"
+                android:textColor="@color/fg"
+                android:textSize="@dimen/seg_text"
+                app:font="semibold" />
+
+            <EditText
+                android:id="@id/manual_port"
+                style="@style/SetupInput"
+                android:hint="@string/manual_port_hint"
+                android:importantForAutofill="no"
+                android:imeOptions="actionDone|flagNoExtractUi"
+                android:inputType="number" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <me.ri3d.openauto.ui.BarlowText
+        android:id="@+id/field_message"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/setup_option_pad"
+        android:text="@string/setup_ip_help"
+        android:textColor="@color/muted"
+        android:textSize="@dimen/row_desc"
+        app:font="medium" />
+
+    <me.ri3d.openauto.ui.BarlowText
+        android:id="@+id/gateway"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_segment"
+        android:focusable="true"
+        android:gravity="center"
+        android:minHeight="@dimen/seg_h"
+        android:textColor="@color/accent"
+        android:textSize="@dimen/row_desc"
+        android:visibility="gone"
+        app:font="semibold" />
+</LinearLayout>

@@ -1,6 +1,7 @@
 package me.ri3d.openauto.aa;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
@@ -65,6 +66,25 @@ public class FakePhoneTest {
         }
     }
 
+    @Test public void delayedRepliesAllowSteadyWifiButStillBoundOutstandingWork() {
+        Session.Config cfg = new Session.Config();
+        cfg.wifi = true;
+        checkCadence(cfg.videoWindow(), 1_000_000_000L / 30);
+        checkCadence(cfg.audioWindow(), 512_000_000_000L / 48000);
+    }
+
+    private static void checkCadence(int limit, long periodNs) {
+        FakePhone.Window window = new FakePhone.Window();
+        window.limit = limit;
+        for (int i = 0; i < 120; i++) {
+            long now = i * periodNs;
+            assertFalse("sender stalled at packet " + i, window.full(i, now));
+            window.acknowledge(now + 65_000_000L);
+        }
+        // Even a long stall can never make the sender run beyond the negotiated limit.
+        assertTrue(window.full(120 + limit, 200 * periodNs));
+    }
+
     @Test(timeout = 30000)
     public void fullStartupVideoAudioMicAndShutdown() throws Exception {
         TlsCredentials creds = LoopbackTlsServer.testCredentials();
@@ -78,6 +98,7 @@ public class FakePhoneTest {
         final CountDownLatch projecting = new CountDownLatch(1), closed = new CountDownLatch(1), routed = new CountDownLatch(1);
         final String[] closeReason = new String[1], turn = new String[1];
         Session.Config cfg = new Session.Config();
+        cfg.wifi = true;
         cfg.pingIntervalMs = 200;
         Session.Listener l = new Session.Listener() {
             public void onState(Session s, Session.State state, String detail) {
@@ -123,6 +144,8 @@ public class FakePhoneTest {
         assertEquals(1, media.videoFrames);
         assertEquals(100_000, media.videoBytes);
         assertEquals(3840, media.mediaAudioBytes);
+        assertEquals(3, phone.videoWindow.limit);
+        assertEquals(8, phone.audioWindow.limit);
         assertTrue(media.micOpened);
         assertTrue(media.audioOpens.toString(), media.audioOpens.contains("4:48000x2"));
         assertTrue(phone.events.toString(), phone.events.contains("video-focused"));
@@ -155,6 +178,10 @@ public class FakePhoneTest {
         Session session = new Session(TcpTransport.connect("127.0.0.1", server.getLocalPort(), 2000), creds, new Session.Config(), new StubMedia(), l);
         session.start();
         assertTrue(ready.await(10, TimeUnit.SECONDS));
+        assertTrue(phone.mediaAcked.await(5, TimeUnit.SECONDS));
+        assertTrue(phone.audioAcked.await(5, TimeUnit.SECONDS));
+        assertEquals(1, phone.videoWindow.limit);
+        assertEquals(1, phone.audioWindow.limit);
         session.requestShutdown("stopped by test");
         assertTrue(closed.await(5, TimeUnit.SECONDS));
         assertEquals("stopped by test", reason[0]);

@@ -8,7 +8,7 @@ framing code with a JSSE TLS server. It proves this side of the protocol, not Go
 
 | Area | Status | Evidence |
 |---|---|---|
-| Type B launcher UI | done | Screenshot on API 16 emulator 1024x600 matches reference layout |
+| Launcher and guided connection setup | done on emulators | First run, skip, reopen, manual address validation, saved mode and retries checked on API 16 and API 37. [Welcome](images/setup.png) and [Wi-Fi](images/wireless.png) |
 | Settings (sidebar + panel, 6 categories + Diagnostics) | done | API 16 emulator |
 | Diagnostics screen (+ connection log) | done | Values read from platform APIs on API 16 emulator |
 | Decoder capability probe (gates resolution choices) | done | Emulator software decoder accepts 480p/720p/1080p |
@@ -34,8 +34,9 @@ framing code with a JSSE TLS server. It proves this side of the protocol, not Go
 | Minimize button on the start screen (minimize, end the session and close, or hidden) | done | Android 16 and 4.1 emulators |
 | Reconnect after unexpected drop (USB/TCP: 3 attempts, 2/4/6 s; wireless: keep hotspot, wait again) | done vs fake phone (TCP) | Emulator: drop -> RECONNECTING -> PROJECTING within ~4 s, screen stays up |
 | Memory pressure logging (onTrimMemory) | built | |
-| Automatic wireless (BT RFCOMM server + credential exchange + hotspot + TCP 5288; any paired phone or one chosen; outgoing RFCOMM trigger retried every 20 s until the phone reaches TCP; Bluetooth switched on without blocking the UI, by the system prompt on Android 13+; a hotspot the system withdraws ends the wait with an error; the hotspot's address preferred over a Wi-Fi client's on wlan0) | built, unverified | JVM tests of the RFCOMM exchange, of the trigger (`WirelessTriggerTest`) and of the address choice (`HotspotAddressTest`); emulator has no Bluetooth; never run with a real phone; HSP trigger impossible from an app (see DESIGN §5) |
+| Automatic wireless (Bluetooth, hotspot, TCP 5288) | experimental | API 37 emulator verified Nearby devices permission, Bluetooth setup and fallback to manual Wi-Fi after a hotspot failure. API 16 emulator verified fallback without Bluetooth. JVM tests cover the RFCOMM exchange, outgoing trigger and address selection. Pairing and projection on physical devices remain unverified (see DESIGN §5) |
 | Self Mode (loopback 5277 on Android 9+) | built | Needs a device with the Android Auto app |
 | Real phone acceptance, manual Wi-Fi mode | done on emulator | 30.1 fps, audio, pings, clean stop; four defects found and fixed |
+| Wireless playback with delayed replies and audio bursts | tested with a scripted phone | 720p at 30 fps on API 16 and 37 emulators. See [measurements and limitations](TEST-RESULTS.md#3c-shared-wi-fi-playback). Physical Wi-Fi testing is still open. |
 | Real phone acceptance on a physical radio | two runs done; speed, picture shape and wired mode confirmed; fixes for video artifacts, audio-only sessions and the USB permission wait not yet confirmed there | TEST-RESULTS §4b, §4c. Automatic wireless and the microphone are still unexercised there |
 | Phone calls, steering-wheel keys, boot autostart | not planned | |

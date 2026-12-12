@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_row_action"
+    android:clickable="true"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingLeft="@dimen/toolbar_gap"
+    android:paddingRight="4dp">
+
+    <me.ri3d.openauto.ui.IconView
+        android:id="@+id/icon"
+        android:layout_width="@dimen/nav_icon"
+        android:layout_height="@dimen/nav_icon"
+        app:iconColor="@color/accent" />
+
+    <me.ri3d.openauto.ui.BarlowText
+        android:id="@+id/label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="@dimen/nav_icon_gap"
+        android:includeFontPadding="false"
+        android:textColor="@color/fg"
+        android:textSize="@dimen/nav_text"
+        app:font="semibold" />
+
+    <me.ri3d.openauto.ui.BarlowText
+        android:id="@+id/value"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="6dp"
+        android:layout_marginRight="@dimen/nav_icon_gap"
+        android:layout_weight="1"
+        android:gravity="right"
+        android:includeFontPadding="false"
+        android:textColor="@color/muted"
+        android:textSize="@dimen/status_text"
+        app:font="medium" />
+
+    <me.ri3d.openauto.ui.IconView
+        android:layout_width="@dimen/nav_icon"
+        android:layout_height="@dimen/nav_icon"
+        app:icon="chevron"
+        app:iconColor="@color/muted" />
+</LinearLayout>

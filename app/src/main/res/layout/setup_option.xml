@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_tile"
+    android:focusable="true"
+    android:gravity="center_vertical"
+    android:minHeight="@dimen/setup_option_height"
+    android:orientation="horizontal"
+    android:paddingLeft="@dimen/panel_pad"
+    android:paddingTop="@dimen/setup_option_pad"
+    android:paddingRight="@dimen/nav_pad"
+    android:paddingBottom="@dimen/setup_option_pad">
+
+    <me.ri3d.openauto.ui.IconView
+        android:id="@+id/icon"
+        android:layout_width="@dimen/tile_icon"
+        android:layout_height="@dimen/tile_icon"
+        app:iconColor="@color/accent"
+        app:iconStroke="1.8" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginLeft="@dimen/panel_pad"
+        android:layout_marginRight="@dimen/nav_icon_gap"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <me.ri3d.openauto.ui.BarlowText
+            android:id="@+id/title"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/fg"
+            android:textSize="@dimen/row_title"
+            app:font="semibold" />
+
+        <me.ri3d.openauto.ui.BarlowText
+            android:id="@+id/status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:textColor="@color/muted"
+            android:textSize="@dimen/row_desc"
+            app:font="medium" />
+    </LinearLayout>
+
+    <me.ri3d.openauto.ui.IconView
+        android:id="@+id/arrow"
+        android:layout_width="@dimen/arrow_icon"
+        android:layout_height="@dimen/arrow_icon"
+        app:icon="chevron"
+        app:iconColor="@color/muted" />
+</LinearLayout>
