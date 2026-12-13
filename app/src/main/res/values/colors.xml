@@ -2,6 +2,9 @@
 <resources>
     <color name="bg">#0B1424</color>
     <color name="bg_top">#142137</color>
+    <color name="settings_rail">#101D30</color>
+    <color name="settings_surface">#162439</color>
+    <color name="settings_line">#263851</color>
     <color name="fg">#F6F8FF</color>
     <color name="muted">#B1C0D6</color>
     <color name="accent">#FFA260</color>

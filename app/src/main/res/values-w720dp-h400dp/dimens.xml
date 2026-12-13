@@ -15,8 +15,14 @@
     <dimen name="back_h">50dp</dimen>
     <dimen name="back_radius">25dp</dimen>
     <dimen name="back_icon">25dp</dimen>
-    <dimen name="nav_w">172dp</dimen>
-    <dimen name="nav_gap">5dp</dimen>
+    <dimen name="settings_pad">10dp</dimen>
+    <dimen name="settings_gutter">18dp</dimen>
+    <dimen name="settings_row_h">74dp</dimen>
+    <dimen name="settings_heading">14dp</dimen>
+    <dimen name="settings_header">60dp</dimen>
+    <dimen name="settings_clock">19dp</dimen>
+    <dimen name="nav_w">196dp</dimen>
+    <dimen name="nav_gap">2dp</dimen>
     <dimen name="nav_text">18dp</dimen>
     <dimen name="nav_icon">22dp</dimen>
     <dimen name="nav_radius">14dp</dimen>

@@ -71,7 +71,12 @@ public final class ConnectionManager implements Session.Listener {
     private static final String ACTION_NAV = "me.ri3d.openauto.NAV";
     private static final int SWITCH_TIMEOUT_MS = 10000;
 
-    public enum Phase { IDLE, USB_PERMISSION, USB_SWITCHING, HOTSPOT, WIRELESS_WAITING, CONNECTING, VERSION, HANDSHAKE, DISCOVERY, READY, PROJECTING, RECONNECTING, ERROR }
+    public enum Phase {
+        IDLE, USB_PERMISSION, USB_SWITCHING, HOTSPOT, WIRELESS_WAITING, CONNECTING, VERSION,
+        HANDSHAKE, DISCOVERY, READY, PROJECTING, RECONNECTING, ERROR;
+
+        boolean waitingForWirelessPhone() { return this == HOTSPOT || this == WIRELESS_WAITING; }
+    }
 
     public interface Listener {
         void onConnectionChanged(ConnectionManager m);
@@ -242,6 +247,25 @@ public final class ConnectionManager implements Session.Listener {
         return usb != null && app.getPackageManager().hasSystemFeature(PackageManager.FEATURE_USB_HOST);
     }
 
+    static boolean canAutoStartUsb(Phase phase, boolean enabled, int flags) {
+        // A cable takes priority while still waiting for a wireless phone. Once a connection
+        // starts, its own receiver handles re-enumeration without relaunching the dashboard.
+        return enabled && (flags & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0
+                && (phase == Phase.IDLE || phase == Phase.ERROR || phase.waitingForWirelessPhone());
+    }
+
+    /** Recheck the device and grant as the phone may disappear between the chooser and launcher. */
+    UsbDevice autoStartPhone(Intent intent) {
+        if (!canAutoStartUsb(phase, prefs.autoStart(), intent.getFlags()) || !usbHostAvailable()) return null;
+        Object extra = intent.getParcelableExtra(UsbManager.EXTRA_DEVICE);
+        if (!(extra instanceof UsbDevice)) return null;
+        UsbDevice attached = (UsbDevice) extra;
+        UsbDevice live = usb.getDeviceList().get(attached.getDeviceName());
+        if (live == null || live.getVendorId() != attached.getVendorId() || live.getProductId() != attached.getProductId()
+                || !UsbKinds.looksLikePhone(live) || !usb.hasPermission(live)) return null;
+        return live;
+    }
+
     /** Starts the wired flow with the given device, or with the first candidate found. */
     public void connectUsb(UsbDevice device) {
         if (isBusy()) return;
@@ -283,7 +307,7 @@ public final class ConnectionManager implements Session.Listener {
         permissionDevice = device.getDeviceName();
         permissionAsked = false;
         permissionSince = System.currentTimeMillis();
-        if (!Aoa.isAccessory(device)) requestUsbPermission(device); // nobody else asks for an ordinary device
+        if (!Aoa.isAccessory(device)) requestUsbPermission(device);
         main.postDelayed(permissionPoll, 300);
     }
 

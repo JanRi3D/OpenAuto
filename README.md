@@ -44,6 +44,10 @@ megabytes of RAM, the kind of radio that never got Android Auto from its manufac
 
 ## Features
 
+In **0.14.0**, OpenAuto can start when you plug in a phone while the radio app is on screen.
+The redesigned [Settings](#settings) page puts [USB startup](#wired-usb) at the top and
+groups advanced video, audio and wireless controls under **Expert**.
+
 | | |
 |---|---|
 | **Three ways to connect** | USB cable, Wi-Fi by IP address, or automatic wireless over Bluetooth with a hotspot or Wi-Fi Direct (experimental) |
@@ -63,7 +67,7 @@ megabytes of RAM, the kind of radio that never got Android Auto from its manufac
 
 ## Quick start
 
-1. [Download the signed v0.13.1 APK](https://github.com/JanRi3D/OpenAuto/releases/download/v0.13.1/openauto-0.13.1-release.apk)
+1. [Download the signed v0.14.0 APK](https://github.com/JanRi3D/OpenAuto/releases/download/v0.14.0/openauto-0.14.0-release.apk)
    and install it on the radio.
 2. Open OpenAuto. **Test video playback** runs short clips at 480p, 720p and 1080p on the radio.
    Apply the suggested resolution at 30 fps or close to keep your settings. You can repeat this under **Settings › Video**.
@@ -86,12 +90,19 @@ The gear opens all settings. If a connection fails, tap **Details** for the full
 
 ### Wired (USB)
 
-1. The radio must expose USB host mode to Android: Settings › Diagnostics › "USB host" must say Yes.
-2. Plug the phone in and tap **Wired**. Android asks for USB permission, the phone switches to
-   accessory mode, and Android asks whether to open OpenAuto for that device. Tick "use by default"
-   there and later connections need no dialog for that step.
-3. A phone in "charging only" mode that shows no MTP, PTP, ADB or tethering interface is not
-   recognised; switch it to file transfer once.
+1. Check that the radio reports **USB host › Yes** in Diagnostics. Leave **Settings › General ›
+   Start on USB connection** on (the default). This works independently of **Open after boot**
+   and the wireless **Connect on launch** setting.
+2. Unlock the phone and plug it in with a data cable. On the radio, choose **OpenAuto** and
+   **Always** or **Use by default** when Android asks. If you see a USB notification instead,
+   tap it first. Android may ask again when the phone switches to accessory mode.
+3. On later connections, Android can bring OpenAuto to the front from the radio app and start
+   projection. USB takes priority while OpenAuto is waiting for a wireless phone. It leaves an
+   active connection alone. To start manually, turn the option off and tap **Wired** on the dashboard.
+
+If nothing opens, select **File transfer** on the phone and reconnect. A charging-only connection
+without a recognised USB interface cannot trigger startup. If the radio does not offer a USB app
+chooser, open OpenAuto and tap **Wired**.
 
 ### Wireless by IP address
 
@@ -148,7 +159,7 @@ buffered music and, when available, the shared Wi-Fi signal. The overlay passes 
 
 - **Settings › Audio › Adaptive Wi-Fi audio** is on by default. It adjusts the music buffer to
   absorb late packets and corrects timing gradually. For a shared network, start with 720p at 30 fps.
-- **AAC music over Wi-Fi** under Audio is experimental. The switch is off by default, but
+- **AAC music over Wi-Fi** under Expert is experimental. The switch is off by default, but
   **Adaptive Wi-Fi quality** can request AAC on a limited link. It reduces music
   bandwidth on compatible phones. A decoder error triggers one reconnect with PCM.
   Voice and guidance keep using PCM. Reconnect after changing either audio setting.
@@ -160,7 +171,7 @@ buffered music and, when available, the shared Wi-Fi signal. The overlay passes 
 ## Dashboard and projection in 0.13.0
 
 Choose **System**, **English** or **Deutsch** in **Settings › General › Language**.
-Open **General › Dashboard** for the accent colour, 24-hour clock, night dimming and shortcuts.
+Open **Settings › Dashboard** for the accent colour, 24-hour clock, night dimming and shortcuts.
 
 - Hold the mixer button during projection or enable the **Quick settings button** at the lower
   left. From there you can change brightness, show live stats, switch phones or end a session.
@@ -179,12 +190,12 @@ Open **General › Dashboard** for the accent colour, 24-hour clock, night dimmi
 
 ## Sound and calls in 0.12.0
 
-Under **Settings › Audio**, music, spoken directions and alerts can each use a different Android
+Under **Settings › Expert**, music, spoken directions and alerts can each use a different Android
 volume stream. **Pause other audio** asks for audio focus during playback. These settings depend
 on the radio firmware. The microphone can use speech recognition, raw microphone or voice chat
 input, with optional echo cancellation, noise suppression and gain control. Reconnect after changes.
 
-Enable **Make room for calls** to mute projection audio and release the assistant microphone during
+Under **Settings › Audio**, enable **Make room for calls** to mute projection audio and release the assistant microphone during
 a phone call. Optionally keep the projection visible. Call sound remains on the phone or the existing
 Bluetooth hands-free connection. **Android media controls** shares title, artist and artwork with the
 radio’s Android media session on Android 5+. Both features are opt-in and exclude Self Mode.
@@ -202,7 +213,7 @@ phone has subscribed to GPS and projection is in the foreground.
   fallback, or grant display-over-apps access for direct launch on compatible radios.
 - **Connect on launch** also works with automatic pairing. Enable it separately to start
   projection when OpenAuto opens. The dashboard offers three seconds to cancel.
-- **Wireless › Automatic pairing network** can create a temporary Wi-Fi Direct group in place
+- **Expert › Automatic pairing network** can create a temporary Wi-Fi Direct group in place
   of the hotspot. It still uses Bluetooth. Android 10+ can request 5 GHz first. Actual band
   selection is up to the driver. This experimental mode may disconnect shared Wi-Fi.
   Keep **Manual Wi-Fi** for an existing shared network.
@@ -213,7 +224,7 @@ phone has subscribed to GPS and projection is in the foreground.
 720p/30 and requests AAC on Android 5 and newer. It preserves your saved video settings.
 After repeated music gaps, buffer refills or decoder restarts, the next connection to that
 endpoint tries a lower resolution, down to 480p. Turn the option off to use fixed settings.
-Under **Video › Wi-Fi video codec**, H.265 is optional on compatible radios. OpenAuto retries
+Under **Expert › Wi-Fi video codec**, H.265 is optional on compatible radios. OpenAuto retries
 with H.264 if the first picture fails after discovery. USB and Self Mode stay on H.264.
 
 **Diagnostics** offers a shareable last Wi-Fi playback report. The live overlay shows frame age,
@@ -271,18 +282,27 @@ map a physical button to **Audio mixer**. The on-screen shortcut is off by defau
 
 ## Settings
 
+The gear opens **General** with USB startup at the top. The dashboard shortcuts still open their
+own categories. **Expert** requires a four-digit code each time you enter. Changes persist after
+you leave, but the controls lock when you switch categories or leave Settings.
+
+If a change affects video, audio or pairing, choose **General › Help and reset › Restore expert
+defaults** and reconnect before reporting an issue. This option appears when expert settings
+have been saved. It works without the code and keeps saved phones and everyday settings.
+
 | Category | What it holds |
 |---|---|
+| General | USB auto-start, startup triggers, language, connection setup, keep screen on, radio GPS, system bars, minimize button, reset |
 | Dashboard | Colours, clock, dimming, quick settings, picture-in-picture, floating launcher, Home app choice |
-| General | Language, dashboard, startup triggers, connection setup, keep screen on, radio GPS, USB auto-start, system bars, minimize button, reset |
-| Video | Resolution, frame rate, DPI, screen fit, video output, decoder, day and night colours, playback test |
-| Audio | Routing, call handling, media session, mixer and shortcut, media, adaptive Wi-Fi audio, AAC, navigation and assistant audio, microphone |
+| Video | Resolution, frame rate, DPI, screen fit, day and night colours, playback test |
+| Audio | Call handling, media session, mixer and shortcut, media, adaptive Wi-Fi audio, navigation and assistant audio, microphone |
 | Input | Two-finger swipes, media keys, Back key behaviour, button mapping, rotary and direction keys |
 | Bluetooth | Adapter state, discoverable, phone for wireless |
-| Wireless | Adaptive quality, saved phones, Wi-Fi Direct, guided setup, manual Wi-Fi, connect on launch, phone discovery, automatic pairing, reconnect, resume music, forget address |
+| Wireless | Adaptive quality, saved phones, guided setup, manual Wi-Fi, connect on launch, phone discovery, automatic pairing, reconnect, resume music, forget address |
 | Diagnostics | Last Wi-Fi report, live playback stats, device information, decoder details and connection log |
+| Expert | Video output and decoder, Wi-Fi codecs, audio routing and focus, microphone source and effects, Wi-Fi Direct and band preference |
 
-Head units differ, so three Video settings are there to adapt:
+These picture settings can help with differences between head units.
 
 | Setting | Default | Change it when |
 |---|---|---|
@@ -339,8 +359,8 @@ and [measurements and limitations](docs/TEST-RESULTS.md#projection-and-audio-in-
 |---|---|
 | "The phone accepted the connection but did not answer" | Stop and start the head unit server in Android Auto's developer settings and keep the phone awake |
 | Sound cuts out or video slows down on Wi-Fi | Turn on **Settings › Diagnostics › Live playback stats**. After disconnecting, include the final video, media and longest gaps entries from **Connection log** when reporting the issue. |
-| Squeezed or shifted picture, or low frame rate | Settings › Video › Video output: try the next option |
-| Corrupt or missing picture | Settings › Video › Decoder: Software |
+| Squeezed or shifted picture, or low frame rate | Try **Video › Screen fit** first. Video output overrides are in **Expert**. |
+| Corrupt or missing picture | Run the playback test in **Video**. The Software decoder is in **Expert**. |
 | Android Auto is active but USB shows no picture | OpenAuto requests a fresh frame after three seconds. If the picture stays blank, tap **Restart video** or open **Diagnostics** and check the USB video entries in the connection log. |
 | **Make discoverable** cannot open the Bluetooth dialog | OpenAuto tries the system Bluetooth settings. If the radio also lacks that screen, pair the phone in the radio’s Bluetooth app or use **Manual Wi-Fi**. |
 | The phone is not found on USB | Settings › Diagnostics lists each USB device with a "phone / not a phone" verdict; switch the phone to file transfer |

@@ -40,9 +40,15 @@ public final class Rows {
         protected void onMeasure(int widthSpec, int heightSpec) {
             if (getChildCount() == 2 && !(getChildAt(1) instanceof IconView)) {
                 View control = getChildAt(1);
-                int natural = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
-                control.measure(natural, natural);
-                int remaining = MeasureSpec.getSize(widthSpec) - control.getMeasuredWidth();
+                int width = MeasureSpec.getSize(widthSpec) - getPaddingLeft() - getPaddingRight();
+                int remaining = width - px(getContext(), R.dimen.gap_v);
+                if (control instanceof Choices) {
+                    remaining -= ((Choices) control).fit(width);
+                } else {
+                    int natural = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+                    control.measure(natural, natural);
+                    remaining -= control.getMeasuredWidth();
+                }
                 boolean stack = remaining < 10 * px(getContext(), R.dimen.row_title);
                 if (stack != (getOrientation() == VERTICAL)) {
                     setOrientation(stack ? VERTICAL : HORIZONTAL);
@@ -60,11 +66,17 @@ public final class Rows {
     /** A row shell. The control is child index 1. */
     public static LinearLayout row(Context c, CharSequence title, CharSequence desc) {
         LinearLayout row = new SettingRow(c);
+        addLabel(row, title, desc);
+        return row;
+    }
+
+    static void addLabel(LinearLayout row, CharSequence title, CharSequence desc) {
+        Context c = row.getContext();
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setBaselineAligned(false);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(px(c, R.dimen.row_h));
-        int pv = px(c, R.dimen.gap_h);
+        row.setMinimumHeight(px(c, R.dimen.settings_row_h));
+        int pv = px(c, R.dimen.settings_row_pad);
         row.setPadding(0, pv, 0, pv);
 
         LinearLayout text = new LinearLayout(c);
@@ -82,7 +94,6 @@ public final class Rows {
             dlp.topMargin = px(c, R.dimen.group_pad);
             text.addView(d, dlp);
         }
-        return row;
     }
 
     /** Adds a muted note line under the description (e.g. "applies at next connection"). */
@@ -114,14 +125,42 @@ public final class Rows {
         return v;
     }
 
-    private static LinearLayout group(Context c) {
-        LinearLayout g = new LinearLayout(c);
+    private static LinearLayout group(LinearLayout g) {
         g.setOrientation(LinearLayout.HORIZONTAL);
         g.setGravity(Gravity.CENTER_VERTICAL);
         g.setBackgroundResource(R.drawable.bg_segment_group);
-        int p = px(c, R.dimen.group_pad);
+        int p = px(g.getContext(), R.dimen.group_pad);
         g.setPadding(p, p, p, p);
         return g;
+    }
+
+    /** A group too wide even below the label becomes a column of full-width buttons. */
+    private static final class Choices extends LinearLayout {
+        private int horizontalWidth;
+
+        Choices(Context c) { super(c); }
+
+        int fit(int available) {
+            int gap = px(getContext(), R.dimen.group_pad);
+            // Labels are fixed for the lifetime of this row. Remember their original width on resize.
+            if (horizontalWidth == 0) {
+                int natural = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
+                measure(natural, natural);
+                horizontalWidth = getMeasuredWidth();
+            }
+            boolean column = horizontalWidth > available;
+            if (column != (getOrientation() == VERTICAL)) {
+                setOrientation(column ? VERTICAL : HORIZONTAL);
+                getLayoutParams().width = column ? LayoutParams.MATCH_PARENT : LayoutParams.WRAP_CONTENT;
+                for (int i = 0; i < getChildCount(); i++) {
+                    LayoutParams p = (LayoutParams) getChildAt(i).getLayoutParams();
+                    p.width = column ? LayoutParams.MATCH_PARENT : LayoutParams.WRAP_CONTENT;
+                    p.leftMargin = !column && i > 0 ? gap : 0;
+                    p.topMargin = column && i > 0 ? gap : 0;
+                }
+            }
+            return horizontalWidth;
+        }
     }
 
     /**
@@ -131,7 +170,7 @@ public final class Rows {
     public static LinearLayout choice(Context c, CharSequence title, CharSequence desc, CharSequence[] labels,
                                       int selected, final String[] disabledReason, final OnChoice cb) {
         final LinearLayout row = row(c, title, desc);
-        final LinearLayout g = group(c);
+        final LinearLayout g = group(new Choices(c));
         final BarlowText[] reason = new BarlowText[1];
         for (int i = 0; i < labels.length; i++) {
             final int idx = i;
@@ -140,7 +179,7 @@ public final class Rows {
             b.setMinWidth(px(c, R.dimen.seg_minw));
             int ph = px(c, R.dimen.seg_pad_h);
             b.setPadding(ph, 0, ph, 0);
-            b.setSingleLine(true);
+            b.setMinHeight(px(c, R.dimen.seg_h));
             b.setFocusable(true);
             boolean disabled = disabledReason != null && disabledReason[i] != null;
             if (disabled) b.setAlpha(0.6f);
@@ -156,7 +195,7 @@ public final class Rows {
                     cb.onChoice(idx);
                 }
             });
-            LinearLayout.LayoutParams blp = lp(ViewGroup.LayoutParams.WRAP_CONTENT, px(c, R.dimen.seg_h));
+            LinearLayout.LayoutParams blp = lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             if (i > 0) blp.leftMargin = px(c, R.dimen.group_pad);
             g.addView(b, blp);
         }
@@ -178,15 +217,13 @@ public final class Rows {
 
     public static LinearLayout toggle(Context c, CharSequence title, CharSequence desc, boolean on,
                                       String disabledReason, final OnChoice cb) {
-        String[] dis = disabledReason == null ? null : new String[]{disabledReason, disabledReason};
-        return choice(c, title, desc, new CharSequence[]{c.getString(R.string.off), c.getString(R.string.on)},
-                on ? 1 : 0, dis, cb);
+        return new SettingSwitch(c, title, desc, on, disabledReason, cb);
     }
 
     public static LinearLayout stepper(Context c, CharSequence title, CharSequence desc, final int min, final int max,
                                        final int step, int value, final OnStep cb) {
         LinearLayout row = row(c, title, desc);
-        LinearLayout g = group(c);
+        LinearLayout g = group(new LinearLayout(c));
         final BarlowText val = text(c, String.valueOf(value), Fonts.SEMIBOLD, R.dimen.stepper_value_text, R.color.fg);
         val.setGravity(Gravity.CENTER);
         val.setMinWidth(px(c, R.dimen.stepper_value_w));
@@ -247,7 +284,7 @@ public final class Rows {
         LinearLayout row = new LinearLayout(c);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        int pv = px(c, R.dimen.gap_h);
+        int pv = px(c, R.dimen.settings_row_pad);
         row.setPadding(0, pv, 0, pv);
         BarlowText l = text(c, label, Fonts.SEMIBOLD, R.dimen.diag_text, R.color.fg);
         LinearLayout.LayoutParams llp = lp(0, ViewGroup.LayoutParams.WRAP_CONTENT);

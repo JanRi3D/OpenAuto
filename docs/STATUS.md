@@ -79,3 +79,10 @@ The gesture tests cover direction,
 timing, cancellation and keeping normal pinches available to the phone. Head unit launchers,
 overlay permissions and physical touch panels vary by manufacturer. See the
 [playback results](TEST-RESULTS.md#projection-and-audio-in-0130).
+
+### 0.14.0
+
+The redesigned settings and expert keypad ran on Android 4.1 and 17. USB startup can now
+match phones before accessory negotiation. The [USB startup and settings checks](TEST-RESULTS.md#usb-startup-and-settings-in-0140)
+cover the filters, registration and connection priorities. A real head unit and phone are still
+needed to verify the USB chooser and automatic switch from the radio app.

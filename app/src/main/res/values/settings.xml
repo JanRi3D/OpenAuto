@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="expert_button">Expert</string>
+    <string name="expert_title">Expert settings</string>
+    <string name="expert_lock">Lock</string>
+    <string name="expert_warning_title">You’re on your own here.</string>
+    <string name="expert_warning">These settings can disrupt video, sound or pairing. Restore expert defaults and reconnect before reporting an issue.</string>
+    <string name="expert_code">Enter the four-digit code</string>
+    <string name="expert_wrong">Incorrect code. Try again.</string>
+    <string name="expert_delete">Delete last digit</string>
+    <string name="expert_digits">%1$d of 4 digits entered</string>
+    <string name="expert_notice">Use at your own risk. Changes apply when you reconnect. Leaving this page locks it again.</string>
+    <string name="expert_defaults">Restore expert defaults</string>
+    <string name="expert_defaults_desc">Keep your saved phones and everyday settings. Reconnect before testing again.</string>
+    <string name="expert_reset_done">Expert defaults restored. Reconnect your phone.</string>
+    <string name="reset_confirm">Remove all saved phones and restore every setting to its default?</string>
+    <string name="group_start">Startup</string>
+    <string name="group_preferences">Preferences</string>
+    <string name="group_display">Display and controls</string>
+    <string name="group_support">Help and reset</string>
+    <string name="group_look">Appearance</string>
+    <string name="group_shortcuts">Shortcuts</string>
+    <string name="group_projection">Picture</string>
+    <string name="group_test">Playback test</string>
+    <string name="group_levels">Volume</string>
+    <string name="group_sound">Playback</string>
+    <string name="group_system">Radio integration</string>
+    <string name="group_buttons">Buttons</string>
+    <string name="group_gestures">Touch gestures</string>
+    <string name="group_wheel">Rotary control</string>
+    <string name="group_pair">Pairing</string>
+    <string name="group_phone">Phones</string>
+    <string name="group_wifi">Connection</string>
+    <string name="group_stats">Playback and reports</string>
+    <string name="group_device">Device information</string>
+    <string name="group_checks">Tests and logs</string>
+    <string name="group_route">Audio routing</string>
+    <string name="group_capture">Microphone processing</string>
+    <string name="group_protocol">Wireless pairing</string>
+    <string name="group_image">Video and codecs</string>
+    <string name="group_input">Voice input</string>
+</resources>

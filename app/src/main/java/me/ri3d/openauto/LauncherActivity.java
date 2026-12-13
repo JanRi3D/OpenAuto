@@ -85,8 +85,10 @@ public class LauncherActivity extends LocalizedActivity implements ConnectionMan
                 && !launch.hasExtra("connect_ip") && !launch.hasExtra("dump_threads")) {
             SetupActivity.open(this, SetupActivity.Page.WELCOME);
         }
-        if (savedInstanceState == null) prepareLaunch(launch);
-        handleUsbIntent(launch);
+        if (savedInstanceState == null) {
+            prepareLaunch(launch);
+            handleUsbIntent(launch);
+        }
     }
 
     @Override
@@ -164,14 +166,17 @@ public class LauncherActivity extends LocalizedActivity implements ConnectionMan
     }
 
     /**
-     * Launched by the system because an accessory-mode phone appeared, or started with
+     * Launched by UsbAttachActivity for a newly attached phone, or started with
      * {@code --es connect_ip <ip> [--ei connect_port <port>]} (adb/test automation) to connect over TCP.
      */
     private void handleUsbIntent(Intent intent) {
         if (intent == null) return;
         if (UsbManager.ACTION_USB_DEVICE_ATTACHED.equals(intent.getAction())) {
-            UsbDevice device = intent.getParcelableExtra(UsbManager.EXTRA_DEVICE);
-            if (device != null && prefs.autoStart()) onWired(device);
+            UsbDevice device = cm.autoStartPhone(intent);
+            if (device != null) {
+                if (cm.phase().waitingForWirelessPhone()) cm.stop();
+                onWired(device);
+            }
             return;
         }
         if (intent.getBooleanExtra("dump_threads", false)) {

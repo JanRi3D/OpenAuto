@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:background="@drawable/bg_settings_group">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:baselineAligned="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="@dimen/panel_pad">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1.15"
+            android:orientation="vertical"
+            android:paddingLeft="0dp"
+            android:paddingRight="@dimen/settings_gutter">
+
+            <me.ri3d.openauto.ui.IconView
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                app:icon="warning"
+                app:iconColor="@color/accent" />
+
+            <me.ri3d.openauto.ui.BarlowText
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:includeFontPadding="false"
+                android:text="@string/expert_warning_title"
+                android:textColor="@color/fg"
+                android:textSize="@dimen/row_title"
+                app:font="semibold" />
+
+            <me.ri3d.openauto.ui.BarlowText
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:includeFontPadding="false"
+                android:text="@string/expert_warning"
+                android:textColor="@color/muted"
+                android:textSize="@dimen/row_desc" />
+
+            <LinearLayout
+                android:id="@+id/code_dots"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/settings_gutter"
+                android:orientation="horizontal" />
+
+            <me.ri3d.openauto.ui.BarlowText
+                android:id="@+id/code_prompt"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:includeFontPadding="false"
+                android:text="@string/expert_code"
+                android:textColor="@color/accent"
+                android:textSize="@dimen/row_desc"
+                app:font="semibold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/keypad"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical" />
+    </LinearLayout>
+</ScrollView>

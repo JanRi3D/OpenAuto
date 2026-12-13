@@ -18,7 +18,8 @@ import me.ri3d.openauto.R;
 public class IconView extends View {
     public static final int WIFI = 0, USB = 1, SELF = 2, SLIDERS = 3, CHEVRON = 4, ARROW_LEFT = 5,
             MONITOR = 6, SPEAKER = 7, TARGET = 8, BLUETOOTH = 9, PLUS = 10, MINUS = 11, ACTIVITY = 12, CLOSE = 13,
-            MINIMIZE = 14, ARROW_UP_RIGHT = 15, GEAR = 16;
+            MINIMIZE = 14, ARROW_UP_RIGHT = 15, GEAR = 16, LOCK = 17, WARNING = 18,
+            DASHBOARD = 19, ERASE = 20, POWER = 21, MIC = 22;
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
@@ -65,6 +66,57 @@ public class IconView extends View {
         paint.setStrokeWidth(strokeUnits);
         path.reset();
         switch (icon) {
+            case LOCK:
+                rect.set(4.5f, 10, 19.5f, 21);
+                c.drawRoundRect(rect, 2.5f, 2.5f, paint);
+                arc(c, 12, 7, 4.5f, 180, 180);
+                c.drawLine(7.5f, 7, 7.5f, 10, paint);
+                c.drawLine(16.5f, 7, 16.5f, 10, paint);
+                c.drawLine(12, 14.5f, 12, 16.5f, paint);
+                break;
+            case WARNING:
+                path.moveTo(10.3f, 4);
+                path.quadTo(12, 1, 13.7f, 4);
+                path.lineTo(22, 18.5f);
+                path.quadTo(23, 21, 20, 21);
+                path.lineTo(4, 21);
+                path.quadTo(1, 21, 2, 18.5f);
+                path.close();
+                c.drawPath(path, paint);
+                c.drawLine(12, 9, 12, 13, paint);
+                c.drawPoint(12, 17, paint);
+                break;
+            case DASHBOARD:
+                rect.set(3, 3, 10, 12);
+                c.drawRoundRect(rect, 1.5f, 1.5f, paint);
+                rect.set(14, 3, 21, 8);
+                c.drawRoundRect(rect, 1.5f, 1.5f, paint);
+                rect.set(3, 16, 10, 21);
+                c.drawRoundRect(rect, 1.5f, 1.5f, paint);
+                rect.set(14, 12, 21, 21);
+                c.drawRoundRect(rect, 1.5f, 1.5f, paint);
+                break;
+            case ERASE:
+                path.moveTo(2, 12);
+                path.lineTo(8, 5);
+                path.lineTo(22, 5);
+                path.lineTo(22, 19);
+                path.lineTo(8, 19);
+                path.close();
+                c.drawPath(path, paint);
+                c.drawLine(12, 10, 16, 14, paint);
+                c.drawLine(12, 14, 16, 10, paint);
+                break;
+            case POWER:
+                arc(c, 12, 12.5f, 9, -55, 290);
+                c.drawLine(12, 2, 12, 11, paint);
+                break;
+            case MIC:
+                rect.set(9, 2, 15, 15);
+                c.drawRoundRect(rect, 3, 3, paint);
+                arc(c, 12, 11.5f, 6.5f, 0, 180);
+                c.drawLine(12, 18, 12, 22, paint);
+                break;
             case WIFI:
                 arc(c, 12, 19.5f, 15, 228, 84);
                 arc(c, 12, 19.5f, 10.4f, 228, 84);

@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Google accessory-mode PIDs (protocol-reference §10.2): 0x18D1:0x2D00 and 0x2D01 (with ADB). -->
 <resources>
+    <!-- Before OpenAuto has switched the phone to accessory mode. Keep these specific:
+         a radio's internal DAB tuner can also have a vendor-specific interface. -->
+    <usb-device class="6" subclass="1" protocol="1" />     <!-- PTP -->
+    <usb-device class="255" subclass="255" protocol="0" /> <!-- MTP -->
+    <usb-device class="255" subclass="66" protocol="1" />  <!-- ADB, excluding fastboot -->
+    <usb-device class="224" subclass="1" protocol="3" />   <!-- RNDIS -->
+    <!-- Google accessory-mode PIDs (protocol-reference §10.2): 0x18D1:0x2D00 and 0x2D01 (with ADB). -->
     <usb-device vendor-id="6353" product-id="11520" />
     <usb-device vendor-id="6353" product-id="11521" />
 </resources>

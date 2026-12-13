@@ -63,8 +63,8 @@
     <!-- General -->
     <string name="set_keep_screen_on">Keep screen on</string>
     <string name="set_keep_screen_on_desc">While Android Auto is projecting</string>
-    <string name="set_auto_start">Start when a phone is found</string>
-    <string name="set_auto_start_desc">Begin projection as soon as a phone is detected</string>
+    <string name="set_auto_start">Start on USB connection</string>
+    <string name="set_auto_start_desc">Switch to Android Auto when you plug in your phone. Choose OpenAuto as the default in the USB prompt.</string>
     <string name="set_diagnostics">Diagnostics</string>
     <string name="set_diagnostics_desc">Hardware, memory and decoder information</string>
     <string name="set_reset">Reset settings</string>

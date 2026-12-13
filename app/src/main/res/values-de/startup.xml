@@ -1,5 +1,5 @@
 <resources>
-    <string name="direct_failed">Wi-Fi Direct nicht verfügbar. WLAN und Standort prüfen oder unter „Kabellos“ den Hotspot wählen.</string>
+    <string name="direct_failed">Wi-Fi Direct nicht verfügbar. WLAN und Standort prüfen oder unter „Allgemein“ die Expertenwerte zurücksetzen, um den Hotspot zu nutzen.</string>
     <string name="auto_network">Netz für automatische Kopplung</string>
     <string name="auto_network_desc">Das Smartphone nutzt das WLAN des Radios. Wi-Fi Direct kann die bisherige WLAN-Verbindung des Radios trennen.</string>
     <string name="hosted_ap">Hotspot</string>

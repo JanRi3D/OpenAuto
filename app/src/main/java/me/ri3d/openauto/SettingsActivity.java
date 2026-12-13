@@ -1,7 +1,7 @@
 package me.ri3d.openauto;
 
 import android.annotation.SuppressLint;
-import android.app.Activity;
+import android.app.AlertDialog;
 import android.bluetooth.BluetoothAdapter;
 import android.content.Intent;
 import android.os.Build;
@@ -25,14 +25,19 @@ import me.ri3d.openauto.diag.Decoders;
 import me.ri3d.openauto.diag.DeviceInfo;
 import me.ri3d.openauto.settings.PairedPhones;
 import me.ri3d.openauto.settings.ButtonMapping;
+import me.ri3d.openauto.settings.ExpertCodeDialog;
+import me.ri3d.openauto.settings.ExpertSettings;
 import me.ri3d.openauto.settings.MixerDialog;
 import me.ri3d.openauto.settings.Prefs;
 import me.ri3d.openauto.settings.Rows;
 import me.ri3d.openauto.ui.BarlowText;
+import me.ri3d.openauto.ui.BackGesture;
+import me.ri3d.openauto.ui.ClockView;
 import me.ri3d.openauto.ui.Dialogs;
 import me.ri3d.openauto.ui.Fonts;
 import me.ri3d.openauto.ui.IconView;
 import me.ri3d.openauto.ui.Insets;
+import me.ri3d.openauto.ui.Ui;
 import me.ri3d.openauto.wireless.ManualAddress;
 import me.ri3d.openauto.wireless.ManualLaunch;
 import me.ri3d.openauto.wireless.DirectGroup;
@@ -41,17 +46,23 @@ import me.ri3d.openauto.wireless.DirectGroup;
 public class SettingsActivity extends LocalizedActivity {
     public static final String EXTRA_CATEGORY = "category";
     static final int GENERAL = 0, VIDEO = 1, AUDIO = 2, INPUT = 3, BLUETOOTH = 4, WIRELESS = 5, DIAGNOSTICS = 6, DASHBOARD = 7;
+    private static final int EXPERT = 8;
+    private static final int[] NAVIGATION = {GENERAL, DASHBOARD, VIDEO, AUDIO, INPUT, BLUETOOTH, WIRELESS, DIAGNOSTICS};
     private static final int[] LABELS = {R.string.cat_general, R.string.cat_video, R.string.cat_audio, R.string.cat_input,
             R.string.cat_bluetooth, R.string.cat_wireless, R.string.cat_diagnostics, R.string.dashboard};
     private static final int[] ICONS = {IconView.SLIDERS, IconView.MONITOR, IconView.SPEAKER, IconView.TARGET,
-            IconView.BLUETOOTH, IconView.WIFI, IconView.ACTIVITY, IconView.MONITOR};
+            IconView.BLUETOOTH, IconView.WIFI, IconView.ACTIVITY, IconView.DASHBOARD};
     static final int[][] RES_SIZES = {{800, 480}, {1280, 720}, {1920, 1080}};
     static final int[] RES_VALUES = {480, 720, 1080};
 
-    private LinearLayout nav, rows;
+    private LinearLayout nav, rows, group;
     private Prefs prefs;
     private MixerDialog mixer;
     private int current = -1;
+    private int lastCategory = GENERAL;
+    private boolean expertOpen;
+    private ExpertCodeDialog codeDialog;
+    private AlertDialog resetDialog;
     private int generation; // guards async row builders against a category switch
     private final Handler ui = new Handler();
 
@@ -68,18 +79,35 @@ public class SettingsActivity extends LocalizedActivity {
 
     @Override protected void onStop() {
         if (mixer != null) mixer.dismiss();
+        if (codeDialog != null) codeDialog.dismiss();
+        if (resetDialog != null) resetDialog.dismiss();
+        if (expertOpen) {
+            // Drop unlocked controls now, but defer decoder and diagnostic probes until visible.
+            expertOpen = false;
+            current = -1;
+            generation++;
+            rows.removeAllViews();
+            group = null;
+        }
         super.onStop();
     }
 
     @Override protected void onRestart() {
         super.onRestart();
-        if (current == DASHBOARD || current == WIRELESS || current == BLUETOOTH || current == VIDEO || current == GENERAL) refresh();
+        if (current == -1) show(lastCategory);
+        else if (current == DASHBOARD || current == WIRELESS || current == BLUETOOTH || current == VIDEO || current == GENERAL) refresh();
     }
 
     private void refresh() {
         int category = current;
+        View scroll = findViewById(R.id.scroll);
+        int position = scroll.getScrollY();
         current = -1;
         show(category);
+        int gen = generation;
+        scroll.post(() -> {
+            if (gen == generation) scroll.scrollTo(0, position);
+        });
     }
 
     @Override
@@ -91,26 +119,49 @@ public class SettingsActivity extends LocalizedActivity {
         prefs = new Prefs(this);
         nav = (LinearLayout) findViewById(R.id.nav);
         rows = (LinearLayout) findViewById(R.id.rows);
-        findViewById(R.id.back).setOnClickListener(v -> finish());
+        findViewById(R.id.back).setOnClickListener(v -> back());
+        BackGesture.register(this, this::back);
+        findViewById(R.id.expert_button).setOnClickListener(v -> {
+            if (expertOpen) {
+                show(lastCategory);
+            } else {
+                codeDialog = new ExpertCodeDialog(this, () -> {
+                    expertOpen = true;
+                    show(EXPERT);
+                });
+                codeDialog.show();
+            }
+        });
+        if (getResources().getConfiguration().screenWidthDp < 640) {
+            findViewById(R.id.settings_clock).setVisibility(View.GONE);
+        }
 
         LayoutInflater inf = LayoutInflater.from(this);
-        for (int i = 0; i < LABELS.length; i++) {
-            final int idx = i;
+        for (int i = 0; i < NAVIGATION.length; i++) {
+            final int idx = NAVIGATION[i];
             View item = inf.inflate(R.layout.nav_item, nav, false);
-            ((IconView) item.findViewById(R.id.icon)).setIcon(ICONS[i]);
-            ((TextView) item.findViewById(R.id.label)).setText(LABELS[i]);
+            ((IconView) item.findViewById(R.id.icon)).setIcon(ICONS[idx]);
+            ((TextView) item.findViewById(R.id.label)).setText(LABELS[idx]);
             item.setOnClickListener(v -> show(idx));
             LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) item.getLayoutParams();
             if (i > 0) lp.topMargin = getResources().getDimensionPixelSize(R.dimen.nav_gap);
             nav.addView(item, lp);
         }
-        show(savedInstanceState == null ? getIntent().getIntExtra(EXTRA_CATEGORY, VIDEO)
-                : savedInstanceState.getInt(EXTRA_CATEGORY, VIDEO));
+        show(savedInstanceState == null ? getIntent().getIntExtra(EXTRA_CATEGORY, GENERAL)
+                : savedInstanceState.getInt(EXTRA_CATEGORY, GENERAL));
     }
 
     @Override protected void onSaveInstanceState(Bundle state) {
-        state.putInt(EXTRA_CATEGORY, current);
+        state.putInt(EXTRA_CATEGORY, lastCategory);
         super.onSaveInstanceState(state);
+    }
+
+    @SuppressLint("GestureBackNavigation") // Hardware Back on older radios. BackGesture handles API 33+.
+    @Override public void onBackPressed() { back(); }
+
+    private void back() {
+        if (expertOpen) show(lastCategory);
+        else finish();
     }
 
     @Override
@@ -119,19 +170,29 @@ public class SettingsActivity extends LocalizedActivity {
         if (hasFocus) Insets.systemBars(getWindow());
     }
 
-    private void show(int cat) {
+    private void show(int requested) {
+        // A category extra or a restored activity must never be enough to enter expert settings.
+        int cat = requested == EXPERT && expertOpen ? EXPERT
+                : requested >= 0 && requested < LABELS.length ? requested : GENERAL;
         if (cat == current) return;
         current = cat;
+        if (cat != EXPERT) {
+            expertOpen = false;
+            lastCategory = cat;
+        }
         generation++;
+        ((TextView) findViewById(R.id.screen_title)).setText(expertOpen ? R.string.expert_title : LABELS[cat]);
+        ((TextView) findViewById(R.id.expert_label)).setText(expertOpen ? R.string.expert_lock : R.string.expert_button);
         findViewById(R.id.scroll).scrollTo(0, 0);
         for (int i = 0; i < nav.getChildCount(); i++) {
             View item = nav.getChildAt(i);
-            boolean on = i == cat;
+            boolean on = NAVIGATION[i] == cat;
             item.setSelected(on);
-            item.setBackgroundResource(on ? R.drawable.bg_nav_active : R.drawable.bg_nav);
-            ((IconView) item.findViewById(R.id.icon)).setColor(getResources().getColor(on ? R.color.accent : R.color.muted));
+            item.setBackgroundResource(on ? R.drawable.bg_segment_active : R.drawable.bg_nav);
+            int color = getResources().getColor(on ? R.color.on_accent : R.color.muted);
+            ((IconView) item.findViewById(R.id.icon)).setColor(color);
             BarlowText label = (BarlowText) item.findViewById(R.id.label);
-            label.setTextColor(getResources().getColor(on ? R.color.accent : R.color.muted));
+            label.setTextColor(color);
             label.setFont(on ? Fonts.SEMIBOLD : Fonts.MEDIUM);
             if (on) item.post(() -> {
                 View scroll = findViewById(R.id.nav_scroll);
@@ -141,7 +202,9 @@ public class SettingsActivity extends LocalizedActivity {
             });
         }
         rows.removeAllViews();
+        group = null;
         switch (cat) {
+            case EXPERT: buildExpert(); break;
             case GENERAL: buildGeneral(); break;
             case DASHBOARD: buildDashboard(); break;
             case VIDEO: buildVideo(); break;
@@ -153,13 +216,36 @@ public class SettingsActivity extends LocalizedActivity {
         }
     }
 
+    private void section(int icon, int title) {
+        LinearLayout heading = new LinearLayout(this);
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        int gap = getResources().getDimensionPixelSize(R.dimen.settings_pad);
+        heading.setPadding(Ui.dp(this, 3), rows.getChildCount() == 0 ? 0 : gap + gap / 2, 0, gap / 2 + Ui.dp(this, 3));
+        IconView symbol = new IconView(this, null);
+        symbol.setIcon(icon);
+        symbol.setColor(getResources().getColor(R.color.accent));
+        int size = getResources().getDimensionPixelSize(R.dimen.settings_clock);
+        heading.addView(symbol, size, size);
+        BarlowText text = Rows.text(this, s(title).toUpperCase(getResources().getConfiguration().locale),
+                Fonts.SEMIBOLD, R.dimen.settings_heading, R.color.accent);
+        text.setPadding(Ui.dp(this, 8), 0, 0, 0);
+        heading.addView(text);
+        rows.addView(heading);
+        group = new LinearLayout(this);
+        group.setOrientation(LinearLayout.VERTICAL);
+        group.setBackgroundResource(R.drawable.bg_settings_group);
+        int pad = getResources().getDimensionPixelSize(R.dimen.panel_pad);
+        group.setPadding(pad, 0, pad, 0);
+        rows.addView(group);
+    }
+
     private void add(View row) {
-        if (rows.getChildCount() > 0) rows.addView(Rows.divider(this));
-        rows.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        if (group.getChildCount() > 0) group.addView(Rows.divider(this));
+        group.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
     }
 
     private LinearLayout reconnectNote(LinearLayout row) {
-        Rows.note(row, getString(R.string.reconnect_note), R.color.muted);
+        if (!expertOpen) Rows.note(row, getString(R.string.reconnect_note), R.color.muted);
         return row;
     }
 
@@ -169,6 +255,24 @@ public class SettingsActivity extends LocalizedActivity {
     private static final int[] BAR_LABELS = {R.string.bars_notch, R.string.bars_status, R.string.bars_full, R.string.bars_normal};
 
     private void buildGeneral() {
+        section(IconView.POWER, R.string.group_start);
+        add(Rows.toggle(this, s(R.string.set_auto_start), s(R.string.set_auto_start_desc), prefs.autoStart(), null, i -> {
+            prefs.put(Prefs.AUTO_START, i == 1);
+            UsbAttachActivity.setEnabled(this, prefs.autoStart());
+        }));
+        add(Rows.toggle(this, s(R.string.boot_start), s(R.string.boot_desc), prefs.raw().getBoolean(Prefs.BOOT, false),
+                null, i -> setTrigger(Prefs.BOOT, i == 1)));
+        add(Rows.toggle(this, s(R.string.wake_start), s(R.string.wake_desc), prefs.raw().getBoolean(Prefs.WAKE, false),
+                null, i -> setTrigger(Prefs.WAKE, i == 1)));
+        if (Build.VERSION.SDK_INT >= 29 && !android.provider.Settings.canDrawOverlays(this)) {
+            add(Rows.action(this, s(R.string.start_access), s(R.string.start_desc), v -> {
+                try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        android.net.Uri.parse("package:" + getPackageName()))); }
+                catch (RuntimeException missing) { Toast.makeText(this, R.string.setup_settings_missing, Toast.LENGTH_LONG).show(); }
+            }));
+        }
+
+        section(IconView.SLIDERS, R.string.group_preferences);
         String[] languages = {"", "en", "de"};
         add(Rows.choice(this, s(R.string.lang_label), null,
                 new String[]{s(R.string.lang_default), "English", "Deutsch"},
@@ -176,7 +280,6 @@ public class SettingsActivity extends LocalizedActivity {
                     prefs.put(Prefs.LANGUAGE, languages[i]);
                     recreate();
                 }));
-        add(Rows.action(this, s(R.string.dashboard), s(R.string.dashboard_desc), v -> show(DASHBOARD)));
         add(Rows.action(this, s(R.string.setup_title), s(R.string.setup_desc),
                 v -> SetupActivity.open(this, SetupActivity.Page.WELCOME)));
         add(Rows.toggle(this, s(R.string.set_keep_screen_on), s(R.string.set_keep_screen_on_desc), prefs.keepScreenOn(), null,
@@ -201,19 +304,7 @@ public class SettingsActivity extends LocalizedActivity {
         } else {
             add(Rows.row(this, s(R.string.radio_gps), s(R.string.gps_missing)));
         }
-        add(Rows.toggle(this, s(R.string.set_auto_start), s(R.string.set_auto_start_desc), prefs.autoStart(), null,
-                i -> prefs.put(Prefs.AUTO_START, i == 1)));
-        add(Rows.toggle(this, s(R.string.boot_start), s(R.string.boot_desc), prefs.raw().getBoolean(Prefs.BOOT, false),
-                null, i -> setTrigger(Prefs.BOOT, i == 1)));
-        add(Rows.toggle(this, s(R.string.wake_start), s(R.string.wake_desc), prefs.raw().getBoolean(Prefs.WAKE, false),
-                null, i -> setTrigger(Prefs.WAKE, i == 1)));
-        if (Build.VERSION.SDK_INT >= 29 && !android.provider.Settings.canDrawOverlays(this)) {
-            add(Rows.action(this, s(R.string.start_access), s(R.string.start_desc), v -> {
-                try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                        android.net.Uri.parse("package:" + getPackageName()))); }
-                catch (RuntimeException missing) { Toast.makeText(this, R.string.setup_settings_missing, Toast.LENGTH_LONG).show(); }
-            }));
-        }
+        section(IconView.MONITOR, R.string.group_display);
         int bars = Math.max(0, indexOf(BARS, prefs.systemBars()));
         LinearLayout barsRow = Rows.action(this, s(R.string.set_bars), s(BAR_LABELS[bars]), v -> pickBars(bars));
         Rows.note(barsRow, s(Build.VERSION.SDK_INT >= 19 ? R.string.bars_note : R.string.bars_old_android), R.color.muted);
@@ -222,15 +313,23 @@ public class SettingsActivity extends LocalizedActivity {
         add(Rows.choice(this, s(R.string.set_minimize), s(R.string.set_minimize_desc),
                 new CharSequence[]{s(R.string.minimize), s(R.string.minimize_close), s(R.string.minimize_off)},
                 Math.max(0, indexOf(minimize, prefs.minimize())), null, i -> prefs.put(Prefs.MINIMIZE, minimize[i])));
+        section(IconView.ACTIVITY, R.string.group_support);
         add(Rows.action(this, s(R.string.set_diagnostics), s(R.string.set_diagnostics_desc), v -> show(DIAGNOSTICS)));
-        add(Rows.action(this, s(R.string.set_reset), s(R.string.set_reset_desc), v -> {
-            if (homeEnabled()) setHome(false);
-            prefs.reset();
-            ConnectionManager.get(this).applyMix(prefs.audioMix());
-            Insets.systemBars(getWindow());
-            Toast.makeText(this, R.string.reset_done, Toast.LENGTH_SHORT).show();
-            recreate();
-        }));
+        if (ExpertSettings.hasOverrides(prefs)) addExpertReset();
+        add(Rows.action(this, s(R.string.set_reset), s(R.string.set_reset_desc), v ->
+                resetDialog = Dialogs.builder(this, R.string.set_reset).setMessage(R.string.reset_confirm)
+                        .setNegativeButton(R.string.cancel, null)
+                        .setPositiveButton(R.string.set_reset, (dialog, which) -> resetAll()).show()));
+    }
+
+    private void resetAll() {
+        if (homeEnabled()) setHome(false);
+        prefs.reset();
+        UsbAttachActivity.setEnabled(this, prefs.autoStart());
+        ConnectionManager.get(this).applyMix(prefs.audioMix());
+        Insets.systemBars(getWindow());
+        Toast.makeText(this, R.string.reset_done, Toast.LENGTH_SHORT).show();
+        recreate();
     }
 
     private android.content.ComponentName homeAlias() {
@@ -250,14 +349,19 @@ public class SettingsActivity extends LocalizedActivity {
     }
 
     private void displaySwitch(String key, int title, int description) {
-        add(Rows.toggle(this, s(title), s(description), prefs.raw().getBoolean(key, false), null, i -> prefs.put(key, i == 1)));
+        add(Rows.toggle(this, s(title), s(description), prefs.raw().getBoolean(key, false), null, i -> {
+            prefs.put(key, i == 1);
+            if (Prefs.CLOCK_24.equals(key)) ((ClockView) findViewById(R.id.settings_clock)).refresh();
+        }));
     }
 
     private void buildDashboard() {
+        section(IconView.DASHBOARD, R.string.group_look);
         add(Rows.choice(this, s(R.string.accent_label), null,
                 new String[]{s(R.string.accent_amber), s(R.string.accent_mint), s(R.string.accent_ice)},
                 prefs.raw().getInt(Prefs.ACCENT, 0), null, i -> prefs.put(Prefs.ACCENT, i)));
         displaySwitch(Prefs.CLOCK_24, R.string.clock_label, R.string.clock_desc);
+        section(IconView.TARGET, R.string.group_shortcuts);
         displaySwitch(Prefs.QUICK, R.string.quick_button, R.string.quick_button_desc);
         displaySwitch(Prefs.DIM, R.string.night_dim, R.string.night_dim_desc);
         if (ProjectionActivity.supportsPip(this)) displaySwitch(Prefs.AUTO_PIP, R.string.pip_label, R.string.pip_desc);
@@ -278,6 +382,7 @@ public class SettingsActivity extends LocalizedActivity {
             add(Rows.stepper(this, s(R.string.float_alpha), s(R.string.float_alpha_desc), 30, 100, 10,
                     prefs.raw().getInt(Prefs.FLOAT_OPACITY, 90), value -> prefs.put(Prefs.FLOAT_OPACITY, value)));
         }
+        section(IconView.SELF, R.string.group_system);
         add(Rows.toggle(this, s(R.string.car_home), s(R.string.home_desc), homeEnabled(), null, i -> {
             setHome(i == 1);
             refresh();
@@ -319,8 +424,7 @@ public class SettingsActivity extends LocalizedActivity {
             d.dismiss();
             prefs.put(Prefs.SYSTEM_BARS, BARS[w]);
             Insets.systemBars(getWindow());
-            current = -1;
-            show(GENERAL);
+            refresh();
         }).show();
     }
 
@@ -330,11 +434,12 @@ public class SettingsActivity extends LocalizedActivity {
 
     private void buildVideo() {
         final int gen = generation;
-        // All of the video controls except Night mode take effect at the same time.
+        section(IconView.MONITOR, R.string.group_projection);
         BarlowText note = Rows.text(this, s(R.string.video_reconnect_note), Fonts.MEDIUM, R.dimen.row_desc, R.color.segment_text);
         int pad = getResources().getDimensionPixelSize(R.dimen.gap_h);
         note.setPadding(0, pad, 0, pad);
-        add(note);
+        group.addView(note);
+        final LinearLayout picture = group;
         final LinearLayout placeholder = Rows.row(this, s(R.string.set_resolution), s(R.string.diag_probe_running));
         add(placeholder);
         // The decoder probe configures a real MediaCodec per size; keep it off the UI thread.
@@ -351,30 +456,21 @@ public class SettingsActivity extends LocalizedActivity {
                 LinearLayout row = Rows.choice(this, s(R.string.set_resolution), s(R.string.set_resolution_desc),
                         new CharSequence[]{s(R.string.res_480), s(R.string.res_720), s(R.string.res_1080)}, sel, reasons,
                         i -> prefs.put(Prefs.RES, RES_VALUES[i]));
-                int at = rows.indexOfChild(placeholder);
-                rows.removeViewAt(at);
-                rows.addView(row, at, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                int at = picture.indexOfChild(placeholder);
+                picture.removeViewAt(at);
+                picture.addView(row, at, placeholder.getLayoutParams());
             });
         }, "decoder-probe").start();
 
         add(Rows.choice(this, s(R.string.set_fps), s(R.string.set_fps_desc),
                 new CharSequence[]{s(R.string.fps_30), s(R.string.fps_60)}, prefs.fps() == 60 ? 1 : 0, null,
                 i -> prefs.put(Prefs.FPS, i == 1 ? 60 : 30)));
-        boolean hevc = Decoders.hevcAvailable();
-        add(Rows.choice(this, s(R.string.wifi_codec), s(R.string.wifi_codec_desc),
-                new CharSequence[]{"H.264", "H.265"}, prefs.hevc() && hevc ? 1 : 0,
-                hevc ? null : new String[]{null, s(R.string.no_hevc)}, i -> prefs.put(Prefs.HEVC, i == 1)));
         add(Rows.stepper(this, s(R.string.set_dpi), s(R.string.set_dpi_desc), 80, 240, 10, prefs.dpi(),
                 v -> prefs.put(Prefs.DPI, v)));
         add(Rows.choice(this, s(R.string.set_fit), s(R.string.set_fit_desc),
                 new CharSequence[]{s(R.string.fit_fill), s(R.string.fit_bars)}, "bars".equals(prefs.fit()) ? 1 : 0, null,
                 i -> prefs.put(Prefs.FIT, i == 1 ? "bars" : "fill")));
-        add(Rows.choice(this, s(R.string.set_output), s(R.string.set_output_desc),
-                new CharSequence[]{s(R.string.output_auto), s(R.string.output_direct), s(R.string.output_stream), s(R.string.output_gpu)},
-                Math.max(0, indexOf(OUTPUTS, prefs.videoOut())), null, i -> prefs.put(Prefs.VIDEO_OUT, OUTPUTS[i])));
-        add(Rows.choice(this, s(R.string.set_decoder), s(R.string.set_decoder_desc),
-                new CharSequence[]{s(R.string.decoder_hw), s(R.string.decoder_sw)}, "sw".equals(prefs.decoder()) ? 1 : 0, null,
-                i -> prefs.put(Prefs.DECODER, i == 1 ? "sw" : "hw")));
+        section(IconView.DASHBOARD, R.string.group_look);
         String[] nights = {"day", "night", "auto", "system"};
         LinearLayout night = Rows.choice(this, s(R.string.set_night), s(R.string.set_night_desc),
                 new CharSequence[]{s(R.string.night_day), s(R.string.night_night), s(R.string.night_auto), s(R.string.night_system)},
@@ -384,6 +480,7 @@ public class SettingsActivity extends LocalizedActivity {
                 });
         Rows.note(night, s(R.string.night_auto_desc), R.color.muted);
         add(night);
+        section(IconView.ACTIVITY, R.string.group_test);
         add(Rows.action(this, s(R.string.video_check), s(R.string.video_check_desc), v -> VideoCheckActivity.open(this)));
     }
 
@@ -408,6 +505,7 @@ public class SettingsActivity extends LocalizedActivity {
     }
 
     private void buildAudio() {
+        section(IconView.SLIDERS, R.string.group_levels);
         add(Rows.action(this, s(R.string.mixer), s(R.string.mixer_desc), v -> {
             mixer = new MixerDialog(this);
             mixer.show();
@@ -416,35 +514,22 @@ public class SettingsActivity extends LocalizedActivity {
         add(Rows.choice(this, s(R.string.mixer_button), s(R.string.mixer_button_desc),
                 new CharSequence[]{s(R.string.off), s(R.string.action_left), s(R.string.action_right)},
                 Math.max(0, indexOf(edges, prefs.mixerButton())), null, i -> prefs.put(Prefs.MIXER_BUTTON, edges[i])));
+        section(IconView.SPEAKER, R.string.group_sound);
         add(Rows.toggle(this, s(R.string.set_audio_media), s(R.string.set_audio_media_desc), prefs.audioMedia(), null,
                 i -> prefs.put(Prefs.AUDIO_MEDIA, i == 1)));
         add(reconnectNote(Rows.toggle(this, s(R.string.adaptive_audio), s(R.string.adaptive_desc), prefs.adaptiveAudio(),
                 null, i -> prefs.put(Prefs.ADAPTIVE_AUDIO, i == 1))));
-        add(reconnectNote(Rows.toggle(this, s(R.string.aac_music), s(R.string.aac_desc), prefs.aac(),
-                null, i -> prefs.put(Prefs.AAC, i == 1))));
         add(Rows.toggle(this, s(R.string.set_audio_speech), s(R.string.set_audio_speech_desc), prefs.audioSpeech(), null,
                 i -> prefs.put(Prefs.AUDIO_SPEECH, i == 1)));
-        stream(Prefs.MUSIC_STREAM, R.string.music_output);
-        stream(Prefs.VOICE_STREAM, R.string.voice_output);
-        stream(Prefs.ALERT_STREAM, R.string.alert_output);
-        soundSwitch(Prefs.AUDIO_FOCUS, R.string.system_focus, R.string.system_focus_desc);
+        section(IconView.SELF, R.string.group_system);
         if (Build.VERSION.SDK_INT >= 21) soundSwitch(Prefs.NOW_PLAYING, R.string.now_playing, R.string.now_playing_desc);
         soundSwitch(Prefs.CALLS, R.string.call_audio, R.string.call_audio_desc);
         if (prefs.raw().getBoolean(Prefs.CALLS, false)) soundSwitch(Prefs.CALL_SCREEN, R.string.call_screen, R.string.call_screen_desc);
         if (prefs.radioGps()) soundSwitch(Prefs.SPEED, R.string.speed_level, R.string.speed_level_desc);
+        section(IconView.MIC, R.string.group_input);
         boolean mic = DeviceInfo.hasMic(this);
         add(reconnectNote(Rows.toggle(this, s(R.string.set_mic), s(R.string.set_mic_desc), mic && prefs.mic(),
                 mic ? null : getString(R.string.mic_unavailable), i -> prefs.put(Prefs.MIC, i == 1))));
-        if (mic) {
-            int[] inputs = {6, 1, 7};
-            add(reconnectNote(Rows.choice(this, s(R.string.mic_source), s(R.string.mic_source_desc),
-                    new CharSequence[]{s(R.string.source_speech), s(R.string.source_mic), s(R.string.source_voice)},
-                    Math.max(0, indexOf(inputs, prefs.raw().getInt(Prefs.INPUT_SOURCE, 6))), null,
-                    i -> prefs.put(Prefs.INPUT_SOURCE, inputs[i]))));
-            soundSwitch(Prefs.ECHO, R.string.echo_cancel, R.string.mic_effect_desc);
-            soundSwitch(Prefs.NOISE, R.string.noise_suppress, R.string.mic_effect_desc);
-            soundSwitch(Prefs.GAIN, R.string.auto_gain, R.string.mic_effect_desc);
-        }
         if (mic && !Perms.hasMic(this)) {
             add(Rows.action(this, s(R.string.mic_permission), s(R.string.mic_permission_desc), v -> Perms.requestMic(this)));
         }
@@ -453,6 +538,7 @@ public class SettingsActivity extends LocalizedActivity {
     // ---- Input --------------------------------------------------------------------------------
 
     private void buildInput() {
+        section(IconView.TARGET, R.string.group_gestures);
         boolean gestures = prefs.raw().getBoolean(Prefs.GESTURES, false);
         add(Rows.toggle(this, s(R.string.gesture_label), s(R.string.gesture_desc), gestures, null, i -> {
             prefs.put(Prefs.GESTURES, i == 1);
@@ -462,6 +548,7 @@ public class SettingsActivity extends LocalizedActivity {
             swipe(Prefs.LEFT_SWIPE, R.string.swipe_l, 0);
             swipe(Prefs.RIGHT_SWIPE, R.string.swipe_r, 1);
         }
+        section(IconView.SLIDERS, R.string.group_buttons);
         add(Rows.toggle(this, s(R.string.set_media_keys), s(R.string.set_media_keys_desc), prefs.mediaKeys(), null,
                 i -> prefs.put(Prefs.MEDIA_KEYS, i == 1)));
         add(Rows.choice(this, s(R.string.set_back_key), s(R.string.set_back_key_desc),
@@ -472,6 +559,7 @@ public class SettingsActivity extends LocalizedActivity {
         for (int id : prefs.mappedButtons()) {
             add(Rows.action(this, buttons.keyName(id), buttons.currentAction(id), v -> buttons.choose(id)));
         }
+        section(IconView.SELF, R.string.group_wheel);
         add(Rows.toggle(this, s(R.string.rotary), s(R.string.rotary_desc), prefs.rotary(), null, i -> {
             prefs.put(Prefs.ROTARY, i == 1);
             refresh();
@@ -486,6 +574,7 @@ public class SettingsActivity extends LocalizedActivity {
 
     @SuppressLint("MissingPermission") // guarded by Perms.hasBluetooth() (API 31+) and SecurityException handlers
     private void buildBluetooth() {
+        section(IconView.BLUETOOTH, R.string.group_pair);
         if (!Perms.hasBluetooth(this)) {
             add(Rows.action(this, s(R.string.bt_permission), s(R.string.bt_permission_desc), v -> Perms.requestBluetooth(this)));
             return;
@@ -511,6 +600,7 @@ public class SettingsActivity extends LocalizedActivity {
         if (bt == null) return;
         add(Rows.action(this, s(R.string.set_bt_discoverable), s(R.string.set_bt_discoverable_desc),
                 v -> BluetoothScreen.DISCOVERABLE.open(this)));
+        section(IconView.SELF, R.string.group_phone);
         PairedPhones paired = new PairedPhones(this);
         String trigger = prefs.raw().getString(Prefs.TRIGGER_BT, null);
         add(Rows.action(this, s(R.string.trigger_bt), trigger == null ? s(R.string.trigger_disabled) : paired.label(trigger),
@@ -530,6 +620,7 @@ public class SettingsActivity extends LocalizedActivity {
     // ---- Wireless -----------------------------------------------------------------------------
 
     private void buildWireless() {
+        section(IconView.WIFI, R.string.group_wifi);
         boolean automatic = prefs.wirelessAuto();
         String host = prefs.manualIp();
         String address = host.isEmpty() ? "" : ManualAddress.endpoint(host, prefs.manualPort());
@@ -547,17 +638,7 @@ public class SettingsActivity extends LocalizedActivity {
         }
         add(Rows.action(this, s(R.string.setup_automatic), s(R.string.setup_automatic_desc),
                 v -> SetupActivity.open(this, SetupActivity.Page.AUTOMATIC)));
-        boolean direct = DirectGroup.supported(this);
-        add(Rows.choice(this, s(R.string.auto_network), s(R.string.auto_network_desc),
-                new CharSequence[]{s(R.string.hosted_ap), "Wi-Fi Direct"}, prefs.direct() && direct ? 1 : 0,
-                direct ? null : new String[]{null, s(R.string.direct_unavailable)}, i -> {
-                    prefs.put(Prefs.DIRECT, i == 1);
-                    refresh();
-                }));
-        if (prefs.direct() && Build.VERSION.SDK_INT >= 29) {
-            add(Rows.toggle(this, s(R.string.prefer_5), s(R.string.prefer_5_desc),
-                    prefs.raw().getBoolean(Prefs.PREFER_5, true), null, i -> prefs.put(Prefs.PREFER_5, i == 1)));
-        }
+        section(IconView.POWER, R.string.group_start);
         String ssid = prefs.raw().getString(Prefs.TRIGGER_WIFI, "");
         add(Rows.toggle(this, s(R.string.trigger_wifi), ssid.isEmpty() ? s(R.string.trigger_hint) : ssid,
                 !ssid.isEmpty(), null, i -> {
@@ -574,10 +655,12 @@ public class SettingsActivity extends LocalizedActivity {
                 }));
         add(Rows.toggle(this, s(R.string.set_auto_reconnect), s(R.string.set_auto_reconnect_desc), prefs.autoReconnect(), null,
                 i -> prefs.put(Prefs.AUTO_RECONNECT, i == 1)));
+        section(IconView.SPEAKER, R.string.group_sound);
         add(Rows.toggle(this, s(R.string.auto_quality), s(R.string.auto_quality_desc), prefs.autoQuality(),
                 null, i -> prefs.put(Prefs.AUTO_QUALITY, i == 1)));
         add(Rows.toggle(this, s(R.string.resume_music), s(R.string.resume_desc), prefs.resumeMusic(),
                 null, i -> prefs.put(Prefs.RESUME_MUSIC, i == 1)));
+        if (automatic || !address.isEmpty()) section(IconView.SELF, R.string.group_phone);
         if (automatic) {
             add(Rows.action(this, s(R.string.setup_auto_off), s(R.string.setup_auto_off_desc), v -> {
                 prefs.put(Prefs.WIRELESS_AUTO, false);
@@ -595,9 +678,77 @@ public class SettingsActivity extends LocalizedActivity {
         }
     }
 
+    // ---- Expert settings ----------------------------------------------------------------------
+
+    private void buildExpert() {
+        section(IconView.WARNING, R.string.expert_warning_title);
+        BarlowText notice = Rows.text(this, s(R.string.expert_notice), Fonts.MEDIUM, R.dimen.row_desc, R.color.fg);
+        int pad = getResources().getDimensionPixelSize(R.dimen.settings_pad);
+        notice.setPadding(0, pad, 0, pad);
+        add(notice);
+        addExpertReset();
+
+        section(IconView.MONITOR, R.string.group_image);
+        add(Rows.choice(this, s(R.string.set_output), s(R.string.set_output_desc),
+                new CharSequence[]{s(R.string.output_auto), s(R.string.output_direct), s(R.string.output_stream), s(R.string.output_gpu)},
+                Math.max(0, indexOf(OUTPUTS, prefs.videoOut())), null, i -> prefs.put(Prefs.VIDEO_OUT, OUTPUTS[i])));
+        add(Rows.choice(this, s(R.string.set_decoder), s(R.string.set_decoder_desc),
+                new CharSequence[]{s(R.string.decoder_hw), s(R.string.decoder_sw)}, "sw".equals(prefs.decoder()) ? 1 : 0, null,
+                i -> prefs.put(Prefs.DECODER, i == 1 ? "sw" : "hw")));
+        boolean hevc = Decoders.hevcAvailable();
+        add(Rows.choice(this, s(R.string.wifi_codec), s(R.string.wifi_codec_desc),
+                new CharSequence[]{"H.264", "H.265"}, prefs.hevc() && hevc ? 1 : 0,
+                hevc ? null : new String[]{null, s(R.string.no_hevc)}, i -> prefs.put(Prefs.HEVC, i == 1)));
+        add(reconnectNote(Rows.toggle(this, s(R.string.aac_music), s(R.string.aac_desc), prefs.aac(),
+                null, i -> prefs.put(Prefs.AAC, i == 1))));
+
+        section(IconView.SPEAKER, R.string.group_route);
+        stream(Prefs.MUSIC_STREAM, R.string.music_output);
+        stream(Prefs.VOICE_STREAM, R.string.voice_output);
+        stream(Prefs.ALERT_STREAM, R.string.alert_output);
+        soundSwitch(Prefs.AUDIO_FOCUS, R.string.system_focus, R.string.system_focus_desc);
+
+        if (DeviceInfo.hasMic(this)) {
+            section(IconView.MIC, R.string.group_capture);
+            int[] inputs = {6, 1, 7};
+            add(reconnectNote(Rows.choice(this, s(R.string.mic_source), s(R.string.mic_source_desc),
+                    new CharSequence[]{s(R.string.source_speech), s(R.string.source_mic), s(R.string.source_voice)},
+                    Math.max(0, indexOf(inputs, prefs.raw().getInt(Prefs.INPUT_SOURCE, 6))), null,
+                    i -> prefs.put(Prefs.INPUT_SOURCE, inputs[i]))));
+            soundSwitch(Prefs.ECHO, R.string.echo_cancel, R.string.mic_effect_desc);
+            soundSwitch(Prefs.NOISE, R.string.noise_suppress, R.string.mic_effect_desc);
+            soundSwitch(Prefs.GAIN, R.string.auto_gain, R.string.mic_effect_desc);
+        }
+
+        section(IconView.WIFI, R.string.group_protocol);
+        boolean direct = DirectGroup.supported(this);
+        add(Rows.choice(this, s(R.string.auto_network), s(R.string.auto_network_desc),
+                new CharSequence[]{s(R.string.hosted_ap), "Wi-Fi Direct"}, prefs.direct() && direct ? 1 : 0,
+                direct ? null : new String[]{null, s(R.string.direct_unavailable)}, i -> {
+                    prefs.put(Prefs.DIRECT, i == 1);
+                    refresh();
+                }));
+        if (prefs.direct() && Build.VERSION.SDK_INT >= 29) {
+            add(Rows.toggle(this, s(R.string.prefer_5), s(R.string.prefer_5_desc),
+                    prefs.raw().getBoolean(Prefs.PREFER_5, true), null, i -> prefs.put(Prefs.PREFER_5, i == 1)));
+        }
+    }
+
+    private void addExpertReset() {
+        add(Rows.action(this, s(R.string.expert_defaults), s(R.string.expert_defaults_desc), v ->
+                resetDialog = Dialogs.builder(this, R.string.expert_defaults).setMessage(R.string.expert_defaults_desc)
+                        .setNegativeButton(R.string.cancel, null)
+                        .setPositiveButton(R.string.expert_defaults, (dialog, which) -> {
+                            ExpertSettings.restoreDefaults(prefs);
+                            Toast.makeText(this, R.string.expert_reset_done, Toast.LENGTH_LONG).show();
+                            refresh();
+                        }).show()));
+    }
+
     // ---- Diagnostics --------------------------------------------------------------------------
 
     private void buildDiagnostics() {
+        section(IconView.ACTIVITY, R.string.group_stats);
         add(Rows.toggle(this, s(R.string.overlay_title), s(R.string.overlay_desc), prefs.overlay(),
                 null, i -> prefs.put(Prefs.OVERLAY, i == 1)));
         final int gen = generation;
@@ -605,7 +756,9 @@ public class SettingsActivity extends LocalizedActivity {
         if (!report.isEmpty()) add(Rows.action(this, s(R.string.wifi_report), report, v ->
                 startActivity(Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain")
                         .putExtra(Intent.EXTRA_TEXT, report), s(R.string.wifi_report)))));
+        section(IconView.MONITOR, R.string.group_device);
         for (String[] kv : DeviceInfo.collect(this)) add(Rows.info(this, kv[0], kv[1]));
+        section(IconView.SLIDERS, R.string.group_checks);
         final LinearLayout probe = Rows.info(this, s(R.string.diag_probe), s(R.string.diag_probe_running));
         add(probe);
         List<String> lines = ConnectionManager.get(this).logLines();

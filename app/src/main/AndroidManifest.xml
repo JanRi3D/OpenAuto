@@ -55,7 +55,16 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- A phone that re-enumerated in accessory mode: permission is implied when the user accepts once. -->
+        </activity>
+        <!-- Check the attachment outside the launcher task. A second USB event must not
+             pop the projection screen off the singleTask launcher's back stack. -->
+        <activity
+            android:name=".UsbAttachActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
             <intent-filter>
                 <action android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED" />
             </intent-filter>

@@ -50,8 +50,8 @@
     <string name="no">Nein</string>
     <string name="set_keep_screen_on">Display eingeschaltet lassen</string>
     <string name="set_keep_screen_on_desc">Während der Android Auto-Projektion</string>
-    <string name="set_auto_start">Bei Erkennung starten</string>
-    <string name="set_auto_start_desc">Projektion starten, sobald ein Smartphone erkannt wird</string>
+    <string name="set_auto_start">Bei USB-Anschluss starten</string>
+    <string name="set_auto_start_desc">Beim Anschließen des Smartphones automatisch zu Android Auto wechseln. Bei der USB-Abfrage OpenAuto als Standard wählen.</string>
     <string name="set_diagnostics">Diagnose</string>
     <string name="set_diagnostics_desc">Informationen zu Hardware, Speicher und Decoder</string>
     <string name="set_reset">Einstellungen zurücksetzen</string>

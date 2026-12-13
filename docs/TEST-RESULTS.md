@@ -402,3 +402,19 @@ also check that an early surface cannot request video before channel setup.
 The standard Bluetooth prompt requested 120 seconds of visibility. Simulating a missing
 prompt opened the Bluetooth settings. Simulating both screens missing displayed manual
 pairing instructions. These checks do not cover a physical USB link or vendor radio firmware.
+
+## USB startup and settings in 0.14.0
+
+The Android 17 emulator displayed the English and German settings at 1280×720 and the German
+layout at 800×480. Disabling USB startup removed OpenAuto from Android’s list of USB handlers.
+The choice survived an app restart. Enabling the switch or resetting settings restored the handler.
+
+The expert keypad opened the advanced controls on Android 4.1 and Android 17. On Android 17,
+an incorrect code left them locked. Switching categories or leaving OpenAuto locked them again.
+Restoring expert defaults cleared the video output and software decoder overrides while preserving
+the disabled USB startup setting.
+
+JVM tests exercise the packaged USB filter’s source XML against MTP, PTP, ADB, RNDIS and both
+accessory-mode IDs. They also check that the radio’s DAB tuner and unrelated peripherals do not
+match, and that an active session takes priority. The emulator has no USB host. Switching from
+the radio app to a real phone on cable attachment still needs a physical test.
