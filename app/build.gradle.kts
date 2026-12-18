@@ -6,6 +6,7 @@ plugins {
 
 android {
     namespace = "me.ri3d.openauto"
+    buildFeatures { aidl = true }
     compileSdk = 36
     ndkVersion = "23.2.8568313" // the last NDK that still builds for API 16
 
@@ -13,8 +14,8 @@ android {
         applicationId = "me.ri3d.openauto"
         minSdk = 16
         targetSdk = 36
-        versionCode = 16
-        versionName = "0.14.0"
+        versionCode = 17
+        versionName = "0.15.0"
         ndk {
             abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
         }

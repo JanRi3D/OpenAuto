@@ -418,3 +418,20 @@ JVM tests exercise the packaged USB filter’s source XML against MTP, PTP, ADB,
 accessory-mode IDs. They also check that the radio’s DAB tuner and unrelated peripherals do not
 match, and that an active session takes priority. The emulator has no USB host. Switching from
 the radio app to a real phone on cable attachment still needs a physical test.
+
+## ADAYO track buttons (experimental)
+
+The HM4Q02D system backup contains a dispatcher with a synchronous callback carrying media
+source, key type, state and an optional Bundle. Its key types 22 and 23 mean Next and Previous.
+They are dispatcher ordinals. The backup does not establish a raw CAN identifier. The factory
+unregister method also removes the shared listener, so OpenAuto unbinds locally and leaves its
+single callback inactive until the next test or projection. The callback returns false.
+
+On an API 16 x86 emulator, the test dialog counted Android keys with the service absent.
+With a simulated dispatcher it counted Next and Previous independently. A scripted phone over
+local TCP received one press and release of button 87 for Next and 88 for Previous. Sending
+the same tap through both Android and the dispatcher in either order produced one pair per tap.
+Volume, isolated long events and presses after Home produced no further track commands.
+
+These checks use synthetic events. Whether the vehicle delivers both buttons to a third-party
+app and whether the factory player also acts on them remain unverified.

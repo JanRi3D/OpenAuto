@@ -11,6 +11,17 @@
     <string name="reverse_wheel">Reverse dial direction</string>
     <string name="reverse_wheel_desc">Swap clockwise and counterclockwise scrolling</string>
     <string name="learn_button">Map a button</string>
+    <string name="track_test">Test track buttons</string>
+    <string name="track_off">Check next and previous on the steering wheel. ADAYO support is off.</string>
+    <string name="track_on">ADAYO support is on. Test the buttons or turn it off.</string>
+    <string name="track_counts">Park and disconnect the phone. Tap Next and Previous once each.\n\nAndroid   ·   Next %1$d   ·   Previous %2$d\nADAYO   ·   Next %3$d   ·   Previous %4$d</string>
+    <string name="track_wait">Connecting to the radio…</string>
+    <string name="track_connected">Radio connected. Enable ADAYO only for buttons Android misses.</string>
+    <string name="track_missing">ADAYO service unavailable. Android buttons still work.</string>
+    <string name="track_android">Android detected both buttons. ADAYO can stay off.</string>
+    <string name="track_media_off">Turn on Hardware media keys to use track buttons.</string>
+    <string name="track_enable">Enable ADAYO</string>
+    <string name="track_disable">Disable ADAYO</string>
     <string name="learn_button_desc">Choose what a steering wheel, radio or keyboard button does during projection.</string>
     <string name="press_button">Press and release a button</string>
     <string name="learn_hint">Only buttons Android sends to OpenAuto can be mapped. Use Back to cancel.</string>

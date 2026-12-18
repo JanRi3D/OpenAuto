@@ -17,6 +17,7 @@ import android.os.Debug;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
+import android.os.SystemClock;
 import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.Surface;
@@ -38,6 +39,7 @@ import me.ri3d.openauto.aa.TlsCredentials;
 import me.ri3d.openauto.aa.VideoGeometry;
 import me.ri3d.openauto.aa.Wire;
 import me.ri3d.openauto.diag.DeviceInfo;
+import me.ri3d.openauto.input.TrackButtons;
 import me.ri3d.openauto.media.AndroidMedia;
 import me.ri3d.openauto.media.VideoDecoder;
 import me.ri3d.openauto.media.RadioAudio;
@@ -134,6 +136,7 @@ public final class ConnectionManager implements Session.Listener {
     private RadioGps gps;
     private RadioAudio radioAudio;
     private NowPlaying nowPlaying;
+    private TrackButtons trackButtons = new TrackButtons();
     private boolean inCall;
     private volatile int areaW, areaH; // size of the projection stage in pixels, once known
 
@@ -692,6 +695,7 @@ public final class ConnectionManager implements Session.Listener {
         cfg.manufacturer = Build.MANUFACTURER;
         try { cfg.swVersion = app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionName; } catch (Exception ignored) { }
         session = new Session(t, creds, cfg, media, this);
+        trackButtons = new TrackButtons();
         if (Build.VERSION.SDK_INT >= 21 && cfg.nowPlaying) {
             Session current = session;
             try { nowPlaying = new NowPlaying(app, code -> {
@@ -1112,6 +1116,11 @@ public final class ConnectionManager implements Session.Listener {
     }
 
     public void click(int code) {
+        click(code, false);
+    }
+
+    void click(int code, boolean fromRadio) {
+        if (prefs.adayoKeys() && !trackButtons.accept(code, fromRadio, SystemClock.uptimeMillis())) return;
         sender.obtainMessage(MSG_BUTTON, code, 0, session).sendToTarget();
     }
 

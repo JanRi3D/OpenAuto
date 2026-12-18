@@ -8,6 +8,8 @@ import static me.ri3d.openauto.aa.Wire.*;
 public class ControlsTest {
     @Test public void defaultsRespectSeparateMediaAndNavigationOptions() {
         assertEquals(BTN_NEXT, Controls.action(KEYCODE_MEDIA_NEXT, 0, true, false));
+        assertEquals(BTN_PREV, Controls.action(KEYCODE_MEDIA_PREVIOUS, 0, true, false));
+        assertEquals(0, Controls.action(KEYCODE_MEDIA_PREVIOUS, 0, false, true));
         assertEquals(0, Controls.action(KEYCODE_MEDIA_NEXT, 0, false, true));
         assertEquals(BTN_ENTER, Controls.action(KEYCODE_ENTER, 0, false, true));
         assertEquals(BTN_ENTER, Controls.action(KEYCODE_DPAD_CENTER, 0, true, true));

@@ -10,6 +10,17 @@
     <string name="reverse_wheel">Drehrichtung umkehren</string>
     <string name="reverse_wheel_desc">Scrollrichtung des Drehreglers umkehren</string>
     <string name="learn_button">Taste belegen</string>
+    <string name="track_test">Titeltasten testen</string>
+    <string name="track_off">Am Lenkrad den Titelwechsel testen. ADAYO ist ausgeschaltet.</string>
+    <string name="track_on">ADAYO ist eingeschaltet. Tasten testen oder ADAYO ausschalten.</string>
+    <string name="track_counts">Im Stand das Smartphone trennen. Je einmal auf Weiter und Zurück drücken.\n\nAndroid   ·   Weiter %1$d   ·   Zurück %2$d\nADAYO   ·   Weiter %3$d   ·   Zurück %4$d</string>
+    <string name="track_wait">Verbindung zum Radio wird hergestellt…</string>
+    <string name="track_connected">Radio verbunden. ADAYO nur einschalten, wenn Android Tasten nicht erkennt.</string>
+    <string name="track_missing">ADAYO-Dienst nicht verfügbar. Android-Tasten funktionieren weiterhin.</string>
+    <string name="track_android">Android erkennt beide Tasten. ADAYO kann ausgeschaltet bleiben.</string>
+    <string name="track_media_off">Zum Titelwechsel die Medientasten einschalten.</string>
+    <string name="track_enable">ADAYO einschalten</string>
+    <string name="track_disable">ADAYO ausschalten</string>
     <string name="learn_button_desc">Funktion einer Lenkrad-, Radio- oder Tastaturtaste während der Projektion festlegen.</string>
     <string name="press_button">Taste drücken und loslassen</string>
     <string name="learn_hint">Nur Tasten, die Android an OpenAuto weitergibt, können belegt werden. Mit Zurück abbrechen.</string>

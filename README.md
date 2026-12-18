@@ -35,18 +35,18 @@ megabytes of RAM, the kind of radio that never got Android Auto from its manufac
 ## Contents
 
 [Features](#features) · [Quick start](#quick-start) · [Connecting a phone](#connecting-a-phone) ·
-[Dashboard](#dashboard-and-projection-in-0130) · [Audio](#sound-and-calls-in-0120) ·
+[Track buttons](#track-buttons-in-0150) · [Dashboard](#dashboard-and-projection-in-0130) · [Audio](#sound-and-calls-in-0120) ·
 [Startup](#automatic-startup-and-phone-switching-in-0110) · [Playback](#wireless-playback-in-0100) ·
-[Controls](#new-in-090) ·
+[Controls](#controls-location-and-colours) ·
 [Settings](#settings) · [How it works](#how-it-works) · [Status](#status) ·
 [Troubleshooting](#troubleshooting) · [Building](#building) · [Development](#development) ·
 [License](#license)
 
 ## Features
 
-In **0.14.0**, OpenAuto can start when you plug in a phone while the radio app is on screen.
-The redesigned [Settings](#settings) page puts [USB startup](#wired-usb) at the top and
-groups advanced video, audio and wireless controls under **Expert**.
+In **0.15.0**, [Test track buttons](#track-buttons-in-0150) shows whether Android
+or the ADAYO radio detects Next and Previous on your steering wheel. Experimental support
+for forwarding ADAYO track buttons during projection is off by default.
 
 | | |
 |---|---|
@@ -67,7 +67,7 @@ groups advanced video, audio and wireless controls under **Expert**.
 
 ## Quick start
 
-1. [Download the signed v0.14.0 APK](https://github.com/JanRi3D/OpenAuto/releases/download/v0.14.0/openauto-0.14.0-release.apk)
+1. [Download the signed v0.15.0 APK](https://github.com/JanRi3D/OpenAuto/releases/download/v0.15.0/openauto-0.15.0-release.apk)
    and install it on the radio.
 2. Open OpenAuto. **Test video playback** runs short clips at 480p, 720p and 1080p on the radio.
    Apply the suggested resolution at 30 fps or close to keep your settings. You can repeat this under **Settings › Video**.
@@ -167,6 +167,20 @@ buffered music and, when available, the shared Wi-Fi signal. The overlay passes 
   reconnect enabled, OpenAuto can send one Play command if music was streaming immediately before
   a brief drop and has not restarted. It checks the address or selected Bluetooth phone and
   the name and brand reported by Android Auto.
+
+## Track buttons in 0.15.0
+
+Park and disconnect the phone. Open **Settings › Input › Test track buttons** and tap Next
+and Previous on the steering wheel once each.
+
+- If both **Android** counters increase, keep the default settings.
+- If **ADAYO** detects a button Android misses, leave **Hardware media keys** on, tap
+  **Enable ADAYO** and reconnect. If a button skips two tracks, disable ADAYO on the same screen.
+- If neither counter changes, try [Map a button](#controls-location-and-colours) in case the
+  radio sends a different Android key.
+
+The experimental ADAYO option uses the HM4Q02D radio’s factory key service and never writes
+to the CAN bus. It forwards track changes only during foreground projection.
 
 ## Dashboard and projection in 0.13.0
 
@@ -296,7 +310,7 @@ have been saved. It works without the code and keeps saved phones and everyday s
 | Dashboard | Colours, clock, dimming, quick settings, picture-in-picture, floating launcher, Home app choice |
 | Video | Resolution, frame rate, DPI, screen fit, day and night colours, playback test |
 | Audio | Call handling, media session, mixer and shortcut, media, adaptive Wi-Fi audio, navigation and assistant audio, microphone |
-| Input | Two-finger swipes, media keys, Back key behaviour, button mapping, rotary and direction keys |
+| Input | Two-finger swipes, media keys, track button test, ADAYO support, Back key behaviour, button mapping, rotary and direction keys |
 | Bluetooth | Adapter state, discoverable, phone for wireless |
 | Wireless | Adaptive quality, saved phones, guided setup, manual Wi-Fi, connect on launch, phone discovery, automatic pairing, reconnect, resume music, forget address |
 | Diagnostics | Last Wi-Fi report, live playback stats, device information, decoder details and connection log |
@@ -425,8 +439,9 @@ Documentation: [design notes](docs/DESIGN.md) · [dependencies](docs/DEPENDENCIE
 
 - No way of cropping the video margins works on every device, which is why Video output is a
   setting (docs/TEST-RESULTS.md §3a, §3b).
-- Some radios handle steering wheel buttons in firmware. OpenAuto can learn a button only if
-  Android sends the key event to the app.
+- Some radios handle steering wheel buttons entirely in firmware. ADAYO support has been
+  [tested with a simulated dispatcher](docs/TEST-RESULTS.md#adayo-track-buttons-experimental)
+  and still needs a test on the physical radio.
 - The client certificate the phone requires is the one all open-source receivers embed; see
   docs/DESIGN.md §1. It is a replaceable asset under `app/src/main/assets/tls/`.
 - Menus are available in English and German. Technical logs and some device details remain in English.

@@ -30,6 +30,7 @@ import me.ri3d.openauto.settings.ExpertSettings;
 import me.ri3d.openauto.settings.MixerDialog;
 import me.ri3d.openauto.settings.Prefs;
 import me.ri3d.openauto.settings.Rows;
+import me.ri3d.openauto.settings.TrackButtonDialog;
 import me.ri3d.openauto.ui.BarlowText;
 import me.ri3d.openauto.ui.BackGesture;
 import me.ri3d.openauto.ui.ClockView;
@@ -58,6 +59,7 @@ public class SettingsActivity extends LocalizedActivity {
     private LinearLayout nav, rows, group;
     private Prefs prefs;
     private MixerDialog mixer;
+    private TrackButtonDialog trackTest;
     private int current = -1;
     private int lastCategory = GENERAL;
     private boolean expertOpen;
@@ -75,6 +77,14 @@ public class SettingsActivity extends LocalizedActivity {
             if (!granted) Toast.makeText(this, R.string.gps_denied, Toast.LENGTH_LONG).show();
         }
         refresh();
+    }
+
+    @Override protected void onPause() {
+        if (trackTest != null) {
+            trackTest.dismiss();
+            trackTest = null;
+        }
+        super.onPause();
     }
 
     @Override protected void onStop() {
@@ -551,6 +561,8 @@ public class SettingsActivity extends LocalizedActivity {
         section(IconView.SLIDERS, R.string.group_buttons);
         add(Rows.toggle(this, s(R.string.set_media_keys), s(R.string.set_media_keys_desc), prefs.mediaKeys(), null,
                 i -> prefs.put(Prefs.MEDIA_KEYS, i == 1)));
+        add(Rows.action(this, s(R.string.track_test), s(prefs.adayoKeys() ? R.string.track_on : R.string.track_off),
+                v -> trackTest = new TrackButtonDialog(this, prefs, this::refresh)));
         add(Rows.choice(this, s(R.string.set_back_key), s(R.string.set_back_key_desc),
                 new CharSequence[]{s(R.string.back_exit), s(R.string.back_phone)}, "phone".equals(prefs.backKey()) ? 1 : 0, null,
                 i -> prefs.put(Prefs.BACK_KEY, i == 1 ? "phone" : "exit")));

@@ -27,6 +27,7 @@ import me.ri3d.openauto.aa.StreamStats;
 import me.ri3d.openauto.aa.VideoGeometry;
 import me.ri3d.openauto.aa.Wire;
 import me.ri3d.openauto.diag.Decoders;
+import me.ri3d.openauto.input.AdayoKeys;
 import me.ri3d.openauto.input.Controls;
 import me.ri3d.openauto.input.EdgeGesture;
 import me.ri3d.openauto.settings.DisplayOptions;
@@ -66,6 +67,7 @@ public class ProjectionActivity extends LocalizedActivity implements ConnectionM
     private String signal = "";
     private final int[] point = new int[2];
     private Controls.Wheel wheel = new Controls.Wheel();
+    private AdayoKeys adayo;
     private Session gestureSession;
     private MixerDialog mixer;
     private View mixerButton;
@@ -166,11 +168,13 @@ public class ProjectionActivity extends LocalizedActivity implements ConnectionM
     @Override protected void onResume() {
         super.onResume();
         resumed = true;
+        updateTrackButtons();
         cm.updateGps(true);
     }
 
     @Override protected void onPause() {
         resumed = false;
+        updateTrackButtons();
         usbVideo.reset();
         cm.updateGps(false);
         super.onPause();
@@ -473,6 +477,29 @@ public class ProjectionActivity extends LocalizedActivity implements ConnectionM
         return cm.phase() == ConnectionManager.Phase.PROJECTING && s != null && !s.isClosed() && s.input.isBound();
     }
 
+    private void updateTrackButtons() {
+        boolean enabled = resumed && cm.phase() == ConnectionManager.Phase.PROJECTING
+                && cm.prefs().mediaKeys() && cm.prefs().adayoKeys();
+        if (!enabled) {
+            if (adayo != null) adayo.close();
+            adayo = null;
+        } else if (adayo == null) {
+            adayo = new AdayoKeys(this, new AdayoKeys.Listener() {
+                @Override public void onTrack(int code) {
+                    if (!resumed || small || !hasWindowFocus() || !acceptsInput()
+                            || !cm.prefs().mediaKeys() || !cm.prefs().adayoKeys()) return;
+                    // A mapped Android key (including Ignore) takes precedence over its radio echo.
+                    int key = code == Wire.BTN_NEXT ? KeyEvent.KEYCODE_MEDIA_NEXT : KeyEvent.KEYCODE_MEDIA_PREVIOUS;
+                    if (cm.prefs().mapping(key) == 0) cm.click(code, true);
+                }
+
+                @Override public void onStatus(boolean available) {
+                    cm.addLog(available ? "ADAYO track buttons connected" : "ADAYO track buttons unavailable");
+                }
+            });
+        }
+    }
+
     @Override public boolean dispatchGenericMotionEvent(MotionEvent event) {
         if (event.getActionMasked() == MotionEvent.ACTION_SCROLL && acceptsInput() && cm.prefs().rotary()) {
             float distance = Build.VERSION.SDK_INT >= 26 ? event.getAxisValue(MotionEvent.AXIS_SCROLL) : 0;
@@ -528,6 +555,7 @@ public class ProjectionActivity extends LocalizedActivity implements ConnectionM
 
     @Override
     public void onConnectionChanged(ConnectionManager m) {
+        updateTrackButtons();
         if (m.phase() != ConnectionManager.Phase.PROJECTING) {
             if (mixer != null) mixer.dismiss();
             wheel = new Controls.Wheel();

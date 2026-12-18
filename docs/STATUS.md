@@ -86,3 +86,10 @@ The redesigned settings and expert keypad ran on Android 4.1 and 17. USB startup
 match phones before accessory negotiation. The [USB startup and settings checks](TEST-RESULTS.md#usb-startup-and-settings-in-0140)
 cover the filters, registration and connection priorities. A real head unit and phone are still
 needed to verify the USB chooser and automatic switch from the radio app.
+
+### 0.15.0
+
+**Settings › Input › Test track buttons** counts Android and ADAYO events separately.
+The [emulator tests](TEST-RESULTS.md#adayo-track-buttons-experimental) verified next and
+previous track commands and duplicate suppression with a simulated dispatcher. Forwarding is
+opt-in. Delivery from the physical steering wheel still needs confirmation on an HM4Q02D radio.

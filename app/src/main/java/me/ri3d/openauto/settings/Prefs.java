@@ -38,6 +38,7 @@ public final class Prefs {
             CALL_SCREEN = "call_screen", SPEED = "speed_volume";
     public static final String MIC = "mic";
     public static final String MEDIA_KEYS = "media_keys";
+    public static final String ADAYO_KEYS = "adayo_track_keys";
     public static final String ROTARY = "rotary", REVERSE_WHEEL = "reverse_wheel";
     private static final String MAPPING = "input_key_";
     public static final String BACK_KEY = "back_key";        // exit | phone
@@ -96,6 +97,7 @@ public final class Prefs {
 
     public boolean mic() { return sp.getBoolean(MIC, true); }
     public boolean mediaKeys() { return sp.getBoolean(MEDIA_KEYS, true); }
+    public boolean adayoKeys() { return sp.getBoolean(ADAYO_KEYS, false); }
     public boolean rotary() { return sp.getBoolean(ROTARY, true); }
     public boolean reverseWheel() { return sp.getBoolean(REVERSE_WHEEL, false); }
     public int mapping(int key) { return sp.getInt(MAPPING + key, 0); }
