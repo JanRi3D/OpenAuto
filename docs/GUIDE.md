@@ -1,10 +1,10 @@
 # OpenAuto user guide
 
-Install the standard [OpenAuto APK](https://github.com/JanRi3D/OpenAuto/releases) on an
-Android 4.1 or newer radio. The phone runs Android Auto and sends the picture and sound to
-the radio. OpenAuto sends touch, button and microphone input back to the phone.
+OpenAuto runs on radios and tablets with Android 4.1 or newer. The
+[v0.16.0 release](https://github.com/JanRi3D/OpenAuto/releases/tag/v0.16.0)
+includes Android Auto and experimental CarPlay in one APK.
 
-[First run](#first-run) · [Connecting a phone](#connecting-a-phone) · [Startup](#startup-and-phone-switching) ·
+[First run](#first-run) · [Android Auto](#connecting-a-phone) · [CarPlay](#carplay-experimental) · [Startup](#startup-and-phone-switching) ·
 [Dashboard](#dashboard-and-projection) · [Track buttons](#track-buttons) · [Controls](#controls-and-gestures) ·
 [Audio](#audio-and-calls) · [Wireless playback](#wireless-playback) · [Settings](#settings) ·
 [Troubleshooting](#troubleshooting)
@@ -15,21 +15,23 @@ the radio. OpenAuto sends touch, button and microphone input back to the phone.
    decodes the bundled 480p, 720p and 1080p clips. You can run this without a phone.
 2. Apply the suggested resolution at 30 fps, or tap **Close** to keep your current settings.
    Repeat the test anytime under **Settings › Video**.
-3. Choose **Wired**, **Wireless** or **Self Mode**. **Skip setup** opens the dashboard.
-   To return to the guide, open **Settings › General › Connection setup**.
+3. Choose **Wired** or **Wireless** for Android Auto, or **CarPlay** for an iPhone.
+   On Android 9 and later, **Self Mode** runs Android Auto on the radio itself.
+   **Skip setup** opens the dashboard. Reopen setup under **Settings › General › Connection setup**.
 
 Radios with saved settings open the dashboard directly. Plugging in a phone over USB can
 start a connection even if you have yet to finish setup.
 
 <p align="center">
-  <img src="images/setup.png" width="48%" alt="Connection setup with Wireless, Wired and Self Mode choices">
+  <img src="images/setup.png" width="48%" alt="OpenAuto setup with Android Auto and CarPlay connection choices">
   <img src="images/video-test.png" width="48%" alt="Video playback test recommending 720p at 30 fps">
 </p>
 
 ## Connecting a phone
 
-Choose [USB](#wired-usb) for a cable connection or [Manual Wi-Fi](#wireless-by-ip-address)
-for an existing network. [Automatic pairing](#automatic-wireless-experimental) uses Bluetooth
+For an iPhone, go to [CarPlay](#carplay-experimental). For Android Auto, choose
+[USB](#wired-usb) for a cable connection or [Manual Wi-Fi](#wireless-by-ip-address) for an
+existing network. [Automatic pairing](#automatic-wireless-experimental) uses Bluetooth
 to set up Wi-Fi. [Self Mode](#self-mode) runs both apps on one device.
 
 ### Wired (USB)
@@ -93,11 +95,67 @@ you can request 5 GHz first. The driver chooses the band.
 
 ### Self Mode
 
-Use this when OpenAuto and Android Auto are installed on the same Android 9 or newer device.
-Enable **Start head unit server** as described under [Manual Wi-Fi](#wireless-by-ip-address),
-then tap **Self Mode**. The connection stays on that device.
+The **Self Mode** tile appears on Android 9 and later. Install OpenAuto and Android Auto
+on the same device. Enable **Start head unit server** as described under
+[Manual Wi-Fi](#wireless-by-ip-address), then tap **Self Mode**. The connection stays on that device.
+
+## CarPlay (experimental)
+
+**Live iPhone projection over USB and Wi-Fi remains unverified.** Both modes require a
+provisioned CarPlay accessory identity. The APK does not include one.
+
+End any active Android Auto session, then open **CarPlay** during setup or on the dashboard.
+The [local tests](DEVELOPMENT.md#carplay-checks), **Screen and touch** and **Receiver check**,
+work without an iPhone or accessory identity.
+
+### Import an accessory identity
+
+If **USB** and **Wireless** already appear, the radio has an identity. Otherwise, you’ll need
+the two binary files for your own accessory. Keep them on trusted local storage such as a
+USB drive. The import works in release builds without ADB or a computer.
+
+1. Tap **CarPlay › Import identity › Choose certificate**. Select `certificate.p7b`
+   (one X.509 certificate in DER or PKCS#7 format, up to 4 KiB).
+2. Tap **Choose key** and select the matching `identity.pk8`
+   (an unencrypted P-256 private key in binary PKCS#8 format, up to 16 KiB).
+3. After OpenAuto confirms the import, tap **Receiver check**. Look for **PASS   Accessory identity**.
+   This checks local signing. An iPhone must still accept the accessory.
+
+OpenAuto checks that the files match before saving them in private app storage. It leaves
+the originals untouched. Keep the originals secure and remove any temporary copies from
+shared storage. Clearing app data or uninstalling OpenAuto removes the imported identity.
+
+If the picker is missing or cannot grant access, use an Android file manager that supports
+the system file picker. Choose the binary files, as PEM text files are unsupported.
+
+<p align="center">
+  <img src="images/carplay-import.png" width="720" alt="CarPlay setup with Import identity above the two local tests">
+</p>
+
+### iPhone over USB
+
+Connect the iPhone with a USB data cable and grant OpenAuto USB access when Android asks.
+With **Settings › General › Start on USB connection** enabled, OpenAuto opens CarPlay
+automatically when it recognises the iPhone’s USB interface. You can also tap
+**CarPlay › USB**. Android may show a VPN consent prompt for the USB link.
+
+If the iPhone is the only phone attached, **Wired** can also open CarPlay. When an Android
+phone is connected as well, use **CarPlay** to select the iPhone.
+
+### Wireless CarPlay
+
+1. Pair the iPhone in the radio’s Android Bluetooth settings.
+2. Open **CarPlay › Wireless** and select the paired iPhone. The dashboard’s **Wireless**
+   tile sets up Android Auto.
+3. Connect both devices to the same Wi-Fi network or select **Start radio hotspot**.
+   Enter the Wi-Fi name and password when prompted, then tap **Connect**.
+
+Use **Connection log** on the CarPlay screen to review an attempt. Tap **Disconnect**
+to end it.
 
 ## Startup and phone switching
+
+The saved addresses and automatic pairing options below apply to Android Auto.
 
 - Hold **Wireless** on the dashboard to choose among up to six saved addresses or paired phones.
   **Settings › Wireless › Forget all Wi-Fi addresses** clears the address list.
@@ -119,7 +177,8 @@ then tap **Self Mode**. The connection stays on that device.
 
 ## Dashboard and projection
 
-The dashboard highlights the active connection or **Wired** when it detects a phone on USB.
+The dashboard highlights the active connection. **Wired** detects the phone over USB.
+**CarPlay** opens the iPhone controls and local tests.
 Tap **Video**, **Audio** or **Bluetooth** beside the clock to jump to that category. The gear
 opens all settings. Tap **Details** after a failed connection to see the full message.
 
@@ -131,7 +190,7 @@ Choose **System**, **English** or **Deutsch** in **Settings › General › Lang
   <img src="images/dashboard-de.png" width="48%" alt="Dashboard with German labels">
 </p>
 
-- Hold the [mixer button](#audio-and-calls) during projection or enable **Dashboard › Quick
+- Hold the [mixer button](#audio-and-calls) during Android Auto projection or enable **Dashboard › Quick
   settings button** for a shortcut at the lower left. Change brightness, show playback stats,
   switch phones or end the session from **Quick settings**.
 - On supported Android 8+ devices, choose **Picture-in-picture** in **Quick settings**.
@@ -228,7 +287,8 @@ by default.
 
 ## Wireless playback
 
-Start with **720p at 30 fps** on a shared network. Reconnect after changing audio or video options.
+For wireless Android Auto, start with **720p at 30 fps** on a shared network. Reconnect
+after changing audio or video options.
 
 - **Audio › Adaptive Wi-Fi audio** is on by default. It adjusts the music buffer for late
   packets and corrects timing gradually.
@@ -290,6 +350,9 @@ appears once you save an expert setting. It keeps your saved phones and everyday
 [View the Expert settings screen](images/expert.png)
 
 ## Troubleshooting
+
+For an iPhone, check the [CarPlay requirements](#carplay-experimental). The table below
+covers Android Auto.
 
 | Problem | What to try |
 |---|---|

@@ -19,6 +19,7 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
     <!-- Optional foreground radio GPS. Local-only hotspot also needs location on API 26–32. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
@@ -99,6 +100,19 @@
             android:screenOrientation="landscape"
             android:theme="@style/Theme.OpenAuto.Projection" />
 
+        <activity android:name=".carplay.CarPlayActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout"
+            android:exported="false" android:launchMode="singleTask"
+            android:screenOrientation="landscape" android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.OpenAuto.Projection" />
+        <activity android:name=".carplay.CarPlayCheckActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout"
+            android:exported="false" android:screenOrientation="landscape" />
+        <activity android:name=".carplay.CarPlayPlaybackActivity"
+            android:configChanges="orientation|screenSize|keyboardHidden|screenLayout"
+            android:exported="false" android:screenOrientation="landscape"
+            android:theme="@style/Theme.OpenAuto.Projection" />
+
         <activity-alias
             android:name=".CarHome"
             android:enabled="false"
@@ -122,6 +136,12 @@
             android:name=".ProjectionService"
             android:exported="false"
             android:foregroundServiceType="connectedDevice" />
+        <service android:name="com.shilapi.xcertplay.network.CarPlayVpnService"
+            android:permission="android.permission.BIND_VPN_SERVICE" android:exported="false">
+            <intent-filter>
+                <action android:name="android.net.VpnService" />
+            </intent-filter>
+        </service>
     </application>
 
 </manifest>

@@ -18,7 +18,8 @@ framing code with a JSSE TLS server. It proves this side of the protocol, not Go
 | Control channel (version, auth, discovery, ping, audio/navigation focus, shutdown both ways) | done vs fake phone | JVM FakePhoneTest; API 16 emulator session log |
 | Manual TCP transport (phone head-unit server, port 5277) | done vs real phone | API 16 emulator projected a Samsung SM-S948B over the LAN (TEST-RESULTS §4a) |
 | USB AOA transport (host role, permission, AOA strings, re-enumeration, detach) | works on the radio on the second attempt; first-attempt permission wait fixed, not yet re-run | TEST-RESULTS §4c. No USB host on the emulator |
-| USB phone detection (only devices with an Android-style interface are offered; a radio's own USB devices are ignored) | done (unit test with the radio's descriptors) | The radio's internal DAB tuner (16c0:05dc) was offered as a phone before; `UsbKindsTest` |
+| USB phone detection | tested with simulated devices | Android phones use Android Auto. Apple devices need a USBMUX interface with both bulk directions to open CarPlay. Tests cover two phones, missing permissions, stale attachments and unrelated peripherals. See [USB tests](../app/src/test/java/me/ri3d/openauto/UsbPhoneDetectionTest.java). |
+| [CarPlay](GUIDE.md#carplay-experimental) | experimental | The local receiver, H.264 playback and touch tests passed on API 16 and 37. Live USB and wireless projection still need an iPhone and a provisioned accessory identity. |
 | Video (MediaCodec to Surface, SPS/PPS as codec config) | done vs real phone | API 16 emulator: 980 of 982 real Android Auto units rendered at 30.1 fps, 0 dropped |
 | Video flow control and keyframe recovery (acknowledge on decode, never drop a coded frame, ask for a keyframe after a late start or overflow) | done vs fake phone; not yet run against a real phone | A real radio showed heavy artifacts and audio-only sessions without it (TEST-RESULTS §4c); `VideoQueueTest`, emulator §3b |
 | Hardware decoder chosen by name, software as fallback or by setting | done on the radio | `OMX.mtk.video.decoder.avc` in use (TEST-RESULTS §4c); the radio lists its software decoder first |
@@ -93,3 +94,10 @@ needed to verify the USB chooser and automatic switch from the radio app.
 The [emulator tests](TEST-RESULTS.md#adayo-track-buttons-experimental) verified next and
 previous track commands and duplicate suppression with a simulated dispatcher. Forwarding is
 opt-in. Delivery from the physical steering wheel still needs confirmation on an HM4Q02D radio.
+
+### 0.16.0
+
+The APK includes Android Auto and experimental CarPlay. On the API 37 emulator, the
+[identity import](GUIDE.md#import-an-accessory-identity) accepted a synthetic certificate
+and key through Android’s file picker. The local receiver check passed after restarting
+the app. Live USB and wireless CarPlay still need verification with a physical iPhone.

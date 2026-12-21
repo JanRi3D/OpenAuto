@@ -1,5 +1,8 @@
 # Design notes
 
+OpenAuto runs one projection session at a time. The notes below describe Android Auto
+unless they explicitly mention the [experimental CarPlay receiver](DEVELOPMENT.md#carplay-checks).
+
 Constraints and decisions behind the implementation. Statements are marked by how they are known:
 **fact** (checked on a device, an emulator or in source), **observed** (behaviour of
 reverse-engineered projects or of a real phone, not documented by Google), **assumption** (still to
@@ -48,13 +51,18 @@ be confirmed on hardware).
   the USB port to a separate controller that Android never sees; Diagnostics shows which it is.
 - **Observed.** Accessory negotiation: `GET_PROTOCOL` (51) returns 1 or 2, six `SEND_STRING` (52)
   requests, `START` (53); the phone re-enumerates as 18D1:2D00/2D01 with two bulk endpoints.
-- **Fact.** Radios have USB devices of their own (the test radio has a DAB tuner), so only devices
-  with an Android-style interface are treated as phones.
+- **Fact.** OpenAuto checks USB interfaces to distinguish an Android phone from devices
+  such as the test radio's DAB tuner. Apple devices with a USBMUX interface go to CarPlay.
+  When both kinds of phone are attached, **Wired** selects the Android phone. The
+  **CarPlay** tile opens the iPhone controls.
 - **Fact.** After the switch to accessory mode Android itself asks whether to open the app for the
   device (manifest device filter) and grants permission with the answer.
 
 ## 5. Wireless
 
+- The [experimental CarPlay receiver](GUIDE.md#carplay-experimental) uses Bluetooth to
+  request a Wi-Fi connection from the iPhone selected under **CarPlay › Wireless**.
+  The Android Auto connection modes below have their own settings.
 - **Fact.** By IP address: the phone's "Start head unit server" developer setting listens on TCP
   5277 and the head unit connects to it. Both only need to share a network.
 - Manual Wi-Fi sessions request a [Wi-Fi lock](https://developer.android.com/reference/android/net/wifi/WifiManager#WIFI_MODE_FULL_LOW_LATENCY)
@@ -139,9 +147,8 @@ be confirmed on hardware).
 
 ## 9. Build
 
-- **Fact.** AGP 9.3.3, Gradle 9.5.0 and JDK 21 build the standard Android Auto APK for
-  API 16 and later. It uses Java 11 with D8 desugaring. Only the
-  [optional CarPlay build](DEVELOPMENT.md#optional-carplay-build) adds the Kotlin standard library.
+- **Fact.** AGP 9.3.3, Gradle 9.5.0 and JDK 21 build one OpenAuto APK for API 16 and later.
+  The build uses Java 11 with D8 desugaring and includes the Kotlin standard library for CarPlay.
   R8 shrinks debug and release builds because BouncyCastle alone exceeds the single-dex
   method limit and API 16 has no native multidex.
 - **Fact.** NDK 23.2 is the last NDK that targets API 16; it builds the JNI shim for four ABIs.

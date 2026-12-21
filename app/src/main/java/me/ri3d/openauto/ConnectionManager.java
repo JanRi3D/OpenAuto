@@ -238,13 +238,33 @@ public final class ConnectionManager implements Session.Listener {
      * devices (radio tuners, hubs), so only devices that look like a phone count (see UsbKinds).
      */
     public UsbDevice findUsbCandidate() {
+        return findUsbCandidate(false);
+    }
+
+    /** Dashboard default when multiple phones are present. USB attachment uses the named device. */
+    public UsbDevice findWiredPhone() {
+        return findUsbCandidate(true);
+    }
+
+    private UsbDevice findUsbCandidate(boolean includeCarPlay) {
         if (usb == null) return null;
-        UsbDevice fallback = null;
+        UsbDevice android = null;
+        UsbDevice iphone = null;
         for (UsbDevice d : usb.getDeviceList().values()) {
             if (Aoa.isAccessory(d)) return d;
-            if (fallback == null && UsbKinds.looksLikePhone(d)) fallback = d;
+            if (android == null && UsbKinds.looksLikePhone(d)) android = d;
+            if (includeCarPlay && iphone == null && UsbKinds.isCarPlayPhone(d)) iphone = d;
         }
-        return fallback;
+        return android != null ? android : iphone;
+    }
+
+    /** Descriptor discovery only. A manual connection can request permission after selection. */
+    public UsbDevice findCarPlayCandidate() {
+        if (usb == null) return null;
+        for (UsbDevice device : usb.getDeviceList().values()) {
+            if (UsbKinds.isCarPlayPhone(device)) return device;
+        }
+        return null;
     }
 
     public boolean usbHostAvailable() {
@@ -260,6 +280,7 @@ public final class ConnectionManager implements Session.Listener {
 
     /** Recheck the device and grant as the phone may disappear between the chooser and launcher. */
     UsbDevice autoStartPhone(Intent intent) {
+        if (intent == null || !UsbManager.ACTION_USB_DEVICE_ATTACHED.equals(intent.getAction())) return null;
         if (ProjectionOwner.blocksAndroidAuto()) return null;
         if (!canAutoStartUsb(phase, prefs.autoStart(), intent.getFlags()) || !usbHostAvailable()) return null;
         Object extra = intent.getParcelableExtra(UsbManager.EXTRA_DEVICE);
@@ -267,8 +288,8 @@ public final class ConnectionManager implements Session.Listener {
         UsbDevice attached = (UsbDevice) extra;
         UsbDevice live = usb.getDeviceList().get(attached.getDeviceName());
         if (live == null || live.getVendorId() != attached.getVendorId() || live.getProductId() != attached.getProductId()
-                || !UsbKinds.looksLikePhone(live) || !usb.hasPermission(live)) return null;
-        return live;
+                || !usb.hasPermission(live)) return null;
+        return UsbKinds.looksLikePhone(live) || UsbKinds.isCarPlayPhone(live) ? live : null;
     }
 
     private boolean beginAndroidAuto() {

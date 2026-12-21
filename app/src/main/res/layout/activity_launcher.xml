@@ -213,6 +213,14 @@
             android:layout_weight="1" />
 
         <include
+            android:id="@+id/tile_carplay"
+            layout="@layout/tile_main"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginLeft="@dimen/gap_h"
+            android:layout_weight="1" />
+
+        <include
             android:id="@+id/tile_self"
             layout="@layout/tile_main"
             android:layout_width="0dp"

@@ -1,9 +1,11 @@
 package me.ri3d.openauto.carplay
 
 import android.content.Context
+import android.net.Uri
 import com.shilapi.xcertplay.airplay.AirPlayIdentity
 import com.shilapi.xcertplay.airplay.PairingStore
 import com.shilapi.xcertplay.mfi.MfiAuthenticator
+import me.ri3d.openauto.carplay.auth.AccessoryIdentityImporter
 import me.ri3d.openauto.carplay.auth.LocalMfiAuthenticator
 import org.bouncycastle.util.encoders.Base64
 import java.io.File
@@ -17,12 +19,22 @@ class CarPlayIdentityStore(private val context: Context) {
         val identityLock = Any()
     }
 
-    // Only the accessory integrator provisions this directory. The APK has no CarPlay identity.
+    // Both the on-device importer and privately provisioned radios use this directory.
     private val directory get() = File(context.filesDir, "carplay-identity")
 
     fun provisioned(): Boolean =
         File(directory, LocalMfiAuthenticator.KEY_FILE).isFile &&
         File(directory, LocalMfiAuthenticator.CERTIFICATE_FILE).isFile
+
+    /** Use the file picker's temporary grants only for the duration of this import. */
+    fun importIdentity(certificate: Uri, privateKey: Uri) {
+        val resolver = context.contentResolver
+        val cert = resolver.openInputStream(certificate) ?: throw IOException()
+        cert.use {
+            val key = resolver.openInputStream(privateKey) ?: throw IOException()
+            key.use { AccessoryIdentityImporter.install(directory, cert, key) }
+        }
+    }
 
     fun accessory(): MfiAuthenticator {
         val local = try {

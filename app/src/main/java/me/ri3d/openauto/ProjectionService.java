@@ -12,6 +12,8 @@ import android.os.Build;
 import android.os.IBinder;
 import android.util.Log;
 
+import me.ri3d.openauto.carplay.CarPlayActivity;
+
 /**
  * Foreground service that exists only while a session is alive, so the process keeps its priority
  * when the projection activity is paused and the connection is not torn down by memory pressure.
@@ -89,9 +91,8 @@ public class ProjectionService extends Service implements ConnectionManager.List
 
     @SuppressWarnings("deprecation")
     private Notification buildNotification() {
-        boolean carPlay = BuildConfig.CARPLAY && ProjectionOwner.CARPLAY.active();
-        Intent open = carPlay ? new Intent().setClassName(this, ProjectionOwner.CARPLAY_ACTIVITY)
-                : new Intent(this, ProjectionActivity.class);
+        boolean carPlay = ProjectionOwner.CARPLAY.active();
+        Intent open = new Intent(this, carPlay ? CarPlayActivity.class : ProjectionActivity.class);
         int piFlags = Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0;
         PendingIntent pi = PendingIntent.getActivity(this, 0, open, piFlags);
         Notification.Builder b;

@@ -1,13 +1,17 @@
 # Building and testing OpenAuto
 
-The [standard build](../README.md#building) targets Android 4.1 and later. The Gradle
-wrapper supplies Gradle 9.5.0 and the project uses Android Gradle Plugin 9.3.3. Use JDK 21
-and install SDK platform 36, NDK 23.2.8568313 and CMake 3.22.1 through the SDK manager.
-Run the commands below from the repository root.
+The [build commands](../README.md#building) produce one OpenAuto APK (`me.ri3d.openauto`)
+for Android 4.1 and later. The APK includes Android Auto and experimental CarPlay. The
+debug APK is at `app/build/outputs/apk/debug/app-debug.apk`.
+
+The wrapper supplies Gradle 9.5.0 and the project uses Android Gradle Plugin 9.3.3.
+Use JDK 21 and install SDK platform 36, NDK 23.2.8568313 and CMake 3.22.1 through
+the SDK manager. Run the commands below from the repository root.
 
 ## Try projection without a phone
 
 Start an Android emulator and install the [debug APK](../README.md#building).
+For CarPlay, skip to the [local checks](#carplay-checks).
 The [scripted phone](../app/src/test/java/me/ri3d/openauto/aa/FakePhoneServerTest.java)
 runs on the development machine. It accepts a session, streams video and counts incoming
 touch events. A successful session verifies the receiver against this test peer.
@@ -64,6 +68,8 @@ for personal information before sharing it.
 
 ## How projection works
 
+Android Auto uses the following path from the phone to the radio.
+
 ```mermaid
 flowchart LR
     phone["Android phone"] <--> transport["USB or TCP"]
@@ -89,17 +95,11 @@ within the same connection.
 
 See the [design notes](DESIGN.md) and [protocol reference](protocol-reference.md) for implementation details.
 
-## Optional CarPlay build
+## CarPlay checks
 
-The experimental receiver is separate from the standard download. Build it with
-
-```sh
-./gradlew -Pcarplay=true :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
-adb install -r app/build/carplay/outputs/apk/debug/app-debug.apk
-```
-
-**OpenAuto CP** installs alongside OpenAuto as `me.ri3d.openauto.carplay`. Tap **CarPlay**
-on the setup screen or dashboard to run two checks without a phone.
+The build includes the [receiver](../app/src/carplay/) and runs its
+[tests](../app/src/carplayTest/) as part of `:app:testDebugUnitTest`.
+To check the installed app without a phone, tap **CarPlay** during setup or on the dashboard.
 
 1. Open **Receiver check**. Wait for the local checks to finish. Accessory authentication
    is skipped when the device has no provisioned identity. Tap **Close**.
@@ -107,9 +107,34 @@ on the setup screen or dashboard to run two checks without a phone.
    the sample video and lift your finger. The HID report count should increase and the
    touch status should read **Released**.
 
-Live USB and wireless projection remain unverified. They require an iPhone and a provisioned
-accessory identity, which the build does not include. See [component licenses](DEPENDENCIES.md#credits)
-for the optional receiver and combined build.
+[Live USB and wireless projection](GUIDE.md#carplay-experimental) remain unverified.
+Both require an iPhone and a provisioned accessory identity. The APK does not supply one.
+See the [component licenses](DEPENDENCIES.md#credits) before distributing a build.
+
+### Provision a CarPlay identity on a debug build
+
+The [in-app import](GUIDE.md#import-an-accessory-identity) works in both debug and release
+builds. For a debug radio without a compatible file picker, you can also use ADB.
+
+Use a trusted local emulator or USB-connected radio with your OpenAuto debug APK installed.
+Keep the credentials outside the checkout. The [provisioning script](../tools/provision-carplay-identity.ps1)
+uses only these two files from the same directory.
+
+| File | Format |
+| --- | --- |
+| `identity.pk8` | Unencrypted DER PKCS#8 private key for P-256, up to 16 KiB |
+| `certificate.p7b` | Matching DER X.509 certificate or PKCS#7 containing one certificate, up to 4 KiB for iAP2 |
+
+In PowerShell 7.3 or later, run `adb devices` and substitute the intended serial and directory.
+
+```powershell
+.\tools\provision-carplay-identity.ps1 -Serial emulator-5554 -IdentityDir "$HOME\Downloads\mfi_identity"
+```
+
+The script checks the pair and uses `adb run-as` to install both files in the app’s private
+`files/carplay-identity/` directory. It leaves an existing identity untouched. Clearing app
+data or uninstalling OpenAuto removes the identity. Reopen **CarPlay › Receiver check**
+and look for **PASS   Accessory identity**. Only a real iPhone can confirm acceptance.
 
 ## Release builds
 
@@ -118,5 +143,5 @@ for the optional receiver and combined build.
 `keyAlias` and `keyPassword`. Keep the keystore and its properties private.
 
 The [release workflow](../.github/workflows/release.yml) runs for `v*` tags. It builds
-the standard APK using the repository secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`,
+the OpenAuto APK using the repository secrets `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`,
 `KEY_ALIAS` and `KEY_PASSWORD` and attaches it to the GitHub release.

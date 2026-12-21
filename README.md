@@ -1,23 +1,23 @@
 # OpenAuto
 
-**[Download APK](https://github.com/JanRi3D/OpenAuto/releases/download/v0.15.0/openauto-0.15.0-release.apk)** · [Releases](https://github.com/JanRi3D/OpenAuto/releases) · [User guide](docs/GUIDE.md)
+**[Download v0.16.0 APK](https://github.com/JanRi3D/OpenAuto/releases/download/v0.16.0/openauto-0.16.0-release.apk)** · [Releases](https://github.com/JanRi3D/OpenAuto/releases) · [User guide](docs/GUIDE.md)
 
 <p align="center">
   <img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" width="160" alt="OpenAuto logo">
 </p>
 
-OpenAuto turns an Android car radio or tablet into an Android Auto receiver. Connect your
-phone over USB or Wi-Fi to use maps, music and voice directions on the larger screen.
+OpenAuto brings Android Auto to car radios and tablets running **Android 4.1 or newer**.
+Connect an Android phone over USB or Wi-Fi for maps, music and voice directions.
 Control playback with the touchscreen, a rotary dial or supported steering wheel buttons.
 
-The radio needs **Android 4.1 or newer**. The signed v0.15.0 APK is 1.2 MB and includes
-English and German menus.
+The signed v0.16.0 APK includes Android Auto, [experimental CarPlay](#carplay-experimental)
+and menus in English and German. Live CarPlay requires your radio’s accessory identity.
 
 [Screenshots](#screenshots) · [How to use](#how-to-use) · [Settings and Expert mode](#settings-and-expert-mode) · [Known issues](#known-issues) · [Building](#building)
 
 ## Screenshots
 
-<img src="docs/images/dashboard.png" width="1280" alt="OpenAuto dashboard with Wireless, Wired and Self Mode tiles">
+<img src="docs/images/dashboard.png" width="1280" alt="OpenAuto dashboard with Android Auto and CarPlay connection options">
 
 <img src="docs/images/android-auto.png" width="1280" alt="Android Auto projected from a phone over Wi-Fi, with Beenden in the upper left of the app grid">
 
@@ -31,7 +31,7 @@ your current settings. You can repeat the test under **Settings › Video**.
 
 ### Wired USB
 
-1. Unlock the phone and connect it to the radio with a USB data cable.
+1. Unlock your Android phone and connect it to the radio with a USB data cable.
 2. Select **OpenAuto** when Android asks which app to open. Choose **Always** to start automatically next time.
 3. Tap **Wired** if projection doesn’t start. If the tile shows **USB unavailable**, check [USB host support](docs/GUIDE.md#wired-usb) or use Wi-Fi.
 
@@ -46,6 +46,12 @@ your current settings. You can repeat the test under **Settings › Video**.
   Start the head unit server on that device and tap **Self Mode**.
 
 Hold **Wireless** on the dashboard to [switch between saved phones](docs/GUIDE.md#startup-and-phone-switching).
+
+### CarPlay (experimental)
+
+Tap **CarPlay** during setup or on the dashboard. Try **Screen and touch** or **Receiver check**
+without a phone. For USB or wireless CarPlay, [import your radio’s accessory identity](docs/GUIDE.md#import-an-accessory-identity)
+directly on the radio. The APK contains no accessory credentials. Live iPhone projection remains unverified.
 
 ### Return to the main menu
 
@@ -74,7 +80,7 @@ See [Expert settings and recovery](docs/GUIDE.md#expert-settings).
 
 ## Known issues
 
-- Automatic wireless pairing still needs testing with a physical radio and phone.
+- Automatic wireless pairing for Android Auto still needs testing with a physical radio and phone.
 - Some radios handle steering wheel buttons in firmware. Only keys the radio passes on can be mapped.
 - If the picture stutters or music cuts out over Wi-Fi, enable **Settings › Diagnostics › Live playback stats** and check the [wireless playback guide](docs/GUIDE.md#wireless-playback).
 
@@ -95,6 +101,6 @@ On Windows, use `.\gradlew.bat`. The debug and signed release APKs use different
 
 ## License
 
-The standard Android Auto build uses the [MIT License](LICENSE).
+OpenAuto’s Android Auto code uses the [MIT License](LICENSE). See [component licenses](docs/DEPENDENCIES.md#credits) for CarPlay and dependencies.
 
 Android Auto is a trademark of Google LLC. OpenAuto is independent of Google.

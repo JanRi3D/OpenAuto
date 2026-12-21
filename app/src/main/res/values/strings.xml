@@ -10,9 +10,7 @@
     <string name="self_mode">Self Mode</string>
     <string name="cp_title">CarPlay</string>
     <string name="cp_return">Return to CarPlay</string>
-    <string name="cp_welcome">Choose CarPlay to test the receiver without an iPhone, or set up Android Auto.</string>
     <string name="cp_hint">iPhone · USB or Wi-Fi</string>
-    <string name="cp_self_hint">Hold for Self Mode</string>
     <string name="cp_busy">Close CarPlay before starting Android Auto.</string>
     <string name="cp_aa_busy">Disconnect Android Auto before starting CarPlay.</string>
     <string name="cp_notification">CarPlay running</string>
@@ -33,15 +31,15 @@
     <string name="status_error">Connection failed</string>
     <string name="status_error_details">Connection failed · Details</string>
     <string name="wireless_waiting">Waiting for phone</string>
-    <string name="wired_plug_in">Plug in a USB cable</string>
-    <string name="wired_found">Tap to start Android Auto</string>
+    <string name="wired_plug_in">Android or iPhone</string>
+    <string name="wired_found">Start Android Auto</string>
+    <string name="wired_iphone">Start CarPlay</string>
     <string name="wired_no_host">USB unavailable</string>
     <string name="wired_no_host_help">This device does not support USB host mode. You can connect over Wi-Fi instead.</string>
     <string name="wired_permission">Waiting for USB permission</string>
 
     <!-- Self mode -->
     <string name="self_title">Self Mode</string>
-    <string name="self_needs_android">Needs Android 9+</string>
     <string name="self_unavailable_api">Self Mode needs Android 9 or newer. This device runs Android %1$s.</string>
     <string name="self_unavailable_app">Install Android Auto on this device to use Self Mode.</string>
     <string name="self_howto">Open Android Auto settings on this device, enable developer settings (tap the version 10 times) and turn on “Start head unit server”. Then tap Self Mode again.</string>
@@ -70,9 +68,9 @@
 
     <!-- General -->
     <string name="set_keep_screen_on">Keep screen on</string>
-    <string name="set_keep_screen_on_desc">While Android Auto is projecting</string>
+    <string name="set_keep_screen_on_desc">While using Android Auto or CarPlay</string>
     <string name="set_auto_start">Start on USB connection</string>
-    <string name="set_auto_start_desc">Switch to Android Auto when you plug in your phone. Choose OpenAuto as the default in the USB prompt.</string>
+    <string name="set_auto_start_desc">Open Android Auto or CarPlay when a phone is detected. Choose OpenAuto as the default in the USB prompt.</string>
     <string name="set_diagnostics">Diagnostics</string>
     <string name="set_diagnostics_desc">Hardware, memory and decoder information</string>
     <string name="set_reset">Reset settings</string>
@@ -219,7 +217,7 @@
     <string name="stopped_by_user">Stopped</string>
     <string name="notification_text">Android Auto session active</string>
     <string name="wireless_tap_manual">Connect to %1$s</string>
-    <string name="wireless_setup_first">Set up wireless</string>
+    <string name="wireless_setup_first">Set up Android Auto</string>
     <string name="diag_crypto">Encryption speed</string>
     <string name="diag_usb_list">USB devices</string>
     <string name="diag_log">Connection log</string>

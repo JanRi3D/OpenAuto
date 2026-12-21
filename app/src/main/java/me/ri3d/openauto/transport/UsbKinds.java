@@ -3,11 +3,14 @@ package me.ri3d.openauto.transport;
 import android.hardware.usb.UsbDevice;
 import android.hardware.usb.UsbInterface;
 
+import com.shilapi.xcertplay.transport.IphoneCarPlayConfiguration;
+import com.shilapi.xcertplay.transport.IphoneUsbMatcher;
+
 /**
  * Decides from USB descriptors alone whether a device is worth treating as a phone. Head units have
  * internal USB devices (a real one exposed a "DAB USB Dongle", 16c0:05dc, vendor-specific class), and
  * sending Android Open Accessory vendor requests to those is neither useful nor safe, so only devices
- * that show an Android-style interface are offered for a wired connection.
+ * that show an Android-style interface are offered to Android Auto. CarPlay uses USBMUX instead.
  */
 public final class UsbKinds {
     private UsbKinds() {}
@@ -18,7 +21,7 @@ public final class UsbKinds {
      */
     public static boolean looksLikePhone(int vendorId, int productId, int deviceClass, int[][] interfaces) {
         // iPhones expose PTP as well. Never send Android Open Accessory requests to Apple hardware.
-        if (vendorId == 0x05AC) return false;
+        if (vendorId == IphoneUsbMatcher.APPLE_VENDOR_ID) return false;
         if (vendorId == Aoa.GOOGLE_VID && (productId == Aoa.PID_ACCESSORY || productId == Aoa.PID_ACCESSORY_ADB)) return true;
         if (deviceClass == 9) return false; // hub
         for (int[] i : interfaces) {
@@ -35,6 +38,12 @@ public final class UsbKinds {
 
     public static boolean looksLikePhone(UsbDevice d) {
         return looksLikePhone(d.getVendorId(), d.getProductId(), d.getDeviceClass(), interfaces(d));
+    }
+
+    /** A possible CarPlay phone must expose an Apple USBMUX interface with both bulk directions. */
+    public static boolean isCarPlayPhone(UsbDevice device) {
+        return device != null && device.getVendorId() == IphoneUsbMatcher.APPLE_VENDOR_ID
+                && IphoneCarPlayConfiguration.INSTANCE.exposesUsbMux(device);
     }
 
     public static String describe(UsbDevice d) {

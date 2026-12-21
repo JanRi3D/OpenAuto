@@ -1,12 +1,12 @@
 # Dependencies
 
-The standard Android Auto build targets Android 4.1 and later (minSdk 16). It uses the Android
-platform APIs, Java, Bouncy Castle and a small native OpenSSL shim. The TLS details and size
-measurements below describe that build.
+OpenAuto targets Android 4.1 and later (minSdk 16). One APK contains the Android Auto
+implementation and the experimental [CarPlay receiver](../app/src/carplay/). The receiver
+uses Kotlin, Concentus and a [native USB helper](../app/src/carplay/cpp/legacy_usb.c)
+for older radios. The [CarPlay tests](../app/src/carplayTest/) run with the Android Auto tests.
 
-The optional `-Pcarplay=true` build adds the [CarPlay receiver](../app/src/carplay/), Kotlin,
-Concentus and a [native USB helper](../app/src/carplay/cpp/legacy_usb.c) for older radios.
-The standard build excludes the receiver and its [tests](../app/src/carplayTest/).
+The TLS details below describe Android Auto, which uses the Android platform APIs, Java,
+Bouncy Castle and a small native OpenSSL shim. The size measurements predate the combined APK.
 
 ## Native shim over the device's own OpenSSL (`app/src/main/cpp/systls.c`, about 300 lines of C)
 
@@ -85,7 +85,7 @@ OpenAuto's Android Auto implementation uses the [MIT License](../LICENSE). The
   [design notes](DESIGN.md#1-protocol-and-authentication) document their provenance.
 
 The CarPlay receiver in `v0.6.0-carplay1` was released under GPL-3.0.
-The optional combined build includes the [GPL-3.0](../app/src/carplay/licenses/carplay-GPL-3.0.txt)
+The current build includes the [GPL-3.0](../app/src/carplay/licenses/carplay-GPL-3.0.txt)
 receiver and tests restored from [OpenAuto 21f1013](https://github.com/JanRi3D/OpenAuto/commit/21f101374fe41a50f274f94fa79b6526f8cb7e9b).
 The protocol code adapts [DiPlay 143f467](https://github.com/shihabal3amri/DiPlay/tree/143f4674b60b564a16baae5110b3b90fb7277631)
 and [xcertplay](https://github.com/shilapi/xcertplay). DiPlay credits LIVI and Showcase for
@@ -97,5 +97,5 @@ component notices and provide the corresponding source.
   supplies software Opus support under its [BSD license](../app/src/carplay/java/org/concentus/LICENSE).
 - The [Kotlin standard library](https://github.com/JetBrains/kotlin) 2.3.21 uses the
   [Apache License 2.0](https://github.com/JetBrains/kotlin/blob/master/license/LICENSE.txt).
-- Tests use [JUnit](https://github.com/junit-team/junit4) 4.13.2 (EPL 1.0). The optional test
+- Tests use [JUnit](https://github.com/junit-team/junit4) 4.13.2 (EPL 1.0). The CarPlay test
   suite also uses [Robolectric](https://github.com/robolectric/robolectric) 4.18.1.

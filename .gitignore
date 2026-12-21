@@ -4,8 +4,11 @@
 /dist/carplay-local/
 # Provisioned CarPlay accessory files belong only in the radio's private storage.
 carplay-identity/
+mfi_identity/
 identity.pk8
 certificate.p7b
+mfi_private_key*.pem
+mfi_certificate.pem
 /local.properties
 /.idea/caches
 /.idea/libraries

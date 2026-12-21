@@ -3,6 +3,7 @@ package me.ri3d.openauto;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Intent;
+import android.hardware.usb.UsbDevice;
 import android.net.DhcpInfo;
 import android.net.Uri;
 import android.net.wifi.WifiManager;
@@ -21,9 +22,11 @@ import android.widget.Toast;
 
 import java.util.ArrayList;
 
+import me.ri3d.openauto.carplay.CarPlayActivity;
 import me.ri3d.openauto.settings.PairedPhones;
 import me.ri3d.openauto.settings.Prefs;
 import me.ri3d.openauto.settings.Rows;
+import me.ri3d.openauto.transport.UsbKinds;
 import me.ri3d.openauto.ui.BackGesture;
 import me.ri3d.openauto.ui.Dialogs;
 import me.ri3d.openauto.ui.Fonts;
@@ -148,24 +151,18 @@ public class SetupActivity extends LocalizedActivity {
         switch (page) {
             case WELCOME:
                 heading(R.string.app_name);
-                introduction(R.string.setup_welcome, BuildConfig.CARPLAY ? R.string.cp_welcome : R.string.setup_welcome_desc);
+                introduction(R.string.setup_welcome, R.string.setup_welcome_desc);
                 add(intro, button(R.string.video_check, false, v -> VideoCheckActivity.open(this)));
-                if (BuildConfig.CARPLAY) {
-                    option(IconView.DASHBOARD, R.string.cp_title, getString(R.string.cp_hint), true, v -> {
-                        if (cm.isBusy()) {
-                            Dialogs.info(this, getString(R.string.cp_title), getString(R.string.cp_aa_busy));
-                            return;
-                        }
-                        startActivity(new Intent().setClassName(this, ProjectionOwner.CARPLAY_ACTIVITY));
-                        closeGuide();
-                    });
-                }
                 option(IconView.WIFI, R.string.wireless, getString(R.string.setup_wireless_hint),
-                        !BuildConfig.CARPLAY, v -> go(Page.WIRELESS));
+                        true, v -> go(Page.WIRELESS));
                 option(IconView.USB, R.string.wired, getString(cm.usbHostAvailable()
                         ? R.string.setup_usb_hint : R.string.wired_no_host), false, v -> go(Page.WIRED));
-                option(IconView.SELF, R.string.self_mode, getString(Build.VERSION.SDK_INT < SelfMode.MIN_SDK_FOR_AA
-                        ? R.string.self_needs_android : R.string.setup_self_hint), false, v -> go(Page.SELF));
+                option(IconView.DASHBOARD, R.string.cp_title, getString(R.string.cp_hint), false, v -> {
+                    if (CarPlayActivity.open(this, null)) closeGuide();
+                });
+                if (Build.VERSION.SDK_INT >= SelfMode.MIN_SDK_FOR_AA) {
+                    option(IconView.SELF, R.string.self_mode, getString(R.string.setup_self_hint), false, v -> go(Page.SELF));
+                }
                 break;
             case WIRELESS:
                 heading(R.string.setup_title);
@@ -415,8 +412,15 @@ public class SetupActivity extends LocalizedActivity {
         heading(R.string.wired);
         if (cm.usbHostAvailable()) {
             introduction(R.string.setup_usb_title, R.string.setup_usb_desc);
-            note(cm.findUsbCandidate() == null ? R.string.setup_usb_wait : R.string.setup_usb_ready);
-            add(actions, button(R.string.connect, true, v -> project(() -> cm.connectUsb(null))));
+            note(cm.findWiredPhone() == null ? R.string.setup_usb_wait : R.string.setup_usb_ready);
+            add(actions, button(R.string.connect, true, v -> {
+                UsbDevice phone = cm.findWiredPhone();
+                if (phone != null && UsbKinds.isCarPlayPhone(phone)) {
+                    if (CarPlayActivity.open(this, phone)) closeGuide();
+                } else {
+                    project(() -> cm.connectUsb(phone));
+                }
+            }));
         } else {
             introduction(R.string.wired_no_host, R.string.wired_no_host_help);
             add(actions, button(R.string.setup_wireless, true, v -> go(Page.WIRELESS)));

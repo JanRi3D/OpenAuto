@@ -1,7 +1,20 @@
 <resources>
-    <string name="cp_app_name" translatable="false">OpenAuto CP</string>
     <string name="cp_setup">Connect an iPhone</string>
-    <string name="cp_no_identity">A provisioned CarPlay accessory identity is required for an iPhone. You can run both local tests without one.</string>
+    <string name="cp_no_identity">To connect an iPhone, import the certificate and private key for this radio.</string>
+    <string name="cp_import_identity">Import identity</string>
+    <string name="cp_certificate_title">1 of 2 · Accessory certificate</string>
+    <string name="cp_certificate_hint">Choose certificate.p7b from your radio’s accessory identity files. OpenAuto accepts a single X.509 certificate in DER or PKCS#7 format.</string>
+    <string name="cp_pick_certificate">Choose certificate</string>
+    <string name="cp_key_title">2 of 2 · Private key</string>
+    <string name="cp_key_hint">Choose the matching identity.pk8 file (unencrypted PKCS#8, P-256). OpenAuto checks the pair and saves a private copy on this radio.</string>
+    <string name="cp_pick_key">Choose key</string>
+    <string name="cp_importing">Checking the certificate and key…</string>
+    <string name="cp_import_success">Identity saved. You can now try USB or Wireless. Use Receiver check to test the identity locally.</string>
+    <string name="cp_import_mismatch">The private key does not match the certificate. Choose both files from the same accessory.</string>
+    <string name="cp_import_size">Check that both files contain data. The certificate can be up to 4 KiB and the key up to 16 KiB.</string>
+    <string name="cp_import_invalid">Check the file formats. Choose certificate.p7b first, then the matching identity.pk8. PEM files are unsupported.</string>
+    <string name="cp_import_read_error">OpenAuto could not read or save the files. Try again with a local file picker that grants access to both files.</string>
+    <string name="cp_no_picker">No file picker is available. Install a file manager that supports Android’s file picker, then try again.</string>
     <string name="cp_usb">USB</string>
     <string name="cp_testing">Test without an iPhone</string>
     <string name="cp_play">Screen and touch</string>
@@ -10,12 +23,12 @@
     <string name="cp_empty">No connection attempts yet.</string>
     <string name="cp_stop">Disconnect</string>
     <string name="cp_bluetooth">Pair your iPhone in Android Bluetooth settings, then try again.</string>
+    <string name="cp_select_phone">Choose your paired iPhone</string>
     <string name="cp_hotspot">Start radio hotspot</string>
     <string name="cp_ssid">Wi-Fi name</string>
     <string name="cp_password">Wi-Fi password</string>
     <string name="cp_network">With the hotspot off, connect both devices to the same Wi-Fi network.</string>
     <string name="cp_vpn">The radio could not open Android’s VPN consent screen for the USB link.</string>
-    <string name="cp_missing">Accessory identity unavailable</string>
     <string name="cp_check_local">Local checks complete. An iPhone is required to verify projection.</string>
     <string name="cp_check_skip">Skipped accessory authentication. No identity provisioned.</string>
     <string name="cp_trial_hint">Play a sample video, check touches or test the receiver components.</string>

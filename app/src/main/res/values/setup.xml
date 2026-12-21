@@ -28,9 +28,9 @@
     <string name="setup_retry">Try again</string>
     <string name="setup_waiting_help">Keep Bluetooth and Wi-Fi on your phone turned on. You can pair a phone in Bluetooth settings while OpenAuto listens.</string>
     <string name="setup_welcome">Connect your phone</string>
-    <string name="setup_welcome_desc">Choose how to start Android Auto. Reopen this guide anytime in Settings › General.</string>
-    <string name="setup_wireless_hint">Wi-Fi or Bluetooth pairing</string>
-    <string name="setup_usb_hint">Connect with a USB data cable</string>
+    <string name="setup_welcome_desc">Choose Android Auto or try CarPlay. You can test both without a phone.</string>
+    <string name="setup_wireless_hint">Android Auto over Wi-Fi</string>
+    <string name="setup_usb_hint">Detect Android or iPhone over USB</string>
     <string name="setup_self_hint">Run on this device</string>
     <string name="setup_usb_title">Plug in your phone</string>
     <string name="setup_usb_desc">Unlock your phone and use a USB data cable. Accept the USB prompt on this display, then follow the steps on your phone.</string>

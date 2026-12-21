@@ -7,9 +7,7 @@
     <string name="self_mode">Lokal</string>
     <string name="cp_title">CarPlay</string>
     <string name="cp_return">Zurück zu CarPlay</string>
-    <string name="cp_welcome">Wähle CarPlay für einen Test ohne iPhone oder richte Android Auto ein.</string>
-    <string name="cp_hint">iPhone · USB oder WLAN</string>
-    <string name="cp_self_hint">Halten für lokalen Modus</string>
+    <string name="cp_hint">iPhone · USB / WLAN</string>
     <string name="cp_busy">Beende CarPlay, bevor du Android Auto startest.</string>
     <string name="cp_aa_busy">Trenne Android Auto, bevor du CarPlay startest.</string>
     <string name="cp_notification">CarPlay läuft</string>
@@ -28,13 +26,13 @@
     <string name="status_error">Verbindung fehlgeschlagen</string>
     <string name="status_error_details">Verbindung fehlgeschlagen · Details</string>
     <string name="wireless_waiting">Warte auf Smartphone</string>
-    <string name="wired_plug_in">USB-Kabel anschließen</string>
+    <string name="wired_plug_in">Android oder iPhone</string>
     <string name="wired_found">Android Auto starten</string>
+    <string name="wired_iphone">CarPlay starten</string>
     <string name="wired_no_host">USB nicht verfügbar</string>
     <string name="wired_no_host_help">Dieses Gerät unterstützt keinen USB-Hostmodus. Eine Verbindung per WLAN ist möglich.</string>
     <string name="wired_permission">Warte auf USB-Freigabe</string>
     <string name="self_title">Lokaler Modus</string>
-    <string name="self_needs_android">Ab Android 9</string>
     <string name="self_unavailable_api">Der lokale Modus erfordert mindestens Android 9. Dieses Gerät nutzt Android %1$s.</string>
     <string name="self_unavailable_app">Für den lokalen Modus Android Auto auf diesem Gerät installieren.</string>
     <string name="self_howto">Auf diesem Gerät die Android Auto-Einstellungen öffnen, die Entwickleroptionen aktivieren (zehnmal auf die Version tippen) und „Headunit-Server starten“ wählen. Dann erneut auf „Lokal“ tippen.</string>
@@ -57,9 +55,9 @@
     <string name="yes">Ja</string>
     <string name="no">Nein</string>
     <string name="set_keep_screen_on">Display eingeschaltet lassen</string>
-    <string name="set_keep_screen_on_desc">Während der Android Auto-Projektion</string>
+    <string name="set_keep_screen_on_desc">Während der Nutzung von Android Auto oder CarPlay</string>
     <string name="set_auto_start">Bei USB-Anschluss starten</string>
-    <string name="set_auto_start_desc">Beim Anschließen des Smartphones automatisch zu Android Auto wechseln. Bei der USB-Abfrage OpenAuto als Standard wählen.</string>
+    <string name="set_auto_start_desc">Je nach Smartphone Android Auto oder CarPlay öffnen. Bei der USB-Abfrage OpenAuto als Standard wählen.</string>
     <string name="set_diagnostics">Diagnose</string>
     <string name="set_diagnostics_desc">Informationen zu Hardware, Speicher und Decoder</string>
     <string name="set_reset">Einstellungen zurücksetzen</string>
@@ -192,7 +190,7 @@
     <string name="stopped_by_user">Beendet</string>
     <string name="notification_text">Android Auto ist aktiv</string>
     <string name="wireless_tap_manual">Mit %1$s verbinden</string>
-    <string name="wireless_setup_first">Kabellos einrichten</string>
+    <string name="wireless_setup_first">Android Auto einrichten</string>
     <string name="diag_crypto">Verschlüsselungsleistung</string>
     <string name="diag_usb_list">USB-Geräte</string>
     <string name="diag_log">Verbindungsprotokoll</string>

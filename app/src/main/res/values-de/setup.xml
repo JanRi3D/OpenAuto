@@ -10,9 +10,9 @@
     <string name="setup_retry">Erneut versuchen</string>
     <string name="setup_waiting_help">Bluetooth und WLAN am Smartphone eingeschaltet lassen. Während OpenAuto wartet, kann das Smartphone in den Bluetooth-Einstellungen gekoppelt werden.</string>
     <string name="setup_welcome">Smartphone verbinden</string>
-    <string name="setup_welcome_desc">Startart für Android Auto auswählen. Diese Anleitung lässt sich unter Einstellungen › Allgemein erneut öffnen.</string>
-    <string name="setup_wireless_hint">WLAN oder Bluetooth-Kopplung</string>
-    <string name="setup_usb_hint">Mit einem USB-Datenkabel verbinden</string>
+    <string name="setup_welcome_desc">Wähle Android Auto oder probiere CarPlay aus. Beide lassen sich ohne Smartphone testen.</string>
+    <string name="setup_wireless_hint">Android Auto über WLAN</string>
+    <string name="setup_usb_hint">Android oder iPhone per USB erkennen</string>
     <string name="setup_self_hint">Auf diesem Gerät starten</string>
     <string name="setup_usb_title">Smartphone anschließen</string>
     <string name="setup_usb_desc">Smartphone entsperren und mit einem USB-Datenkabel verbinden. Die USB-Anfrage auf diesem Display bestätigen und den Schritten am Smartphone folgen.</string>

@@ -42,6 +42,16 @@ public class UsbDeviceFilterTest {
     }
 
     @Test
+    public void appleUsbMuxMatchesAcrossProductIdsWithoutClaimingOtherAppleDevices() {
+        assertTrue(matches(0x05AC, 0x12A8, 255, 254, 2));
+        assertTrue(matches(0x05AC, 0x12AB, 255, 254, 2));
+        assertFalse("Apple keyboard", matches(0x05AC, 0x024F, 3, 1, 1));
+        assertFalse("Apple Ethernet", matches(0x05AC, 0x12A8, 255, 253, 1));
+        assertFalse("Wrong USBMUX protocol", matches(0x05AC, 0x12A8, 255, 254, 1));
+        assertFalse("Other vendor", matches(0x16C0, 0x05DC, 255, 254, 2));
+    }
+
+    @Test
     public void radioPeripheralsAndFastbootDoNotLaunchTheApp() {
         assertFalse("DAB", matches(0x16C0, 0x05DC, 255, 255, 255));
         assertFalse("Hub", matches(0x1D6B, 0x0002, 9, 0, 0));

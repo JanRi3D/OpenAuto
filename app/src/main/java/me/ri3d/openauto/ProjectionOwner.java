@@ -4,7 +4,6 @@ package me.ri3d.openauto;
 public enum ProjectionOwner {
     ANDROID_AUTO, CARPLAY, PLAYBACK;
 
-    static final String CARPLAY_ACTIVITY = "me.ri3d.openauto.carplay.CarPlayActivity";
     private static volatile ProjectionOwner current;
 
     public boolean acquire() {

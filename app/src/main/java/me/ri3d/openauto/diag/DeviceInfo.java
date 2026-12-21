@@ -141,7 +141,8 @@ public final class DeviceInfo {
             if (um != null) {
                 for (UsbDevice dev : um.getDeviceList().values()) {
                     out.add(row(ctx, R.string.diag_usb_list, UsbKinds.describe(dev)
-                            + (UsbKinds.looksLikePhone(dev) ? ", phone" : ", not a phone")));
+                            + (UsbKinds.isCarPlayPhone(dev) ? ", CarPlay" :
+                            UsbKinds.looksLikePhone(dev) ? ", Android Auto" : ", not a phone")));
                 }
             }
         } catch (RuntimeException e) {
