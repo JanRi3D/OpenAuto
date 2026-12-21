@@ -8,6 +8,14 @@
     <string name="wireless">Wireless</string>
     <string name="wired">Wired</string>
     <string name="self_mode">Self Mode</string>
+    <string name="cp_title">CarPlay</string>
+    <string name="cp_return">Return to CarPlay</string>
+    <string name="cp_welcome">Choose CarPlay to test the receiver without an iPhone, or set up Android Auto.</string>
+    <string name="cp_hint">iPhone · USB or Wi-Fi</string>
+    <string name="cp_self_hint">Hold for Self Mode</string>
+    <string name="cp_busy">Close CarPlay before starting Android Auto.</string>
+    <string name="cp_aa_busy">Disconnect Android Auto before starting CarPlay.</string>
+    <string name="cp_notification">CarPlay running</string>
     <string name="self_mode_sub">Run on this device</string>
     <string name="video_summary">%1$dp · %2$d fps</string>
     <string name="audio_both">Media and voice</string>
@@ -110,8 +118,6 @@
     <string name="fps_60">60 fps</string>
     <string name="set_dpi">Screen DPI</string>
     <string name="set_dpi_desc">Lower values fit more on screen</string>
-    <string name="dpi_increase">Increase screen DPI</string>
-    <string name="dpi_decrease">Decrease screen DPI</string>
     <string name="set_night">Night mode</string>
     <string name="set_night_desc">Colours Android Auto uses</string>
     <string name="night_day">Day</string>
@@ -198,8 +204,8 @@
     <string name="usb_video_retrying">USB connected. Requesting a fresh picture…</string>
     <string name="usb_video_missing">USB connected, no picture</string>
     <string name="usb_video_no_data">No video received from the phone. Unlock it and check for Android Auto prompts.</string>
-    <string name="usb_video_no_output">The decoder has no picture. Try a different video output under Video or lower the resolution, then reconnect your phone.</string>
-    <string name="usb_video_no_surface">The display is not ready. Try a different video output in Video settings.</string>
+    <string name="usb_video_no_output">The decoder has no picture. Lower the resolution under Video or change Expert › Video output, then reconnect your phone.</string>
+    <string name="usb_video_no_surface">The display is not ready. Try another option under Expert › Video output.</string>
     <string name="usb_video_retry">Restart video</string>
     <string name="phase_decoder_error">Video decoder problem: %1$s</string>
     <string name="err_no_usb_device">No USB device attached. Plug the phone into the head unit’s USB port.</string>

@@ -9,6 +9,12 @@ import org.junit.Test;
 public class UsbKindsTest {
 
     @Test
+    public void applePtpIsNeverAnAndroidAccessoryCandidate() {
+        assertFalse(UsbKinds.looksLikePhone(0x05ac, 0x12a8, 0, new int[][]{{6, 1, 1}, {255, 254, 2}}));
+        assertFalse(UsbKinds.looksLikePhone(0x05ac, 0x12ab, 0, new int[][]{{6, 1, 1}}));
+    }
+
+    @Test
     public void theRadiosDabDongleIsNotAPhone() {
         // From the real head unit's sysfs: 16c0:05dc, bDeviceClass ff, one interface ff/ff/ff ("DAB USB Dongle").
         int[][] dab = {{0xFF, 0xFF, 0xFF}};

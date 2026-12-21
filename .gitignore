@@ -1,5 +1,11 @@
 *.iml
 .gradle
+.kotlin/
+/dist/carplay-local/
+# Provisioned CarPlay accessory files belong only in the radio's private storage.
+carplay-identity/
+identity.pk8
+certificate.p7b
 /local.properties
 /.idea/caches
 /.idea/libraries
@@ -7,6 +13,8 @@
 /.idea/workspace.xml
 /.idea/navEditor.xml
 /.idea/assetWizardSettings.xml
+/.idea/deploymentTargetSelector.xml
+/dist/*.apk
 .DS_Store
 /build
 /captures

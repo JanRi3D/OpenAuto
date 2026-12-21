@@ -4,9 +4,16 @@ plugins {
     alias(libs.plugins.android.application)
 }
 
+// Keep the GPL receiver and its test dependencies out of the standard Android Auto build.
+val carPlay = providers.gradleProperty("carplay").orNull == "true"
+if (carPlay) layout.buildDirectory.set(layout.projectDirectory.dir("build/carplay"))
+
 android {
     namespace = "me.ri3d.openauto"
-    buildFeatures { aidl = true }
+    buildFeatures {
+        aidl = true
+        buildConfig = true
+    }
     compileSdk = 36
     ndkVersion = "23.2.8568313" // the last NDK that still builds for API 16
 
@@ -16,6 +23,12 @@ android {
         targetSdk = 36
         versionCode = 17
         versionName = "0.15.0"
+        buildConfigField("boolean", "CARPLAY", carPlay.toString())
+        if (carPlay) {
+            applicationIdSuffix = ".carplay"
+            versionNameSuffix = "-carplay"
+            externalNativeBuild.cmake.arguments += "-DOPENAUTO_CARPLAY=ON"
+        }
         ndk {
             abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
         }
@@ -64,6 +77,20 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
+    if (carPlay) {
+        sourceSets.getByName("main") {
+            java.directories.add("src/carplay/java")
+            kotlin.directories.add("src/carplay/java")
+            res.directories.add("src/carplay/res")
+        }
+        sourceSets.getByName("test").java.directories.add("src/carplayTest/java")
+        sourceSets.getByName("test").kotlin.directories.add("src/carplayTest/java")
+        buildTypes.all {
+            sourceSets.getByName(name).manifest.srcFile("src/carplay/AndroidManifest.xml")
+            proguardFile("src/carplay/proguard-rules.pro")
+        }
+        testOptions.unitTests.isReturnDefaultValues = true
+    }
     lint {
         abortOnError = true
         // NewApi and MissingPermission stay fatal: they guard the API 16 baseline and runtime permissions.
@@ -83,4 +110,8 @@ dependencies {
     implementation(libs.bcprov)
     implementation(libs.bctls)
     testImplementation(libs.junit)
+    if (carPlay) {
+        implementation("org.jetbrains.kotlin:kotlin-stdlib:2.3.21")
+        testImplementation("org.robolectric:robolectric:4.18.1")
+    }
 }

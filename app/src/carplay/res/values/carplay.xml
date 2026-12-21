@@ -1,0 +1,23 @@
+<resources>
+    <string name="cp_app_name" translatable="false">OpenAuto CP</string>
+    <string name="cp_setup">Connect an iPhone</string>
+    <string name="cp_no_identity">A provisioned CarPlay accessory identity is required for an iPhone. You can run both local tests without one.</string>
+    <string name="cp_usb">USB</string>
+    <string name="cp_testing">Test without an iPhone</string>
+    <string name="cp_play">Screen and touch</string>
+    <string name="cp_check">Receiver check</string>
+    <string name="cp_log">Connection log</string>
+    <string name="cp_empty">No connection attempts yet.</string>
+    <string name="cp_stop">Disconnect</string>
+    <string name="cp_bluetooth">Pair your iPhone in Android Bluetooth settings, then try again.</string>
+    <string name="cp_hotspot">Start radio hotspot</string>
+    <string name="cp_ssid">Wi-Fi name</string>
+    <string name="cp_password">Wi-Fi password</string>
+    <string name="cp_network">With the hotspot off, connect both devices to the same Wi-Fi network.</string>
+    <string name="cp_vpn">The radio could not open Android’s VPN consent screen for the USB link.</string>
+    <string name="cp_missing">Accessory identity unavailable</string>
+    <string name="cp_check_local">Local checks complete. An iPhone is required to verify projection.</string>
+    <string name="cp_check_skip">Skipped accessory authentication. No identity provisioned.</string>
+    <string name="cp_trial_hint">Play a sample video, check touches or test the receiver components.</string>
+    <string name="cp_close">Close</string>
+</resources>

@@ -39,7 +39,7 @@ public final class VideoCheckActivity extends LocalizedActivity implements Surfa
     private volatile boolean cancelled;
 
     static void open(Activity from) {
-        if (ConnectionManager.get(from).isBusy()) {
+        if (ConnectionManager.get(from).isBusy() || ProjectionOwner.blocksAndroidAuto()) {
             Dialogs.info(from, from.getString(R.string.video_check), from.getString(R.string.trial_busy));
             return;
         }

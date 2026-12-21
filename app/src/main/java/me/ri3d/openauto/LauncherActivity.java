@@ -63,14 +63,21 @@ public class LauncherActivity extends LocalizedActivity implements ConnectionMan
         ((ClockView) findViewById(R.id.clock)).setDateView((TextView) findViewById(R.id.date));
         setMode(wireless, IconView.WIFI, R.string.wireless);
         setMode(wired, IconView.USB, R.string.wired);
-        setMode(self, IconView.SELF, R.string.self_mode);
+        if (BuildConfig.CARPLAY) setMode(self, IconView.DASHBOARD, R.string.cp_title);
+        else setMode(self, IconView.SELF, R.string.self_mode);
         videoSummary = shortcut(R.id.quick_video, IconView.MONITOR, R.string.cat_video, SettingsActivity.VIDEO);
         audioSummary = shortcut(R.id.quick_audio, IconView.SPEAKER, R.string.cat_audio, SettingsActivity.AUDIO);
         bluetoothSummary = shortcut(R.id.quick_bluetooth, IconView.BLUETOOTH, R.string.cat_bluetooth, SettingsActivity.BLUETOOTH);
 
         findViewById(R.id.tile_settings).setOnClickListener(v -> startActivity(new Intent(this, SettingsActivity.class)));
         statusBox.setOnClickListener(v -> Dialogs.info(this, getString(R.string.status_error), cm.detail()));
-        self.setOnClickListener(v -> onSelfMode());
+        self.setOnClickListener(v -> {
+            if (BuildConfig.CARPLAY) openCarPlay();
+            else onSelfMode();
+        });
+        if (BuildConfig.CARPLAY && Build.VERSION.SDK_INT >= SelfMode.MIN_SDK_FOR_AA) {
+            self.setOnLongClickListener(v -> { onSelfMode(); return true; });
+        }
         wireless.setOnClickListener(v -> onWireless());
         wireless.setOnLongClickListener(v -> {
             cancelLaunch();
@@ -102,6 +109,7 @@ public class LauncherActivity extends LocalizedActivity implements ConnectionMan
     /** Only an explicit launcher start can schedule a connection. Returning from a child screen cannot. */
     private void prepareLaunch(Intent intent) {
         cancelLaunch();
+        if (ProjectionOwner.blocksAndroidAuto()) return;
         boolean home = intent.hasCategory(Intent.CATEGORY_HOME);
         if (home && cm.isConnected()) {
             ProjectionActivity.open(this);
@@ -184,7 +192,7 @@ public class LauncherActivity extends LocalizedActivity implements ConnectionMan
             ConnectionManager.dumpThreads();
         }
         String ip = intent.getStringExtra("connect_ip");
-        if (ip != null && !cm.isBusy()) {
+        if (ip != null && !cm.isBusy() && !ProjectionOwner.blocksAndroidAuto()) {
             intent.removeExtra("connect_ip");
             cm.clearError();
             cm.connectTcp(ip, intent.getIntExtra("connect_port", Prefs.DEFAULT_PORT));
@@ -233,6 +241,7 @@ public class LauncherActivity extends LocalizedActivity implements ConnectionMan
 
     private void onWired(UsbDevice device) {
         cancelLaunch();
+        if (ProjectionOwner.blocksAndroidAuto()) { openCarPlay(); return; }
         if (!cm.usbHostAvailable()) {
             Dialogs.info(this, getString(R.string.wired), getString(R.string.wired_no_host_help),
                     R.string.setup_wireless, (d, w) -> SetupActivity.open(this, SetupActivity.Page.WIRELESS));
@@ -257,6 +266,7 @@ public class LauncherActivity extends LocalizedActivity implements ConnectionMan
 
     private void onWireless() {
         cancelLaunch();
+        if (ProjectionOwner.blocksAndroidAuto()) { openCarPlay(); return; }
         if (cm.isBusy()) {
             ProjectionActivity.open(this);
             return;
@@ -291,8 +301,18 @@ public class LauncherActivity extends LocalizedActivity implements ConnectionMan
         }
     }
 
+    private void openCarPlay() {
+        cancelLaunch();
+        if (cm.isBusy()) {
+            Dialogs.info(this, getString(R.string.cp_title), getString(R.string.cp_aa_busy));
+            return;
+        }
+        startActivity(new Intent().setClassName(this, ProjectionOwner.CARPLAY_ACTIVITY));
+    }
+
     private void onSelfMode() {
         cancelLaunch();
+        if (ProjectionOwner.blocksAndroidAuto()) { openCarPlay(); return; }
         if (cm.isBusy()) {
             ProjectionActivity.open(this);
             return;
@@ -360,10 +380,15 @@ public class LauncherActivity extends LocalizedActivity implements ConnectionMan
         // A live session takes precedence over another phone on the USB port.
         View primary = phoneOnUsb ? wired : wireless;
         if (cm.isBusy()) primary = cm.isUsb() ? wired : cm.isSelfMode() ? self : wireless;
+        boolean carPlay = BuildConfig.CARPLAY && ProjectionOwner.CARPLAY.active();
+        if (carPlay) primary = self;
         styleMode(wireless, primary, wifiHint);
         styleMode(wired, primary, getString(usbHint));
-        styleMode(self, primary, getString(Build.VERSION.SDK_INT < SelfMode.MIN_SDK_FOR_AA
-                ? R.string.self_needs_android : R.string.self_mode_sub));
+        boolean legacy = Build.VERSION.SDK_INT < SelfMode.MIN_SDK_FOR_AA;
+        int hint = legacy ? R.string.self_needs_android : R.string.self_mode_sub;
+        if (BuildConfig.CARPLAY) hint = carPlay ? R.string.cp_return
+                : legacy ? R.string.cp_hint : R.string.cp_self_hint;
+        styleMode(self, primary, getString(hint));
 
         int label;
         int indicator = R.color.accent;
@@ -388,6 +413,11 @@ public class LauncherActivity extends LocalizedActivity implements ConnectionMan
                 break;
             default:
                 label = R.string.status_connecting;
+        }
+        if (carPlay) {
+            label = R.string.cp_notification;
+            indicator = R.color.accent;
+            details = false;
         }
         statusBox.setClickable(details);
         statusBox.setFocusable(details);

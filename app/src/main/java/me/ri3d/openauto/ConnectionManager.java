@@ -196,6 +196,7 @@ public final class ConnectionManager implements Session.Listener {
     }
 
     private void setPhase(Phase p, String d) {
+        if (p == Phase.IDLE || p == Phase.ERROR) ProjectionOwner.ANDROID_AUTO.release();
         boolean resumed = p == Phase.PROJECTING && phase != Phase.PROJECTING;
         phase = p;
         detail = d;
@@ -259,6 +260,7 @@ public final class ConnectionManager implements Session.Listener {
 
     /** Recheck the device and grant as the phone may disappear between the chooser and launcher. */
     UsbDevice autoStartPhone(Intent intent) {
+        if (ProjectionOwner.blocksAndroidAuto()) return null;
         if (!canAutoStartUsb(phase, prefs.autoStart(), intent.getFlags()) || !usbHostAvailable()) return null;
         Object extra = intent.getParcelableExtra(UsbManager.EXTRA_DEVICE);
         if (!(extra instanceof UsbDevice)) return null;
@@ -269,9 +271,16 @@ public final class ConnectionManager implements Session.Listener {
         return live;
     }
 
+    private boolean beginAndroidAuto() {
+        if (isBusy()) return false;
+        if (ProjectionOwner.ANDROID_AUTO.acquire()) return true;
+        setPhase(Phase.ERROR, LocalizedActivity.strings(app).getString(R.string.cp_busy));
+        return false;
+    }
+
     /** Starts the wired flow with the given device, or with the first candidate found. */
     public void connectUsb(UsbDevice device) {
-        if (isBusy()) return;
+        if (!beginAndroidAuto()) return;
         resetRecovery();
         userStopped = false;
         usbMode = true;
@@ -286,6 +295,10 @@ public final class ConnectionManager implements Session.Listener {
 
     private void proceedUsb(UsbDevice device) {
         main.removeCallbacks(permissionPoll);
+        if (!UsbKinds.looksLikePhone(device)) {
+            setPhase(Phase.ERROR, LocalizedActivity.strings(app).getString(R.string.err_no_usb_device));
+            return;
+        }
         if (!usb.hasPermission(device)) {
             awaitUsbPermission(device);
             return;
@@ -439,7 +452,7 @@ public final class ConnectionManager implements Session.Listener {
 
     /** Manual Wi-Fi mode and Self Mode: connect to a phone whose head-unit server is listening. */
     public void connectTcp(final String host, final int port) {
-        if (isBusy()) return;
+        if (!beginAndroidAuto()) return;
         resetRecovery();
         dial(host, port);
     }
@@ -490,7 +503,7 @@ public final class ConnectionManager implements Session.Listener {
      */
     @SuppressLint("MissingPermission") // Perms.hasBluetooth() checked first
     public void startWireless() {
-        if (isBusy()) return;
+        if (!beginAndroidAuto()) return;
         userStopped = false;
         resetRecovery();
         usbMode = false;
@@ -594,7 +607,7 @@ public final class ConnectionManager implements Session.Listener {
     /**
      * Tries the device's own OpenSSL once per process; not for the UI thread. A flag on disk survives a
      * native crash inside a vendor's library, so a device that cannot do this is not tried again
-     * (Settings › General › Reset clears the flag).
+     * (Settings › General › Help and reset › Reset settings clears the flag).
      */
     public synchronized void prepareNativeTls() {
         if (nativeTlsTried) return;

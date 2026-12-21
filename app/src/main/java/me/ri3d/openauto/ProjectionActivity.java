@@ -205,7 +205,7 @@ public class ProjectionActivity extends LocalizedActivity implements ConnectionM
      * the content area's shape and lies inside the stage. With margins only the content area may be
      * visible: either a SurfaceView shows what the decoder outputs after cropping the margins
      * (VideoDecoder), or a TextureView draws the whole frame enlarged so that the margins fall outside
-     * it. Which one is Settings › Video › Video output.
+     * it. Choose the output under Settings › Expert › Video output.
      */
     private void layoutVideo() {
         int w = stage.getWidth(), h = stage.getHeight();

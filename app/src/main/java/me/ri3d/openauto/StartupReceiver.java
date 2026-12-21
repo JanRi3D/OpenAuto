@@ -57,7 +57,7 @@ public final class StartupReceiver extends BroadcastReceiver {
             joined = true;
         } else return;
         long now = SystemClock.elapsedRealtime();
-        if (now - lastStart < 10000 || ConnectionManager.get(context).isBusy()) return;
+        if (now - lastStart < 10000 || ProjectionOwner.blocksAndroidAuto() || ConnectionManager.get(context).isBusy()) return;
         lastStart = now;
         Intent launch = new Intent(context, LauncherActivity.class).setAction(Intent.ACTION_MAIN)
                 .addCategory(Intent.CATEGORY_LAUNCHER).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

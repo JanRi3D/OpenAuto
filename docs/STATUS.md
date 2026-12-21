@@ -9,7 +9,7 @@ framing code with a JSSE TLS server. It proves this side of the protocol, not Go
 | Area | Status | Evidence |
 |---|---|---|
 | Launcher and guided connection setup | done on emulators | First run, skip, reopen, manual address validation, saved mode and retries checked on API 16 and API 37. [Welcome](images/setup.png) and [Wi-Fi](images/wireless.png) |
-| Settings (sidebar + panel, 6 categories + Diagnostics) | done | API 16 emulator |
+| [Settings](GUIDE.md#settings) with eight sidebar categories including Dashboard and Diagnostics, plus a separate Expert button | done | [Settings and keypad checks](TEST-RESULTS.md#usb-startup-and-settings-in-0140) on Android 4.1 and 17 emulators |
 | Diagnostics screen (+ connection log) | done | Values read from platform APIs on API 16 emulator |
 | Decoder capability probe (gates resolution choices) | done | Emulator software decoder accepts 480p/720p/1080p |
 | Protocol framing + protobuf codec | done | JVM tests: round trips, splitting, encryption per frame, malformed/truncated rejection |
@@ -24,8 +24,8 @@ framing code with a JSSE TLS server. It proves this side of the protocol, not Go
 | Hardware decoder chosen by name, software as fallback or by setting | done on the radio | `OMX.mtk.video.decoder.avc` in use (TEST-RESULTS §4c); the radio lists its software decoder first |
 | Single-finger input in content coordinates | done vs real phone | A tap on the Android 16 emulator opened the phone's app grid. See protocol-reference §14.15 for mapping with margins. |
 | Multi-touch in 0.9.0 | built | FakePhoneTest receives both contacts, stable IDs, action indices and cancellation. Pinch behaviour in Maps needs a real phone. |
-| Button mapping and rotary navigation in 0.9.0 | built | [Input settings](images/controls.png) and scripted phone on API 16 and 37. The radio must pass the key or dial event to Android. |
-| Optional radio GPS in 0.9.0 | built | [Foreground sharing](images/gps.png) with synthetic fixes on API 16 and 37. Sharing stopped after Home. Real phone navigation remains untested. |
+| Button mapping and rotary navigation | built | Tested in 0.9.0 with a scripted phone on API 16 and 37. The radio must pass the key or dial event to Android. See [Input settings](GUIDE.md#controls-and-gestures). |
+| Optional radio GPS | built | Tested in 0.9.0 with synthetic fixes on API 16 and 37. Sharing stopped after Home. Real phone navigation remains untested. See [Radio GPS](GUIDE.md#radio-gps). |
 | System day and night colours in 0.9.0 | built | The scripted phone followed two theme changes in one API 37 session. See [test details](TEST-RESULTS.md#3e-controls-gps-and-theme-in-090-dev). |
 | Media / speech / system audio (AudioTrack) | media done vs real phone | 48 kHz stereo music played on the emulator, 0 chunks dropped; guidance/assistant audio not exercised |
 | Microphone (channel always declared; AudioRecord 16 kHz, resampled when needed) | declared: done vs real phone; capture: built | The phone drops a head unit without a mic channel; capture itself not exercised (no assistant use during tests) |

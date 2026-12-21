@@ -139,7 +139,9 @@ be confirmed on hardware).
 
 ## 9. Build
 
-- **Fact.** AGP 9.3.3, Gradle 9.5.0 and JDK 21 build a `minSdkVersion 16` APK; Java 11 source level
-  with D8 desugaring, no Kotlin standard library. R8 shrinks debug and release, because BouncyCastle
-  alone exceeds the single-dex method limit and API 16 has no native multidex.
+- **Fact.** AGP 9.3.3, Gradle 9.5.0 and JDK 21 build the standard Android Auto APK for
+  API 16 and later. It uses Java 11 with D8 desugaring. Only the
+  [optional CarPlay build](DEVELOPMENT.md#optional-carplay-build) adds the Kotlin standard library.
+  R8 shrinks debug and release builds because BouncyCastle alone exceeds the single-dex
+  method limit and API 16 has no native multidex.
 - **Fact.** NDK 23.2 is the last NDK that targets API 16; it builds the JNI shim for four ABIs.

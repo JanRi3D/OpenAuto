@@ -63,7 +63,7 @@ public final class VideoDecoder implements Media.VideoOut {
     public volatile long firstFrameAtMs, lastFrameAtMs;
     public volatile String outputFormat;
     public volatile String codecName;
-    /** Settings › Video › Decoder: try the software decoder first (for hardware decoders that misbehave). */
+    /** Settings › Expert › Decoder can select software decoding if the hardware decoder misbehaves. */
     public volatile boolean preferSoftware;
 
     /**

@@ -37,5 +37,4 @@
     <string name="dashboard">Dashboard</string>
     <string name="float_size_desc">Diameter in dp</string>
     <string name="float_alpha_desc">Percent visible</string>
-    <string name="dashboard_desc">Colours, clock, quick settings and floating button</string>
 </resources>

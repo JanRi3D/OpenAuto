@@ -62,6 +62,13 @@ public final class AudioOutput implements Media.AudioOut {
         this.channel = channel;
     }
 
+    /** Independent PCM stream with its route and mixer level selected before opening the track. */
+    public AudioOutput(String name, int channel, int route, AudioMix mix) {
+        this(name, channel);
+        configure(route, null);
+        setMix(mix);
+    }
+
     @Override
     public synchronized boolean open(int sampleRate, int channels) {
         close();

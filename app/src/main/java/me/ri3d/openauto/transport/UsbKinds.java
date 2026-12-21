@@ -17,6 +17,8 @@ public final class UsbKinds {
      * @return true for a phone already in accessory mode, or one exposing MTP, PTP or ADB
      */
     public static boolean looksLikePhone(int vendorId, int productId, int deviceClass, int[][] interfaces) {
+        // iPhones expose PTP as well. Never send Android Open Accessory requests to Apple hardware.
+        if (vendorId == 0x05AC) return false;
         if (vendorId == Aoa.GOOGLE_VID && (productId == Aoa.PID_ACCESSORY || productId == Aoa.PID_ACCESSORY_ADB)) return true;
         if (deviceClass == 9) return false; // hub
         for (int[] i : interfaces) {

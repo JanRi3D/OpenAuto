@@ -148,10 +148,20 @@ public class SetupActivity extends LocalizedActivity {
         switch (page) {
             case WELCOME:
                 heading(R.string.app_name);
-                introduction(R.string.setup_welcome, R.string.setup_welcome_desc);
+                introduction(R.string.setup_welcome, BuildConfig.CARPLAY ? R.string.cp_welcome : R.string.setup_welcome_desc);
                 add(intro, button(R.string.video_check, false, v -> VideoCheckActivity.open(this)));
+                if (BuildConfig.CARPLAY) {
+                    option(IconView.DASHBOARD, R.string.cp_title, getString(R.string.cp_hint), true, v -> {
+                        if (cm.isBusy()) {
+                            Dialogs.info(this, getString(R.string.cp_title), getString(R.string.cp_aa_busy));
+                            return;
+                        }
+                        startActivity(new Intent().setClassName(this, ProjectionOwner.CARPLAY_ACTIVITY));
+                        closeGuide();
+                    });
+                }
                 option(IconView.WIFI, R.string.wireless, getString(R.string.setup_wireless_hint),
-                        true, v -> go(Page.WIRELESS));
+                        !BuildConfig.CARPLAY, v -> go(Page.WIRELESS));
                 option(IconView.USB, R.string.wired, getString(cm.usbHostAvailable()
                         ? R.string.setup_usb_hint : R.string.wired_no_host), false, v -> go(Page.WIRED));
                 option(IconView.SELF, R.string.self_mode, getString(Build.VERSION.SDK_INT < SelfMode.MIN_SDK_FOR_AA

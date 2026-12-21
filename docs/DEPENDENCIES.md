@@ -1,7 +1,12 @@
 # Dependencies
 
-Everything else is the Android platform API (minSdk 16) and the Java standard library. No AndroidX, no
-Kotlin. One small piece of native code (below) that bundles no third-party library.
+The standard Android Auto build targets Android 4.1 and later (minSdk 16). It uses the Android
+platform APIs, Java, Bouncy Castle and a small native OpenSSL shim. The TLS details and size
+measurements below describe that build.
+
+The optional `-Pcarplay=true` build adds the [CarPlay receiver](../app/src/carplay/), Kotlin,
+Concentus and a [native USB helper](../app/src/carplay/cpp/legacy_usb.c) for older radios.
+The standard build excludes the receiver and its [tests](../app/src/carplayTest/).
 
 ## Native shim over the device's own OpenSSL (`app/src/main/cpp/systls.c`, about 300 lines of C)
 
@@ -14,8 +19,8 @@ Kotlin. One small piece of native code (below) that bundles no third-party libra
   complete native TLS 1.2 implementation, OpenSSL 1.0.1, in `libssl.so` / `libcrypto.so`; it just has
   no usable Java face. The shim opens those libraries with `dlopen`, resolves 34 functions by name and
   runs the TLS client over two memory BIOs.
-- **What is and is not shipped.** No cryptographic code is added to the APK: the crypto is the
-  device's. The shim is 8 to 12 KiB per ABI (armeabi-v7a, arm64-v8a, x86, x86_64).
+- **Size.** The shim uses the device's OpenSSL library and adds 8 to 12 KiB per ABI
+  (armeabi-v7a, arm64-v8a, x86, x86_64).
 - **Compatibility and safety net.** Used only on Android 4.1 to 5.1 (API 16–22), where the system
   library is OpenSSL 1.0.1 and apps may open it; Android 6 switched to BoringSSL and Android 7 closed
   these libraries to apps, and there ART runs the Java engine fast enough. `libssl.so` is not a public
@@ -51,24 +56,46 @@ Kotlin. One small piece of native code (below) that bundles no third-party libra
 - **API 16 compatibility.** The `jdk15to18` artifacts are built for Java 5–8 bytecode and use no
   Java 8 library APIs that need desugaring. Only the lightweight API is used; the JCE provider is
   never registered. Verified by running the full session on the API 16 x86 emulator.
-- **License and provenance.** Bouncy Castle License (MIT-style), Legion of the Bouncy Castle Inc.,
-  published on Maven Central under `org.bouncycastle`; versions pinned in `gradle/libs.versions.toml`.
-- **APK size and memory impact.** Jars: bcprov 7.0 MiB, bctls 0.8 MiB, bcutil 0.8 MiB. After R8
-  shrinking (enabled for debug and release) the whole app's `classes.dex` is 1.46 MiB and the debug
-  APK is 0.94 MiB (0.47 MiB before BouncyCastle). Shrinking is mandatory for minSdk 16: unshrunk
-  BouncyCastle exceeds the single-dex method limit and API 16 has no native multidex. Heap cost is the
-  TLS session state plus the loaded classes, a few hundred KiB; measured process numbers belong in
-  docs/TEST-RESULTS.md as they are collected.
+- **Versions.** The [version catalog](../gradle/libs.versions.toml) pins the `org.bouncycastle`
+  artifacts from Maven Central.
+- **Sizes recorded in October 2026.** The JARs measured 7.0 MiB for bcprov and 0.8 MiB each for
+  bctls and bcutil. After R8 shrinking, the app's `classes.dex` measured 1.46 MiB. The debug
+  APK grew from 0.47 MiB to 0.94 MiB when BouncyCastle was added. See the
+  [build results](TEST-RESULTS.md#1-build-and-static-checks) for later measurements.
+  The estimated heap cost for the TLS session and loaded classes was a few hundred KiB.
+- **Shrinking.** Both debug and release builds use R8 because unshrunk BouncyCastle exceeds
+  the single-dex method limit and API 16 has no native multidex.
 - **Alternative rejected.** Keeping the platform `SSLSocket` adapter as default with BouncyCastle as a
   fallback would have doubled the TLS code paths for a path known to crash on the primary target.
 - **Role since the native shim exists.** BouncyCastle is the engine on Android 6 and newer, on the JVM
   (all tests), and the fallback on older devices whose system library cannot be used.
 
-## Test-only
+## Credits
 
-- JUnit 4.13.2 (EPL 1.0): unit and integration tests on the JVM.
+OpenAuto's Android Auto implementation uses the [MIT License](../LICENSE). The
+[protocol reference](protocol-reference.md) credits [aasdk](https://github.com/f1xpl/aasdk),
+[openauto](https://github.com/f1xpl/openauto), [WirelessAndroidAutoDongle](https://github.com/nisargjhaveri/WirelessAndroidAutoDongle),
+[aa-proxy-rs](https://github.com/manio/aa-proxy-rs) and [headunit](https://github.com/mikereidis/headunit).
 
-## Assets (not code)
+- [Bouncy Castle](https://github.com/bcgit/bc-java) supplies `bcprov`, `bctls` and `bcutil`
+  under the MIT-style Bouncy Castle License from Legion of the Bouncy Castle Inc.
+- The [Barlow Project Authors](https://github.com/jpt/barlow) provide Barlow and Barlow Semi
+  Condensed under the [SIL Open Font License 1.1](../app/src/main/assets/fonts/OFL.txt).
+- The Android Auto head-unit TLS certificate and key come from aasdk. The
+  [design notes](DESIGN.md#1-protocol-and-authentication) document their provenance.
 
-- Barlow and Barlow Semi Condensed (SIL Open Font License 1.1), four TTF files, ~430 KiB, loaded once.
-- Head-unit TLS certificate and private key from aasdk (provenance: docs/DESIGN.md §1).
+The CarPlay receiver in `v0.6.0-carplay1` was released under GPL-3.0.
+The optional combined build includes the [GPL-3.0](../app/src/carplay/licenses/carplay-GPL-3.0.txt)
+receiver and tests restored from [OpenAuto 21f1013](https://github.com/JanRi3D/OpenAuto/commit/21f101374fe41a50f274f94fa79b6526f8cb7e9b).
+The protocol code adapts [DiPlay 143f467](https://github.com/shihabal3amri/DiPlay/tree/143f4674b60b564a16baae5110b3b90fb7277631)
+and [xcertplay](https://github.com/shilapi/xcertplay). DiPlay credits LIVI and Showcase for
+protocol research. OpenAuto changes cover Android integration, USB, Wi-Fi discovery, session
+startup, rendering and local checks. When distributing the combined build, preserve the
+component notices and provide the corresponding source.
+
+- [Concentus 3885c4e](https://github.com/lostromb/concentus/tree/3885c4e46513ef0fc81fca100189e54f1714c6ca)
+  supplies software Opus support under its [BSD license](../app/src/carplay/java/org/concentus/LICENSE).
+- The [Kotlin standard library](https://github.com/JetBrains/kotlin) 2.3.21 uses the
+  [Apache License 2.0](https://github.com/JetBrains/kotlin/blob/master/license/LICENSE.txt).
+- Tests use [JUnit](https://github.com/junit-team/junit4) 4.13.2 (EPL 1.0). The optional test
+  suite also uses [Robolectric](https://github.com/robolectric/robolectric) 4.18.1.

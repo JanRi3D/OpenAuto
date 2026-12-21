@@ -37,5 +37,4 @@
     <string name="dashboard">Startseite</string>
     <string name="float_size_desc">Durchmesser in dp</string>
     <string name="float_alpha_desc">Sichtbarkeit in Prozent</string>
-    <string name="dashboard_desc">Farben, Uhr, Schnelleinstellungen und schwebende Taste</string>
 </resources>

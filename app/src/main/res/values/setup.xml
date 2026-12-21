@@ -49,8 +49,6 @@
     <string name="setup_using_auto">Using automatic pairing · %1$s</string>
     <string name="setup_using_manual">Using manual Wi-Fi · %1$s</string>
     <string name="setup_choose">Choose manual Wi-Fi or automatic pairing</string>
-    <string name="setup_forget">Forget address</string>
-    <string name="setup_forget_confirm">Remove the saved phone address and port?</string>
     <string name="setup_auto_off">Turn off automatic pairing</string>
     <string name="setup_auto_off_desc">Use the saved Wi-Fi address or choose a mode next time</string>
 

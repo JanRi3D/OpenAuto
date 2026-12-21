@@ -5,6 +5,14 @@
     <string name="wireless">Kabellos</string>
     <string name="wired">USB</string>
     <string name="self_mode">Lokal</string>
+    <string name="cp_title">CarPlay</string>
+    <string name="cp_return">Zurück zu CarPlay</string>
+    <string name="cp_welcome">Wähle CarPlay für einen Test ohne iPhone oder richte Android Auto ein.</string>
+    <string name="cp_hint">iPhone · USB oder WLAN</string>
+    <string name="cp_self_hint">Halten für lokalen Modus</string>
+    <string name="cp_busy">Beende CarPlay, bevor du Android Auto startest.</string>
+    <string name="cp_aa_busy">Trenne Android Auto, bevor du CarPlay startest.</string>
+    <string name="cp_notification">CarPlay läuft</string>
     <string name="self_mode_sub">Auf diesem Gerät</string>
     <string name="video_summary">%1$dp · %2$d fps</string>
     <string name="audio_both">Medien und Sprache</string>
@@ -95,8 +103,6 @@
     <string name="fps_60">60 fps</string>
     <string name="set_dpi">Pixeldichte (DPI)</string>
     <string name="set_dpi_desc">Niedrigere Werte zeigen mehr Inhalt</string>
-    <string name="dpi_increase">Pixeldichte erhöhen</string>
-    <string name="dpi_decrease">Pixeldichte verringern</string>
     <string name="set_night">Nachtmodus</string>
     <string name="set_night_desc">Farbschema von Android Auto</string>
     <string name="night_day">Tag</string>
@@ -171,8 +177,8 @@
     <string name="usb_video_retrying">USB verbunden. Bild wird neu angefordert…</string>
     <string name="usb_video_missing">USB verbunden, aber kein Bild</string>
     <string name="usb_video_no_data">Vom Smartphone kommen keine Videodaten. Entsperre es und bestätige mögliche Rückfragen von Android Auto.</string>
-    <string name="usb_video_no_output">Der Decoder liefert kein Bild. Ändere unter „Video“ die Videoausgabe oder wähle eine niedrigere Auflösung. Verbinde dein Smartphone danach erneut.</string>
-    <string name="usb_video_no_surface">Die Bildausgabe des Radios ist nicht bereit. Probiere unter „Video“ eine andere Videoausgabe.</string>
+    <string name="usb_video_no_output">Der Decoder liefert kein Bild. Verringere unter „Video“ die Auflösung oder ändere unter „Experte“ die Videoausgabe. Verbinde dein Smartphone danach erneut.</string>
+    <string name="usb_video_no_surface">Die Bildausgabe des Radios ist nicht bereit. Probiere unter „Experte › Videoausgabe“ eine andere Option.</string>
     <string name="usb_video_retry">Bild neu starten</string>
     <string name="phase_decoder_error">Fehler im Videodecoder (%1$s)</string>
     <string name="err_no_usb_device">Kein USB-Gerät angeschlossen. Smartphone mit dem USB-Anschluss des Radios verbinden.</string>

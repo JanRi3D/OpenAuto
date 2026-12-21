@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_launcher"
+    android:baselineAligned="false"
+    android:orientation="horizontal"
+    android:padding="@dimen/page_pad">
+
+    <ScrollView
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_marginRight="@dimen/page_pad"
+        android:layout_weight="1">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <me.ri3d.openauto.ui.BarlowText
+                android:id="@+id/close"
+                android:layout_width="wrap_content"
+                android:layout_height="@dimen/back_h"
+                android:background="@drawable/bg_back"
+                android:focusable="true"
+                android:gravity="center"
+                android:paddingLeft="@dimen/panel_pad"
+                android:paddingRight="@dimen/panel_pad"
+                android:text="@string/back"
+                android:textColor="@color/fg"
+                android:textSize="@dimen/seg_text"
+                app:font="semibold" />
+
+            <me.ri3d.openauto.ui.BarlowText
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/page_pad"
+                android:text="@string/carplay_trial_title"
+                android:textColor="@color/fg"
+                android:textSize="@dimen/wordmark"
+                app:font="semibold" />
+
+            <me.ri3d.openauto.ui.BarlowText
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/gap_v"
+                android:text="@string/carplay_trial_instructions"
+                android:textColor="@color/muted"
+                android:textSize="@dimen/row_desc"
+                app:font="medium" />
+
+            <me.ri3d.openauto.ui.BarlowText
+                android:id="@+id/carplay_trial_video"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/page_pad"
+                android:text="@string/trial_start"
+                android:textColor="@color/accent"
+                android:textSize="@dimen/seg_text"
+                app:font="semibold" />
+
+            <me.ri3d.openauto.ui.BarlowText
+                android:id="@+id/carplay_trial_touch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/gap_v"
+                android:text="@string/carplay_trial_wait_touch"
+                android:textColor="@color/fg"
+                android:textSize="@dimen/seg_text"
+                app:font="medium" />
+        </LinearLayout>
+    </ScrollView>
+
+    <FrameLayout
+        android:id="@+id/stage"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="2"
+        android:background="@drawable/bg_panel" />
+</LinearLayout>

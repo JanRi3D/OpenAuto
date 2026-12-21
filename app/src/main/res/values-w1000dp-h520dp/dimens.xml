@@ -5,7 +5,6 @@
     <dimen name="gap_v">18dp</dimen>
     <dimen name="gap_h">16dp</dimen>
     <dimen name="wordmark">30dp</dimen>
-    <dimen name="clock">30dp</dimen>
     <dimen name="status_text">18dp</dimen>
     <dimen name="dot">11dp</dimen>
     <dimen name="tile_radius">24dp</dimen>

@@ -1,0 +1,22 @@
+<resources>
+    <string name="cp_setup">iPhone verbinden</string>
+    <string name="cp_no_identity">Für ein iPhone wird eine eingerichtete CarPlay-Zubehöridentität benötigt. Beide lokalen Tests funktionieren auch ohne sie.</string>
+    <string name="cp_usb">USB</string>
+    <string name="cp_testing">Ohne iPhone testen</string>
+    <string name="cp_play">Bild und Touch</string>
+    <string name="cp_check">Empfänger prüfen</string>
+    <string name="cp_log">Verbindungsprotokoll</string>
+    <string name="cp_empty">Noch keine Verbindungsversuche.</string>
+    <string name="cp_stop">Trennen</string>
+    <string name="cp_bluetooth">Kopple dein iPhone in den Bluetooth-Einstellungen von Android und versuche es erneut.</string>
+    <string name="cp_hotspot">Hotspot am Radio starten</string>
+    <string name="cp_ssid">WLAN-Name</string>
+    <string name="cp_password">WLAN-Passwort</string>
+    <string name="cp_network">Verbinde beide Geräte mit demselben WLAN, wenn der Hotspot aus ist.</string>
+    <string name="cp_vpn">Das Radio konnte den VPN-Dialog für die USB-Verbindung nicht öffnen.</string>
+    <string name="cp_missing">Zubehöridentität fehlt</string>
+    <string name="cp_check_local">Lokale Tests abgeschlossen. Für den Projektionstest wird ein iPhone benötigt.</string>
+    <string name="cp_check_skip">Zubehörprüfung übersprungen. Keine Identität eingerichtet.</string>
+    <string name="cp_trial_hint">Teste Video, Berührungen oder die Komponenten des Empfängers.</string>
+    <string name="cp_close">Schließen</string>
+</resources>

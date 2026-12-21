@@ -89,7 +89,9 @@ public class ProjectionService extends Service implements ConnectionManager.List
 
     @SuppressWarnings("deprecation")
     private Notification buildNotification() {
-        Intent open = new Intent(this, ProjectionActivity.class);
+        boolean carPlay = BuildConfig.CARPLAY && ProjectionOwner.CARPLAY.active();
+        Intent open = carPlay ? new Intent().setClassName(this, ProjectionOwner.CARPLAY_ACTIVITY)
+                : new Intent(this, ProjectionActivity.class);
         int piFlags = Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0;
         PendingIntent pi = PendingIntent.getActivity(this, 0, open, piFlags);
         Notification.Builder b;
@@ -101,7 +103,8 @@ public class ProjectionService extends Service implements ConnectionManager.List
             b = new Notification.Builder(this);
         }
         b.setContentTitle(getString(R.string.app_name))
-                .setContentText(LocalizedActivity.strings(this).getString(R.string.notification_text))
+                .setContentText(LocalizedActivity.strings(this).getString(
+                        carPlay ? R.string.cp_notification : R.string.notification_text))
                 .setSmallIcon(R.drawable.ic_stat_openauto)
                 .setContentIntent(pi)
                 .setOngoing(true);

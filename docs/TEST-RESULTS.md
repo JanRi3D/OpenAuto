@@ -1,6 +1,9 @@
 # Test results
 
-Evidence is kept in four separate classes. Nothing in one class implies another.
+These results cover individual builds and test runs. The tables in sections 1 and 2
+record historical APK sizes, lint results and JVM test counts. See the
+[build instructions](../README.md#building) to run those checks on the current source.
+The emulator and physical device sections describe which hardware each test exercised.
 
 ## 1. Build and static checks
 
@@ -42,8 +45,8 @@ Evidence is kept in four separate classes. Nothing in one class implies another.
 | VideoQueueTest (7) | one acknowledgement per message, capacity for combined parameter sets and frames, retaining the first keyframe until a Surface exists, keyframe recovery, overflow and shutdown | pass |
 | H264Test (5) | size and cropping read from a real phone's SPS and an x264 SPS with VUI and emulation prevention; margins written as cropping without disturbing the rest; inexact margins refused; keyframe detection | pass |
 
-The clean 0.9.0-dev run passed 96 of 99 tests. The three opt-in tests for the fake phone server,
-real phone probe and SPS rewrite for ffprobe are skipped by default.
+In the clean 0.9.0-dev run, 96 tests passed and three were skipped. The three opt-in
+tests cover the fake phone server, the real phone probe and an SPS rewrite for ffprobe.
 
 The fake phone is an independent re-implementation of the phone's half (own frame parser, JSSE
 TLS). It validates this receiver's behaviour and encodings, not Google's app.
@@ -335,9 +338,9 @@ Three new defects showed up in use and are visible in the logs:
 | Sound but no picture on USB | not in the captured window | Same root: when the stream starts before the decoder has a Surface, the only keyframe goes by unseen. Likely on USB, where Android's dialogs and the relaunch of the launcher delay the Surface | Same change; reproduced and fixed on the emulator (§3b) |
 | First USB attempt waits for USB permission; closing and trying again works | permission for the accessory device is present afterwards | After the switch to accessory mode Android asks "open with this app?" itself (manifest device filter) and grants the permission with the answer; the app asked a second time and waited for a broadcast that did not come | The permission state is polled; the app asks only when no system dialog has taken the window focus. Not testable on an emulator (no USB host) |
 
-**Not yet run on the radio:** all changes in this section. The SurfaceView path with the scaling-mode
-crop ("Direct") in particular is expected, not known, to be right on this radio's hardware composer;
-if the picture is squeezed there, "Direct 2" and "Compatible" are the alternatives (README, Settings).
+The fixes in this section still need testing on the radio, including whether its hardware
+composer handles the **Direct** crop mode correctly. If the picture looks squeezed, try
+**Direct 2** or **Compatible** under [Expert › Video output](GUIDE.md#settings).
 
 Still unexercised on the radio: Bluetooth/hotspot (automatic wireless), the microphone.
 

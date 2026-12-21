@@ -8,7 +8,6 @@
     <dimen name="gap_v">14dp</dimen>
     <dimen name="gap_h">14dp</dimen>
     <dimen name="wordmark">25dp</dimen>
-    <dimen name="clock">26dp</dimen>
     <dimen name="status_text">16dp</dimen>
     <dimen name="dot">10dp</dimen>
     <dimen name="tile_radius">20dp</dimen>

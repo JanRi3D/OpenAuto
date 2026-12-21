@@ -30,8 +30,6 @@
     <string name="setup_using_auto">Automatische Kopplung · %1$s</string>
     <string name="setup_using_manual">Manuelles WLAN · %1$s</string>
     <string name="setup_choose">Manuelles WLAN oder automatische Kopplung auswählen</string>
-    <string name="setup_forget">Adresse löschen</string>
-    <string name="setup_forget_confirm">Gespeicherte Smartphone-Adresse und Port löschen?</string>
     <string name="setup_auto_off">Automatische Kopplung ausschalten</string>
     <string name="setup_auto_off_desc">Gespeicherte WLAN-Adresse verwenden oder beim nächsten Mal wählen</string>
     <string name="setup_network_step">1. Mit WLAN verbinden</string>
