@@ -2,11 +2,12 @@
 
 OpenAuto targets Android 4.1 and later (minSdk 16). One APK contains the Android Auto
 implementation and the experimental [CarPlay receiver](../app/src/carplay/). The receiver
-uses Kotlin, Concentus and a [native USB helper](../app/src/carplay/cpp/legacy_usb.c)
+uses Kotlin, Concentus, Bouncy Castle and a [native USB helper](../app/src/carplay/cpp/legacy_usb.c)
 for older radios. The [CarPlay tests](../app/src/carplayTest/) run with the Android Auto tests.
 
-The TLS details below describe Android Auto, which uses the Android platform APIs, Java,
-Bouncy Castle and a small native OpenSSL shim. The size measurements predate the combined APK.
+Unless they name CarPlay, the TLS details below describe Android Auto, which uses the Android
+platform APIs, Java, Bouncy Castle and a small native OpenSSL shim. The size measurements predate
+the combined APK.
 
 ## Native shim over the device's own OpenSSL (`app/src/main/cpp/systls.c`, about 300 lines of C)
 
@@ -54,21 +55,23 @@ Bouncy Castle and a small native OpenSSL shim. The size measurements predate the
   - BouncyCastle's non-blocking `TlsClientProtocol` is pure Java, parses certificates itself, and makes
     the record-to-frame mapping deterministic (`offerInput`/`readInput`, `writeApplicationData`/`readOutput`).
 - **API 16 compatibility.** The `jdk15to18` artifacts are built for Java 5–8 bytecode and use no
-  Java 8 library APIs that need desugaring. Only the lightweight API is used; the JCE provider is
-  never registered. Verified by running the full session on the API 16 x86 emulator.
+  Java 8 library APIs that need desugaring. Android Auto uses only the lightweight API, verified by
+  running the full session on the API 16 x86 emulator. CarPlay also creates the JCE and JSSE
+  providers for its USB Lockdown connection. Neither registers a provider for the whole process.
 - **Versions.** The [version catalog](../gradle/libs.versions.toml) pins the `org.bouncycastle`
   artifacts from Maven Central.
 - **Sizes recorded in October 2026.** The JARs measured 7.0 MiB for bcprov and 0.8 MiB each for
   bctls and bcutil. After R8 shrinking, the app's `classes.dex` measured 1.46 MiB. The debug
-  APK grew from 0.47 MiB to 0.94 MiB when BouncyCastle was added. See the
-  [build results](TEST-RESULTS.md#1-build-and-static-checks) for later measurements.
-  The estimated heap cost for the TLS session and loaded classes was a few hundred KiB.
+  APK grew from 0.47 MiB to 0.94 MiB when BouncyCastle was added. The estimated heap cost
+  for the TLS session and loaded classes was a few hundred KiB.
 - **Shrinking.** Both debug and release builds use R8 because unshrunk BouncyCastle exceeds
   the single-dex method limit and API 16 has no native multidex.
 - **Alternative rejected.** Keeping the platform `SSLSocket` adapter as default with BouncyCastle as a
   fallback would have doubled the TLS code paths for a path known to crash on the primary target.
-- **Role since the native shim exists.** BouncyCastle is the engine on Android 6 and newer, on the JVM
-  (all tests), and the fallback on older devices whose system library cannot be used.
+- **Role since the native shim exists.** For Android Auto, BouncyCastle is the engine on Android 6 and
+  newer, on the JVM (all tests), and the fallback on older devices whose system library cannot be
+  used. CarPlay does not use the shim. It relies on BouncyCastle for USB Lockdown TLS, AirPlay
+  encryption and accessory signing.
 
 ## Credits
 

@@ -22,8 +22,7 @@ be confirmed on hardware).
   Google's "Google Automotive Link" CA. The one publicly available pair is embedded in aasdk
   (`src/Messenger/Cryptor.cpp`): subject *JVC Kenwood*, valid 2014 to 2045. aasdk does not say where
   it comes from; every open-source receiver uses it. It is kept as a replaceable asset
-  (`app/src/main/assets/tls/`, original PEM in `docs/reference/`). Its legal status is not something
-  this project can settle.
+  (`app/src/main/assets/tls/`). Its legal status is not something this project can settle.
 
 ## 2. TLS on Android 4.1
 
@@ -40,9 +39,10 @@ be confirmed on hardware).
 - **Fact.** Available on API 16 and used: USB host (`bulkTransfer` without offset, 16 KiB per
   transfer), `MediaCodec` with input/output buffer arrays and Surface output, `MediaCodecList`,
   `AudioTrack`, `AudioRecord`, Bluetooth RFCOMM server sockets.
-- **Fact.** Avoided: AndroidX (needs minSdk 21+), vector drawables, font resources, `TextClock`,
+- **Fact.** Avoided: AndroidX (needs minSdk 21+), font resources, `TextClock`,
   `MediaCodec.Callback`, `VideoCapabilities`. The UI is plain activities, XML layouts, shape
-  drawables, a Canvas-drawn icon view and four Barlow TTFs loaded from assets.
+  drawables, a Canvas-drawn icon view and four Barlow TTFs loaded from assets. The one vector
+  drawable, `ic_mark`, is also packaged as PNGs for Android before 5.0.
 - **Fact.** Lint's `NewApi` check is fatal in the build; every newer API sits behind a version check.
 
 ## 4. USB
@@ -144,11 +144,3 @@ be confirmed on hardware).
   Android 4.1–4.4 uses the same gain on both stereo channels. A transient or navigation focus request
   multiplies only the music gain by the prompt setting. When the request ends, playback returns to
   the latest music level. AAC and PCM share the same music output.
-
-## 9. Build
-
-- **Fact.** AGP 9.3.3, Gradle 9.5.0 and JDK 21 build one OpenAuto APK for API 16 and later.
-  The build uses Java 11 with D8 desugaring and includes the Kotlin standard library for CarPlay.
-  R8 shrinks debug and release builds because BouncyCastle alone exceeds the single-dex
-  method limit and API 16 has no native multidex.
-- **Fact.** NDK 23.2 is the last NDK that targets API 16; it builds the JNI shim for four ABIs.

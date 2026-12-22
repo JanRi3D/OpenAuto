@@ -317,14 +317,14 @@ The dashboard gear opens **General** with USB startup at the top.
 | Video | Resolution, frame rate, DPI, screen fit, day and night colours, playback test |
 | Audio | Calls, media controls, mixer and shortcut, music, adaptive Wi-Fi audio, navigation and assistant audio, microphone |
 | Input | Two-finger swipes, media keys, track button test, ADAYO support, Back key behaviour, button mapping, rotary and direction keys |
-| Bluetooth | Adapter state, discoverability, phone for wireless |
-| Wireless | Adaptive quality, saved phones, guided setup, manual Wi-Fi, connect on launch, phone discovery, automatic pairing, reconnect, resume music, forget addresses |
+| Bluetooth | Adapter state, discoverability, open on Bluetooth connection, phone for wireless |
+| Wireless | Adaptive quality, saved phones, guided setup, manual Wi-Fi with phone discovery, connect on launch, automatic pairing, open on this Wi-Fi network, reconnect, resume music, forget addresses |
 | Diagnostics | Last Wi-Fi report, live playback stats, device information, decoder details and connection log |
 | Expert | Video output and decoder, Wi-Fi codecs, audio routing and focus, microphone source and effects, Wi-Fi Direct and band preference |
 
 <p align="center">
   <img src="images/settings.png" width="48%" alt="Video settings and category list">
-  <img src="images/diagnostics.png" width="48%" alt="Diagnostics and connection log">
+  <img src="images/diagnostics.png" width="48%" alt="Diagnostics with live playback stats and device information">
 </p>
 
 **Video › Night mode › System** follows the radio’s light or dark theme. **Auto** uses night

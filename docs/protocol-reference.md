@@ -1,21 +1,21 @@
 # Android Auto head-unit protocol ("GAL" / "AAP"): notes from open-source implementations
 
-**Evidence class for the entire document:** everything below is *observed/implemented in* reverse-engineered,
-unofficial open-source projects (aasdk, openauto, WirelessAndroidAutoDongle, aa-proxy-rs, headunit).
-Nothing here is "documented by Google". Where a value is only an enum label chosen by the reverse-engineering
-author (e.g. `UNK_1`), it is reproduced as-is.
+**Evidence class for §1–§12:** apart from notes that name OpenAuto or cite §14, everything is
+*observed/implemented in* reverse-engineered, unofficial open-source projects (aasdk, openauto,
+WirelessAndroidAutoDongle, aa-proxy-rs, headunit). §14 items 1–16 are this project's own measurements with a
+real phone and override those projects where they differ; the notes after them follow open-android-auto. Nothing
+here is "documented by Google". Where a value is only an enum label chosen by the reverse-engineering author
+(e.g. `UNK_1`), it is reproduced as-is.
 
-Every fact is traceable to a URL in the "Sources" list. What was not checked is marked **NOT CHECKED**
-and collected in the final "Gaps" section.
+Every fact from those projects is traceable to a URL in the "Sources" list. What was not checked is marked
+**NOT CHECKED** or described as not read. Source comments cite the section numbers, so removed sections leave gaps.
 
-All sources were read on 2026-10-02 and 2026-10-03.
+The listed sources were read on 2026-10-02 and 2026-10-03.
 Branches: `f1xpl/aasdk` and `f1xpl/openauto` → `master`; `nisargjhaveri/WirelessAndroidAutoDongle` → `main`;
 `manio/aa-proxy-rs` → `main`; `mikereidis/headunit` → `master`.
 
-Companion files (verbatim PEM text from aasdk `src/Messenger/Cryptor.cpp`):
-
-- `docs/reference/headunit-cert.pem`
-- `docs/reference/headunit-key.pem`
+The certificate and key from aasdk `src/Messenger/Cryptor.cpp` are in `app/src/main/assets/tls/`:
+the certificate verbatim, the key converted to PKCS#8.
 
 ---
 
@@ -50,6 +50,9 @@ Abbreviations used below: `AASDK = https://raw.githubusercontent.com/f1xpl/aasdk
 | `AASDK/include/f1x/aasdk/Version.hpp` | `AASDK_MAJOR = 1`, `AASDK_MINOR = 1` |
 | `AASDK/CMakeLists.txt` | (checked: no version definitions there) |
 
+`Messenger.cpp`, `USBTransport.cpp`, `TCPTransport.cpp` and `USBEndpoint.cpp` were not read, so
+transport-level buffering is not recorded here.
+
 ### aasdk — channels
 | URL | Contained |
 |---|---|
@@ -57,7 +60,7 @@ Abbreviations used below: `AASDK = https://raw.githubusercontent.com/f1xpl/aasdk
 | `AASDK/src/Channel/AV/VideoServiceChannel.cpp` | video channel handlers |
 | `AASDK/src/Channel/AV/AudioServiceChannel.cpp` | audio channel handlers |
 | `AASDK/src/Channel/AV/AVInputServiceChannel.cpp` | microphone channel handlers, timestamped media send |
-| `AASDK/src/Channel/AV/MediaAudioServiceChannel.cpp` | binds AudioServiceChannel to `ChannelId::MEDIA_AUDIO` |
+| `AASDK/src/Channel/AV/MediaAudioServiceChannel.cpp` | binds AudioServiceChannel to `ChannelId::MEDIA_AUDIO` (the speech and system equivalents were not read) |
 | `AASDK/src/Channel/Sensor/SensorServiceChannel.cpp` | sensor channel handlers |
 | `AASDK/src/Channel/Input/InputServiceChannel.cpp` | input channel handlers |
 | `AASDK/src/Channel/Bluetooth/BluetoothServiceChannel.cpp` | bluetooth channel handlers |
@@ -65,27 +68,7 @@ Abbreviations used below: `AASDK = https://raw.githubusercontent.com/f1xpl/aasdk
 
 ### aasdk — protobuf (`AASDK/aasdk_proto/<name>`)
 Directory listing: `https://api.github.com/repos/f1xpl/aasdk/contents/aasdk_proto`. Every `.proto`
-file listed there was read (full list of 101 names is reproduced in §2–§7 as each message is transcribed).
-Files read: AVChannelData, AVChannelMessageIdsEnum, AVChannelSetupRequestMessage, AVChannelSetupResponseMessage,
-AVChannelSetupStatusEnum, AVChannelStartIndicationMessage, AVChannelStopIndicationMessage, AVInputChannelData,
-AVInputOpenRequestMessage, AVInputOpenResponseMessage, AVMediaAckIndicationMessage, AVStreamTypeEnum,
-AbsoluteInputEventData, AbsoluteInputEventsData, AccelData, AudioConfigData, AudioFocusRequestMessage,
-AudioFocusResponseMessage, AudioFocusStateEnum, AudioFocusTypeEnum, AudioTypeEnum, AuthCompleteIndicationMessage,
-BindingRequestMessage, BindingResponseMessage, BluetoothChannelData, BluetoothChannelMessageIdsEnum,
-BluetoothPairingMethodEnum, BluetoothPairingRequestMessage, BluetoothPairingResponseMessage,
-BluetoothPairingStatusEnum, ButtonCodeEnum, ButtonEventData, ButtonEventsData, ChannelDescriptorData,
-ChannelOpenRequestMessage, ChannelOpenResponseMessage, CompassData, ControlMessageIdsEnum, DiagnosticsData,
-DoorData, DrivingStatusData, DrivingStatusEnum, EnvironmentData, FuelLevelData, GPSLocationData, GearData, GearEnum,
-GyroData, HVACData, HeadlightStatusEnum, IndicatorStatusEnum, InputChannelData, InputChannelMessageIdsEnum,
-InputEventIndicationMessage, LightData, NavigationChannelData, NavigationFocusRequestMessage,
-NavigationFocusResponseMessage, NavigationImageOptionsData, NightModeData, OdometerData, ParkingBrakeData,
-PassengerData, PingRequestMessage, PingResponseMessage, RPMData, RelativeInputEventData, RelativeInputEventsData,
-SensorChannelData, SensorChannelMessageIdsEnum, SensorData, SensorEventIndicationMessage, SensorStartRequestMessage,
-SensorStartResponseMessage, SensorTypeEnum, ServiceDiscoveryRequestMessage, ServiceDiscoveryResponseMessage,
-ShutdownReasonEnum, ShutdownRequestMessage, ShutdownResponseMessage, SpeedData, StatusEnum, SteeringWheelData,
-TouchActionEnum, TouchConfigData, TouchEventData, TouchLocationData, VendorExtensionChannelData,
-VersionResponseStatusEnum, VideoConfigData, VideoFPSEnum, VideoFocusIndicationMessage, VideoFocusModeEnum,
-VideoFocusReasonEnum, VideoFocusRequestMessage, VideoResolutionEnum. (Plus `CMakeLists.txt` listed, not read.)
+file listed there was read and is transcribed under its file name in §2–§7. `CMakeLists.txt` was not read.
 
 ### aasdk — USB / AOA
 | URL | Contained |
@@ -129,7 +112,7 @@ VideoFocusReasonEnum, VideoFocusRequestMessage, VideoResolutionEnum. (Plus `CMak
 | `OPENAUTO/src/autoapp/Service/InputService.cpp` | input declarations and events |
 | `OPENAUTO/src/autoapp/Service/BluetoothService.cpp` | bluetooth declarations and pairing response |
 | `OPENAUTO/src/autoapp/Projection/InputDevice.cpp` | key → ButtonCode mapping (verbatim `handleKeyEvent`) |
-| `OPENAUTO/src/autoapp/Configuration/Configuration.cpp` | defaults (`reset()`) |
+| `OPENAUTO/src/autoapp/Configuration/Configuration.cpp` | defaults (`reset()`); it clears the button codes, and which ones the settings UI enables by default was **NOT CHECKED** |
 | `OPENAUTO/src/autoapp/UI/ConnectDialog.cpp` | TCP connect to `<ip>:5277` |
 | `OPENAUTO/src/autoapp/App.cpp`, `OPENAUTO/src/autoapp/autoapp.cpp` | app wiring (USB hub, TCP) |
 
@@ -151,11 +134,11 @@ VideoFocusReasonEnum, VideoFocusRequestMessage, VideoResolutionEnum. (Plus `CMak
 | URL | Contained |
 |---|---|
 | `https://api.github.com/repos/manio/aa-proxy-rs/contents/` and `/src`, `/src/protos` | directory listings |
-| `AAPROXY/src/bluetooth.rs` | constants, UUIDs, MessageId enum, frame reader/writer (**only partly read; see Gaps**) |
+| `AAPROXY/src/bluetooth.rs` | constants, UUIDs, MessageId enum, frame reader/writer (**only partly read**: not the profile registration block or the top-level connection function) |
 | `AAPROXY/src/bt_helper.rs` | (checked: only `bluetoothctl` device management, no profile code) |
 | `AAPROXY/src/config.rs` | `TCP_SERVER_PORT = 5288`, `TCP_DHU_PORT = 5277` |
 | `AAPROXY/src/proxy.rs` | TCP listener binding on both ports |
-| `AAPROXY/src/protos/WifiStartRequest.proto`, `WifiInfoResponse.proto`, `protos.proto` | protobufs |
+| `AAPROXY/src/protos/WifiStartRequest.proto`, `WifiInfoResponse.proto`, `protos.proto` | protobufs (`protos.proto` also defines an in-session Wi-Fi projection message set, not used on the RFCOMM link and not transcribed here; `ev.proto` was not read) |
 | `AAPROXY/LICENSE` | GPL v2 |
 | `AAPROXY/README.md` | profile-registration rationale quote, provenance |
 
@@ -237,6 +220,7 @@ Source: `MessageOutStream.hpp/.cpp`.
 - Split frames: first chunk `FIRST`, intermediate `MIDDLE`, final `LAST`; each chunk ≤ 0x4000 plaintext bytes.
 - Receiver (`MessageInStream`): accumulates frames until `BULK` or `LAST`; if a frame for a different channel id arrives
   mid-message it rejects with `MESSENGER_INTERTWINED_CHANNELS` (aasdk does **not** interleave channels on receive).
+  A real phone does send interleaved channels, so do not copy this (§14 item 3).
 
 ### 1.4 Message payload layout / message id
 Source: `Message.cpp`, `MessageId.cpp/.hpp`, every `*ServiceChannel.cpp`.
@@ -337,7 +321,7 @@ FAIL = 1
 4: string device_name
 5: string device_brand
 ```
-(fields 1–3 are not defined in aasdk.)
+(fields 1–3 are not defined in aasdk; a real phone sends PNG icons there, §14 item 7.)
 
 `ServiceDiscoveryResponseMessage.proto` (proto3) — `message ServiceDiscoveryResponse`
 ```
@@ -446,11 +430,6 @@ GAIN_MEDIA_ONLY              = 6
 GAIN_TRANSIENT_GUIDANCE_ONLY = 7
 ```
 
-### 2.5 Which control messages aasdk handles (receive side)
-`ControlServiceChannel::messageHandler` switch: `VERSION_RESPONSE`, `SSL_HANDSHAKE`, `SERVICE_DISCOVERY_REQUEST`,
-`AUDIO_FOCUS_REQUEST`, `SHUTDOWN_REQUEST`, `SHUTDOWN_RESPONSE`, `NAVIGATION_FOCUS_REQUEST`, `PING_RESPONSE`.
-Anything else is logged "message not handled" and the receive is re-armed.
-
 ---
 
 ## 3. Channel descriptor sub-messages — observed/implemented in aasdk
@@ -515,6 +494,7 @@ NONE = 0
 _30  = 1
 _60  = 2
 ```
+A real phone treats these the other way round: 1 is 60 fps and 2 is 30 fps (§14 item 5).
 
 `InputChannelData.proto` (proto3) — `message InputChannel`
 ```
@@ -635,6 +615,7 @@ VIDEO_FOCUS_INDICATION             = 0x8008
 ```
 1: uint32 config_index
 ```
+The values a real phone sends here look like a media codec type, not an index (§14 item 6).
 
 `AVChannelSetupResponseMessage.proto` (**proto2**) — `message AVChannelSetupResponse`
 ```
@@ -725,17 +706,6 @@ Source: `Timestamp.hpp/.cpp`, `VideoServiceChannel::handleAVMediaWithTimestampIn
 - openauto `VideoService::onAVMediaIndication(buffer)`: `videoOutput_->write(0, buffer)` then ACK `{session, value 1}`.
 - openauto `AudioService::onAVMediaIndication(buffer)`: `this->onAVMediaWithTimestampIndication(0, buffer)`.
 
-### 4.5 Receive-side dispatch per channel class
-- `VideoServiceChannel` handles: `SETUP_REQUEST`, `START_INDICATION`, `AV_MEDIA_WITH_TIMESTAMP_INDICATION`,
-  `AV_MEDIA_INDICATION`, `ControlMessage::CHANNEL_OPEN_REQUEST`, `VIDEO_FOCUS_REQUEST`. (No `STOP_INDICATION`.)
-- `AudioServiceChannel` handles: `SETUP_REQUEST`, `START_INDICATION`, `STOP_INDICATION`,
-  `AV_MEDIA_WITH_TIMESTAMP_INDICATION`, `AV_MEDIA_INDICATION`, `CHANNEL_OPEN_REQUEST`.
-- `AVInputServiceChannel` handles: `SETUP_REQUEST`, `AV_INPUT_OPEN_REQUEST`, `AV_MEDIA_ACK_INDICATION`,
-  `CHANNEL_OPEN_REQUEST`; sends `SETUP_RESPONSE`, `AV_INPUT_OPEN_RESPONSE`, `AV_MEDIA_WITH_TIMESTAMP_INDICATION`,
-  `CHANNEL_OPEN_RESPONSE`.
-- `MediaAudioServiceChannel` = `AudioServiceChannel(ChannelId::MEDIA_AUDIO)` (Speech/System analogous files exist in
-  the listing; only MediaAudio was read).
-
 ---
 
 ## 5. Sensor channel (SENSOR = 2) — observed/implemented in aasdk
@@ -819,7 +789,7 @@ FULLY_RESTRICTED  = 31
 7: int32  bearing
 ```
 
-OpenAuto 0.9.0-dev uses the units in [Open HeadUnit’s location encoder](https://github.com/andreknieriem/open-headunit/blob/v.4.2.0/app/src/main/java/com/andrerinas/openheadunit/aap/protocol/messages/LocationUpdateEvent.kt).
+Since 0.9.0, OpenAuto uses the units in [Open HeadUnit’s location encoder](https://github.com/andreknieriem/open-headunit/blob/v.4.2.0/app/src/main/java/com/andrerinas/openheadunit/aap/protocol/messages/LocationUpdateEvent.kt).
 The timestamp is in Unix milliseconds, latitude and longitude in degrees × 10⁷ and horizontal
 accuracy in millimetres. Optional altitude, speed and bearing use centimetres, millimetres
 per second and microdegrees respectively. The receiver offers sensor type 1 only when the
@@ -844,10 +814,6 @@ user enables GPS sharing and the session is eligible.
 `IndicatorStatusEnum.proto` (`IndicatorStatus.Enum`): `STATE_0=0 STATE_1=1 STATE_2=2 STATE_3=3`
 `AccelData.proto` — `message Accel`: `1: int32 acceleration_x; 2: int32 acceleration_y; 3: int32 acceleration_z`
 `GyroData.proto` — `message Gyro`: `1: int32 rotation_speed_x; 2: int32 rotation_speed_y; 3: int32 rotation_speed_z`
-
-### 5.3 Receive-side dispatch
-`SensorServiceChannel::messageHandler` handles `SENSOR_START_REQUEST` and `ControlMessage::CHANNEL_OPEN_REQUEST`;
-sends `SENSOR_EVENT_INDICATION`, `SENSOR_START_RESPONSE`, `CHANNEL_OPEN_RESPONSE`.
 
 ---
 
@@ -894,7 +860,7 @@ RELEASE = 1
 DRAG    = 2
 ```
 
-For multi-touch, OpenAuto 0.9.0-dev also sends cancel (3), pointer down (5) and pointer up (6)
+For multi-touch, OpenAuto has also sent since 0.9.0 cancel (3), pointer down (5) and pointer up (6)
 as in [Open HeadUnit’s input schema](https://github.com/andreknieriem/open-headunit/blob/v.4.2.0/app/src/main/proto/input.proto).
 Each event carries all current contacts with stable pointer IDs. The action index selects
 the changing contact in that event, even when its ID differs from its list position.
@@ -960,10 +926,6 @@ openauto never emits `MICROPHONE_2` or `MENU`.
 - Scroll wheel: `relative_input_event.relative_input_events[0] = {scan_code = SCROLL_WHEEL (65536), delta = -1 (LEFT) or +1}`.
 - Touch: `touch_event = {touch_action = event.type, touch_location[0] = {x, y, pointer_id = 0}}` (no `action_index`, no `disp_channel` set).
 
-### 6.4 Receive-side dispatch
-`InputServiceChannel::messageHandler` handles `BINDING_REQUEST` and `ControlMessage::CHANNEL_OPEN_REQUEST`;
-sends `INPUT_EVENT_INDICATION`, `BINDING_RESPONSE`, `CHANNEL_OPEN_RESPONSE`.
-
 ---
 
 ## 7. Bluetooth channel over AA (BLUETOOTH = 8) — observed/implemented in aasdk
@@ -999,10 +961,6 @@ FAIL = 2
 
 `BluetoothAuthenticationDataMessage.proto` — **NOT PRESENT in aasdk** (only the id `AUTH_DATA = 0x8003` exists; aasdk
 does not define or handle a message for it). **Does not exist in this source.**
-
-### 7.3 Dispatch
-`BluetoothServiceChannel::messageHandler` handles `ControlMessage::CHANNEL_OPEN_REQUEST` and `PAIRING_REQUEST`;
-sends `PAIRING_RESPONSE`, `CHANNEL_OPEN_RESPONSE`.
 
 ---
 
@@ -1056,7 +1014,7 @@ sends `PAIRING_RESPONSE`, `CHANNEL_OPEN_RESPONSE`.
    - SYSTEM_AUDIO (6): `av_channel{AUDIO, SYSTEM(2), true, audio_configs[{16000, 16, 1}]}`.
    - SENSOR (2): `sensor_channel{sensors[{DRIVING_STATUS(13)}, {NIGHT_DATA(10)}]}` (LOCATION is commented out).
    - VIDEO (3): `av_channel{stream_type VIDEO(3), available_while_in_call true, video_configs[{video_resolution, video_fps, margin_width, margin_height, dpi}]}`;
-     defaults from `Configuration::reset()`: `_480p (1)`, `_60 (2)`, margins `0,0`, dpi `140`. `additional_depth` not set.
+     defaults from `Configuration::reset()`: `_480p (1)`, `_60 (2)` (30 fps on a real phone, §14 item 5), margins `0,0`, dpi `140`. `additional_depth` not set.
    - BLUETOOTH (8): `bluetooth_channel{adapter_address = local adapter address}` (no `supported_pairing_methods`).
    - INPUT (1): `input_channel{supported_keycodes = configured button codes, touch_screen_config{width, height} = touchscreen geometry}`
      (touchscreen geometry = primary screen geometry; video geometry used for scaling is 800×480 for 480p, 1280×720, 1920×1080).
@@ -1075,6 +1033,7 @@ sends `PAIRING_RESPONSE`, `CHANNEL_OPEN_RESPONSE`.
    The same `VideoFocusIndication{FOCUSED, false}` is also sent in reply to every incoming `VIDEO_FOCUS_REQUEST`.
    `START_INDICATION{session, config}` → store `session_`. Each `AV_MEDIA_WITH_TIMESTAMP_INDICATION` / `AV_MEDIA_INDICATION`
    → write to decoder and reply **`AV_MEDIA_ACK_INDICATION{session = session_, value = 1}`**.
+   aasdk's video channel does not handle `STOP_INDICATION`.
 8. Audio channels (media/speech/system): `SETUP_REQUEST` → `SETUP_RESPONSE{OK, max_unacked 1, configs [0]}`;
    `START_INDICATION` → `session_ = session; audioOutput_->start()`; `STOP_INDICATION` → `session_ = -1; suspend()`;
    each media indication → `AV_MEDIA_ACK_INDICATION{session_, 1}`.
@@ -1092,8 +1051,9 @@ sends `PAIRING_RESPONSE`, `CHANNEL_OPEN_RESPONSE`.
     - `NAVIGATION_FOCUS_REQUEST{type}` → `NAVIGATION_FOCUS_RESPONSE{type = 2}` (constant).
     - `SHUTDOWN_REQUEST{reason}` → `SHUTDOWN_RESPONSE{}` then quit. `SHUTDOWN_RESPONSE` received → quit.
     - Ping: every 5000 ms head unit sends `PING_REQUEST{}` (PLAIN, `timestamp` **not set**); `PING_RESPONSE` → `pong()`.
+      A real phone ignores a ping without the timestamp (§14 item 4).
       `Pinger::onTimerExceeded`: if `pingsCount_ - pongsCount_ > 1` → error → quit ("ping timer exceeded").
-    - Any channel error on the control channel → quit.
+    - Any channel error on the control channel → quit. Other control messages are logged as not handled and skipped.
 
 ---
 
@@ -1113,11 +1073,11 @@ sends `PAIRING_RESPONSE`, `CHANNEL_OPEN_RESPONSE`.
 - Data path after handshake: `encrypt()` = `SSL_write` all plaintext then drain write BIO; `decrypt()` = `BIO_write`
   ciphertext then `SSL_read` while `SSL_pending() > 0`.
 - **Where the certificate/private key live:** inline string constants `Cryptor::cCertificate` and `Cryptor::cPrivateKey`
-  at the bottom of `AASDK/src/Messenger/Cryptor.cpp`. They are reproduced verbatim in `docs/reference/headunit-cert.pem`
-  and `docs/reference/headunit-key.pem`.
+  at the bottom of `AASDK/src/Messenger/Cryptor.cpp`. OpenAuto ships them in
+  `app/src/main/assets/tls/`, with the key converted to PKCS#8.
 - **Repo license:** GNU GPLv3 (Readme) / "GPL version 3 or (at your option) any later version" (file header).
 - **Stated provenance of the credentials in the aasdk repo:** none. Neither `Cryptor.cpp`, `Readme.md` nor the
-  file header says where the certificate/key came from. Decoding the saved PEM locally with `openssl x509` gives:
+  file header says where the certificate/key came from. Decoding the PEM locally with `openssl x509` gives:
   `subject=C=JP, ST=Tokyo, L=Hachioji, O=JVC Kenwood, OU=01`; `issuer=C=US, ST=California, L=Mountain View,
   O=Google Automotive Link`; `notBefore=Jul 4 07:00:00 2014 GMT`; `notAfter=Apr 29 21:28:38 2045 GMT`; `serial=1B`.
   `openssl rsa -check` → "RSA key ok"; certificate and key moduli match (MD5 `dd5e1d97cc7337cb8983eb6d0b227af4`).
@@ -1131,8 +1091,8 @@ sends `PAIRING_RESPONSE`, `CHANNEL_OPEN_RESPONSE`.
 - `hu_ssl.h` contains, under `#ifdef MR_SSL_INTERNAL`, a **different** certificate/key pair (`hu_ssl_cert_mr_buf` /
   `hu_ssl_pkey_mr_buf`, comment `// 2048 bits,  Signature Algorithm: sha256WithRSAEncryption`). Its PEM text was read;
   it is a self-signed "Internet Widgits Pty Ltd" certificate (base64 visibly contains that string; validity lines
-  `150520011001Z`/`150521011001Z`). It is **not** the Google-Automotive-Link-issued one above and was **not** saved to
-  `docs/reference/` (only the credentials aasdk uses are kept). The `#define cert_buf hu_ssl_cert_mr_buf`
+  `150520011001Z`/`150521011001Z`). It is **not** the Google-Automotive-Link-issued one above and OpenAuto does
+  **not** use it. The `#define cert_buf hu_ssl_cert_mr_buf`
   indicates the non-`MR_SSL_INTERNAL` build expects `cert_buf`/`pkey_buf` from elsewhere — that source was **NOT CHECKED**.
 - headunit license: `LICENSE` = "GNU AFFERO GENERAL PUBLIC LICENSE Version 3, 19 November 2007" (also a file
   `COPYRIGHT_MICHAEL_REID_GPLv3AFFERO.txt` in the root listing, not read).
@@ -1308,24 +1268,7 @@ message WifiInfoResponse {
 ```
 `WifiInfoRequest`, `WifiVersionRequest`, `WifiVersionResponse`, `WifiConnectStatus`, `WifiStartResponse` — **no .proto
 definitions exist in either repo** (neither project parses their bodies; the dongle only reads and discards them).
-**Not defined in these sources.**
-
-Additionally aa-proxy-rs `src/protos/protos.proto` defines an unrelated in-session (AA-channel) message set — reproduced
-for completeness (verbatim, proto2):
-```
-message WifiProjectionService      { optional string car_wifi_bssid = 1; }
-message WifiCredentialsRequest     {}
-message WifiCredentialsResponse    { optional string car_wifi_password = 1; optional WifiSecurityMode car_wifi_security_mode = 2;
-                                     optional string car_wifi_ssid = 3; repeated int32 supported_wifi_channels = 4;
-                                     optional A_AccessPointType access_point_type = 5; }
-message VersionRequestOptions      { optional int64 snapshot_version = 1; }
-message VersionResponseOptions     { optional ConnectionConfiguration connection_configuration = 1; }
-enum WifiSecurityMode { A_UNKNOWN_SECURITY_MODE=0; A_OPEN=1; A_WEP_64=2; A_WEP_128=3; A_WPA_PERSONAL=4; A_WPA2_PERSONAL=5;
-                        A_WPA_WPA2_PERSONAL=6; A_WPA_ENTERPRISE=7; A_WPA2_ENTERPRISE=8; A_WPA_WPA2_ENTERPRISE=9; }
-enum A_AccessPointType { A_STATIC=0; A_DYNAMIC=1; }
-enum WifiProjectionMessageId { WIFI_MESSAGE_CREDENTIALS_REQUEST = 32769; WIFI_MESSAGE_CREDENTIALS_RESPONSE = 32770; }
-```
-(Note the enum numbering differs from the RFCOMM `SecurityMode`; this set is not used on the RFCOMM link. `ConnectionConfiguration` and `ev.proto` were not read.)
+**Not defined in these sources.** Nor are `WifiPingRequest`, `WifiPingResponse` and `WifiSetupInfo`; only their ids are known.
 
 ### 11.7 Default Wi-Fi/TCP values and TCP port the head unit listens on
 Dongle `Config::getWifiInfo()` (verbatim):
@@ -1371,24 +1314,6 @@ Raspberry Pi hardware: WirelessAndroidAutoDongle by Nisarg Jhaveri."*
 | nisargjhaveri/WirelessAndroidAutoDongle | `LICENSE`: "MIT License / Copyright (c) 2023 Nisarg Jhaveri" | MIT |
 | manio/aa-proxy-rs | `LICENSE`: "GNU GENERAL PUBLIC LICENSE Version 2, June 1991" | GPL-2.0 |
 | mikereidis/headunit | `LICENSE`: "GNU AFFERO GENERAL PUBLIC LICENSE Version 3, 19 November 2007"; root also lists `COPYRIGHT_MICHAEL_REID_GPLv3AFFERO.txt` (not read) | AGPL-3.0 |
-
----
-
-## 13. Gaps
-
-1. **`VoiceSessionRequestMessage.proto`** — does not exist in aasdk (`aasdk_proto` listing). Only the id `VOICE_SESSION_REQUEST = 0x0011` is defined. No field numbers available from any source read.
-2. **`BluetoothAuthenticationDataMessage.proto`** — does not exist in aasdk. Only `AUTH_DATA = 0x8003` is defined and aasdk neither sends nor handles it.
-3. **`MediaInfoChannelData.proto`** — does not exist in aasdk.
-4. **`SpeechAudioServiceChannel.cpp` / `SystemAudioServiceChannel.cpp`** — listed in `src/Channel/AV` but not read (MediaAudio was; they are one-line subclasses by pattern, but that is inference, not observation).
-5. **aasdk `LICENSE` / openauto `LICENSE` files** — do not exist (404 / absent from root listing). License taken from Readme + file headers.
-6. **Provenance of the aasdk certificate/private key** — not stated anywhere in the aasdk files that were read. Only the decoded X.509 subject/issuer (JVC Kenwood / Google Automotive Link) is available, derived from the PEM.
-7. **headunit non-`MR_SSL_INTERNAL` certificate source** — `hu_ssl.h` only contains the "Internet Widgits" test pair under `#ifdef MR_SSL_INTERNAL`; the `cert_buf`/`pkey_buf` used otherwise were not located.
-8. **aa-proxy-rs `bluetooth.rs` profile registration (`bluer::rfcomm::Profile {...}` / `register_profile`)** — the file was read only in part: constants, enums, framing and SDP data, but not the registration block or the top-level connection function. HFP/HSP rationale is therefore taken from the aa-proxy-rs README quote and the dongle's code, not from `bluetooth.rs` comments.
-9. **Proto definitions for `WifiInfoRequest`, `WifiVersionRequest/Response`, `WifiConnectStatus`, `WifiStartResponse`, `WifiPingRequest/Response`, `WifiSetupInfo`** — none exist in either wireless repo; only their numeric ids are available.
-10. **aa-proxy-rs `src/protos/ev.proto`** and the `ConnectionConfiguration` message referenced by `protos.proto` — not read.
-11. **Google's own documentation of the "Start head unit server" developer setting / port 5277** — not read (only the open-source implementations' hard-coded 5277 were used).
-12. **openauto `Configuration::getButtonCodes()` default list** — `reset()` shows `buttonCodes_.clear()`; the key→code mapping is from `InputDevice::handleKeyEvent`, but which codes are enabled by default was not checked (the settings UI populates it).
-13. **aasdk `Messenger.cpp`, `USBTransport.cpp`, `TCPTransport.cpp`, `USBEndpoint.cpp`** — not read (not needed here; transport-level buffering behaviour therefore not recorded).
 
 ---
 

@@ -1,60 +1,16 @@
 # Test results
 
-These results cover individual builds and test runs. The tables in sections 1 and 2
-record historical APK sizes, lint results and JVM test counts. See the
-[build instructions](../README.md#building) to run those checks on the current source.
-The emulator and physical device sections describe which hardware each test exercised.
-
-## 1. Build and static checks
-
-| Check | Result | Command |
-|---|---|---|
-| Debug APK, minSdk 16, AGP 9.3.3 / Gradle 9.5.0 / JBR 21 | builds; `aapt2 dump badging` shows `minSdkVersion:'16'` | `gradlew :app:assembleDebug` |
-| Android Lint (NewApi, MissingPermission fatal) | 0 errors, 14 warnings | `gradlew :app:lintDebug` |
-| R8 shrinking, debug and release | 0.9.0-dev debug `classes.dex` 1.58 MiB, signed debug APK 1.35 MiB, unsigned release APK 1.10 MiB. Both contain the three decoder clips and four native ABIs. | `gradlew :app:clean :app:assembleDebug :app:assembleRelease` |
-| Native shim `libsystls.so` (NDK 23.2.8568313, CMake 3.22.1) | builds for armeabi-v7a (8.1 KiB), arm64-v8a (12.3 KiB), x86 (9.4 KiB), x86_64 (11.9 KiB) | part of `assembleDebug` |
-
-## 2. Unit and integration tests (JVM, `gradlew :app:testDebugUnitTest`)
-
-| Test | What it proves | Result |
-|---|---|---|
-| ProtoCodecTest (5) | varint/string/message/fixed64 encoding against protobuf reference bytes; truncated and oversized input rejected | pass |
-| FrameCodecTest (6) | reference VERSION_REQUEST bytes, chunking, encryption, truncation, malformed frames and independent reassembly of interleaved channels | pass |
-| TlsEngineTest (2) | TLS 1.2 handshake with the head-unit client certificate against a JSSE server; records both ways | pass |
-| FakePhoneTest (10) | full startup to PROJECTING, wired and wireless acknowledgement limits, delayed replies, AAC negotiation and errors, mic data, input binding, rotary and multi-touch events, sensor subscriptions and GPS trace privacy, ping, shutdown both ways, version mismatch, timeout, truncated frame | pass |
-| ControlsTest (3) | default key behaviour, overrides, reserved keys, accumulation and reversal of dial steps | pass |
-| GpsFixTest (4) | signed coordinates, wire units, stale or invalid readings, missing accuracy and optional measurements | pass |
-| RadioGpsTest (2) | match the saved manual host and port, reject loopback and same-address peers on the connected socket | pass |
-| NightModeTest (2) | system theme, fallback schedule and explicit day and night choices | pass |
-| StreamStatsTest (3) | separate gaps, outstanding send timeout and per-interval rates | pass |
-| DiscoveryTest (1) | filter unsuitable network addresses and ports before offering a result | pass |
-| PlaybackRecoveryTest (3) | retry budget across failed redials and single-use music resume after a recent drop | pass |
-| ManualAddressTest (5) | host and port validation, endpoint formatting and hotspot gateway hints | pass |
-| WifiExchangeTest (3) | RFCOMM credential exchange bytes and error handling | pass |
-| WirelessTriggerTest (4) | automatic wireless trigger without Bluetooth: "any paired phone" tries every bonded phone in order and nothing else, a chosen device is the only target; failed attempts never end the loop, a phone paired while waiting is tried in the next round, a phone that took the credentials ends its round, the loop stops once the phone is on Wi-Fi and wakes from its 20 s pause when stopped | pass |
-| HotspotAddressTest (3) | the phone is sent the hotspot's address: with Wi-Fi client and hotspot running together the station on wlan0 loses to wlan1/ap0, wlan0 counts when it is the only access point, public, IPv6 and non-Wi-Fi addresses never count | pass |
-| ResampleTest (2) | 48 kHz to 16 kHz microphone fallback | pass |
-| PcmBufferTest (5) | byte-for-byte burst playback across packet sizes, wraparound, whole-frame overflow, reserve wait and short mono prompts | pass |
-| PlayoutTest (3) | adaptive target, bounded rate correction and gaps between tracks | pass |
-| AudioMixTest (3) | independent track gains, mute, limits and music reduction relative to the selected level | pass |
-| ManualLaunchTest (4) | saved target eligibility, Wi-Fi readiness, the three-second countdown, loss of Wi-Fi, timeout and one connection attempt | pass |
-| VideoTrialTest (2) | screen-aware recommendations, keyframes and access unit sizes in each bundled clip | pass |
-| DecoderProgressTest (3) | restart after continuous input without output, ignore idle periods and stop repeated restarts | pass |
-| VideoGeometryTest (3) | margins for the screen's shape (incl. the 1920x720 radio), the video view never leaves the screen, touch in content coordinates | pass |
-| UsbKindsTest (3) | the radio's DAB tuner, hubs, storage, HID and audio devices are not phones; MTP, PTP, ADB, tethering and accessory mode are | pass |
-| VideoQueueTest (7) | one acknowledgement per message, capacity for combined parameter sets and frames, retaining the first keyframe until a Surface exists, keyframe recovery, overflow and shutdown | pass |
-| H264Test (5) | size and cropping read from a real phone's SPS and an x264 SPS with VUI and emulation prevention; margins written as cropping without disturbing the rest; inexact margins refused; keyframe detection | pass |
-
-In the clean 0.9.0-dev run, 96 tests passed and three were skipped. The three opt-in
-tests cover the fake phone server, the real phone probe and an SPS rewrite for ffprobe.
-
-The fake phone is an independent re-implementation of the phone's half (own frame parser, JSSE
-TLS). It validates this receiver's behaviour and encodings, not Google's app.
+These results cover individual builds and test runs. The emulator and physical device sections
+describe which hardware each test exercised. To run the unit tests and lint on the current
+source, see the [build instructions](../README.md#building). Numbering starts at 3 because
+source comments and other docs cite these sections by number.
 
 ## 3. Emulator results (API 16, x86, 1024x600, 160 dpi, 340 MiB RAM minimum the emulator allows)
 
 Head unit = this app on the emulator; phone = fake phone on the host, reached at 10.0.2.2:5277
-(manual TCP mode), streaming a 6 s 800x480 H.264 baseline loop made with ffmpeg.
+(manual TCP mode), streaming a 6 s 800x480 H.264 baseline loop made with ffmpeg. The fake phone is
+an independent re-implementation of the phone's half (own frame parser, JSSE TLS). It validates
+this receiver's behaviour and encodings, not Google's app.
 
 | Scenario | Result |
 |---|---|
@@ -84,10 +40,10 @@ on the host (`adb emu screenrecord screenshot`); `screencap` does not capture vi
 
 | Scenario | Result |
 |---|---|
-| Video output "Compatible" (default): TextureView with a crop transform, margins 0x180 | content area fills 1280x480 exactly, square stays square, 29.8 fps, 0 dropped |
+| Video output "Compatible" (the default at the time): TextureView with a crop transform, margins 0x180 | content area fills 1280x480 exactly, square stays square, 29.8 fps, 0 dropped |
 | Touch in that mode | taps at 640,240 / 1279,479 / 320,120 arrived as 400,150 / 799,299 / 200,75 |
 | Screen fit "Bars" (no margins) | whole 800x480 frame centred at 1:1, bars left and right, 30.0 fps |
-| Video output "Direct": SurfaceView + `VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING` | **ignored by this emulator**: the whole frame is stretched over the screen (bars top and bottom, picture squeezed). Android 4.1 applies that crop only in a hardware composer, not when it composites with the GPU. This is why "Direct" is not the default |
+| Video output "Direct": SurfaceView + `VIDEO_SCALING_MODE_SCALE_TO_FIT_WITH_CROPPING` | **ignored by this emulator**: the whole frame is stretched over the screen (bars top and bottom, picture squeezed). Android 4.1 applies that crop only in a hardware composer, not when it composites with the GPU. This is why "Direct" was not the default. "Auto" became the default after the second run on the radio (§4c) |
 | A SurfaceView smaller than the screen (first attempt at "Bars") | black screen although SurfaceFlinger listed the layer as visible and frames were rendered; not explained; that combination is no longer used by default |
 | Microphone open requested by the phone | `AudioRecord.startRecording()` never returned on the emulator and froze the whole session (it ran on the protocol reader thread). Capture is now opened on its own thread; the session continued at 30 fps |
 | System OpenSSL self-test at first connection | passes: "OpenSSL 1.0.1c 10 May 2012" |
@@ -343,15 +299,6 @@ composer handles the **Direct** crop mode correctly. If the picture looks squeez
 **Direct 2** or **Compatible** under [Expert › Video output](GUIDE.md#settings).
 
 Still unexercised on the radio: Bluetooth/hotspot (automatic wireless), the microphone.
-
-## Large Wi-Fi music packets in 0.12.0
-
-With the bundled 720p/30 trial clip, FakePhoneServerTest, 2,048-frame PCM packets, 130 ms
-acknowledgement delay and 420 ms audio holds followed by bursts, the API 16 emulator recorded
-one refill in 17 seconds (longest gap 481 ms). The adaptive reserve now includes a packet
-interval at startup for packets longer than 30 ms. A 21-second repeat showed 30.1 fps, 632
-video acknowledgements, no video discards, audio refills, dropped PCM or write errors (longest
-gap 461 ms). These were two short local TCP runs, not a radio or physical Wi-Fi measurement.
 
 ## Projection and audio in 0.13.0
 
