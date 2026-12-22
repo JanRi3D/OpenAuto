@@ -1,6 +1,6 @@
 # OpenAuto
 
-**[Download v0.16.0 APK](https://github.com/JanRi3D/OpenAuto/releases/download/v0.16.0/openauto-0.16.0-release.apk)** · [Releases](https://github.com/JanRi3D/OpenAuto/releases) · [User guide](docs/GUIDE.md)
+**[Download v0.16.0 APK](https://github.com/JanRi3D/OpenAuto/releases/download/v0.16.0/openauto-0.16.0-release.apk)** · [Releases](https://github.com/JanRi3D/OpenAuto/releases) · [User guide](docs/GUIDE.md) · [Discord](https://discord.gg/YvdFxxcmeg) · [Telegram](https://t.me/+6EHun1vSMP00MTgy)
 
 <p align="center">
   <img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" width="160" alt="OpenAuto logo">
