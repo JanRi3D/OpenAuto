@@ -5,7 +5,7 @@ import java.io.IOException;
 import me.ri3d.openauto.proto.ProtoReader;
 import me.ri3d.openauto.proto.ProtoWriter;
 
-/** Sensor channel (2): driving status, night mode and optional location (§5). */
+/** Sensor channel (2): driving status, night mode and optional location. */
 public final class SensorChannel extends Channel {
     private final ProtoWriter w = new ProtoWriter(32);
     private final ProtoReader r = new ProtoReader();

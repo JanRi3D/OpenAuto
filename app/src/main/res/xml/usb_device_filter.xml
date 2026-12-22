@@ -6,7 +6,7 @@
     <usb-device class="255" subclass="255" protocol="0" /> <!-- MTP -->
     <usb-device class="255" subclass="66" protocol="1" />  <!-- ADB, excluding fastboot -->
     <usb-device class="224" subclass="1" protocol="3" />   <!-- RNDIS -->
-    <!-- Google accessory-mode PIDs (protocol-reference §10.2): 0x18D1:0x2D00 and 0x2D01 (with ADB). -->
+    <!-- Google accessory-mode PIDs: 0x18D1:0x2D00 and 0x2D01 (with ADB). -->
     <usb-device vendor-id="6353" product-id="11520" />
     <usb-device vendor-id="6353" product-id="11521" />
     <!-- Apple USBMUX. The receiver also verifies a bulk IN/OUT pair on that interface. -->

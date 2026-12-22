@@ -5,7 +5,7 @@ import java.io.IOException;
 import me.ri3d.openauto.transport.Transport;
 
 /**
- * Builds frames (protocol-reference §1) and writes them to the transport. Messages at or above
+ * Builds frames and writes them to the transport. Messages at or above
  * {@link Wire#MAX_FRAME_PAYLOAD} plaintext bytes are split into FIRST/MIDDLE/LAST frames; each frame
  * is encrypted separately. One reusable output buffer; calls are serialised by the caller (Session).
  */
@@ -38,7 +38,7 @@ public final class FrameWriter {
             writeFrame(channel, flagsBase | Wire.FRAME_BULK, payload, total, total, encryptor);
             return;
         }
-        // Split at MAX_FRAME_PAYLOAD plaintext bytes (§1.3). The id lives in the first chunk.
+        // Split at MAX_FRAME_PAYLOAD plaintext bytes. The id lives in the first chunk.
         int sent = 0;
         boolean first = true;
         while (sent < total) {

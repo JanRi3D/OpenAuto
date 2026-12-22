@@ -4,7 +4,7 @@ import java.io.Closeable;
 import java.io.IOException;
 
 /**
- * A TLS 1.2 client whose records travel inside protocol frames (protocol-reference §1.5, §9):
+ * A TLS 1.2 client whose records travel inside protocol frames:
  * handshake flights and application records go in and out as byte arrays. Two implementations:
  * {@link NativeTls} (the device's own OpenSSL, fast on old devices) and {@link TlsEngine}
  * (BouncyCastle, pure Java, works everywhere including the JVM tests).

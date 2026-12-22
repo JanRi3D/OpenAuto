@@ -10,8 +10,8 @@ import java.util.Arrays;
  * the video margins black. The frame cropping fields of the SPS are the standard way to tell a decoder
  * which part of the coded picture is meant for display (1080p video relies on them: 1088 coded rows,
  * 8 cropped). Not every system honours it: Android 4.1 shows a software decoder's output uncropped, and
- * the Android 16 emulator's decoder applies the size but not the top offset (docs/TEST-RESULTS.md §3b).
- * The other cropping methods have gaps too (§3a, §4c), so this one is an option and not the default.
+ * the Android 16 emulator's decoder applies the size but not the top offset.
+ * The other cropping methods have gaps too, so this one is an option and not the default.
  */
 public final class H264 {
     private H264() {}

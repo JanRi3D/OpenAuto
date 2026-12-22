@@ -80,11 +80,9 @@ See [Expert settings and recovery](docs/GUIDE.md#expert-settings).
 
 ## Known issues
 
-- Automatic wireless pairing for Android Auto still needs testing with a physical radio and phone.
-- Some radios handle steering wheel buttons in firmware. Only keys the radio passes on can be mapped.
 - If the picture stutters or music cuts out over Wi-Fi, enable **Settings › Diagnostics › Live playback stats** and check the [wireless playback guide](docs/GUIDE.md#wireless-playback).
 
-[Troubleshooting](docs/GUIDE.md#troubleshooting) · [Feature status](docs/STATUS.md) · [Test results](docs/TEST-RESULTS.md)
+[Troubleshooting](docs/GUIDE.md#troubleshooting)
 
 ## Building
 
@@ -97,10 +95,10 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 On Windows, use `.\gradlew.bat`. The debug and signed release APKs use different signing keys.
 
-[Development guide](docs/DEVELOPMENT.md) · [Design](docs/DESIGN.md) · [Protocol](docs/protocol-reference.md)
+[Development guide](docs/DEVELOPMENT.md) · [Design](docs/DESIGN.md)
 
 ## License
 
-OpenAuto’s Android Auto code uses the [MIT License](LICENSE). See [component licenses](docs/DEPENDENCIES.md#credits) for CarPlay and dependencies.
+Copyright © 2026 Jan Ried. OpenAuto’s Android Auto code uses the [GNU Affero General Public License v3.0](LICENSE). See [component licenses](docs/DEPENDENCIES.md#credits) for CarPlay and dependencies.
 
 Android Auto is a trademark of Google LLC. OpenAuto is independent of Google.

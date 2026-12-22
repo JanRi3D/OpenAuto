@@ -11,9 +11,9 @@ be confirmed on hardware).
 ## 1. Protocol and authentication
 
 - **Observed.** Google does not document the head-unit protocol. The wire format used here (frame
-  header, channel ids, message ids, protobuf field numbers, startup order) is collected in
-  [protocol-reference.md](protocol-reference.md) from aasdk, openauto, WirelessAndroidAutoDongle,
-  aa-proxy-rs and headunit, each item with its source, plus what a real phone was seen to do (§14).
+  header, channel ids, message ids, protobuf field numbers, startup order) comes from aasdk, openauto,
+  WirelessAndroidAutoDongle, aa-proxy-rs and headunit, plus what a real phone was seen to do.
+  [Wire.java](../app/src/main/java/me/ri3d/openauto/aa/Wire.java) holds the ids and constants.
 - **Observed.** The session is TLS inside the framing: the head unit is the TLS client, the phone the
   server; the head unit presents a client certificate and does not verify the phone. Handshake
   records travel in plain `SSL_HANDSHAKE` messages; afterwards each frame payload is one TLS record.
@@ -80,7 +80,7 @@ be confirmed on hardware).
 - Both wireless modes allow six outstanding video messages and sixteen packets per audio
   channel. This covers 200 ms at 30 fps and 171 ms for 512-frame audio packets at 48 kHz.
   A combined parameter set and video frame can occupy two decoder slots. USB and Self Mode
-  keep the single-message limit. See [playback measurements](TEST-RESULTS.md#3d-wireless-playback-in-080).
+  keep the single-message limit.
 - A Wi-Fi socket write pending for eight seconds triggers a disconnect. Closing the transport
   first lets blocked writers exit. Manual retries wait 2, 4 and 6 seconds, including after a
   failed redial. Thirty seconds of projection restores the retry budget. A deliberate shutdown
@@ -125,7 +125,7 @@ be confirmed on hardware).
 - **Observed.** With video margins the phone lays out for the screen's shape and leaves the rest of
   the frame black. Three ways to crop the margins exist and none is honoured everywhere, so the
   method is a setting: a TextureView transform, the codec's scaling mode, or cropping fields written
-  into the stream's SPS (measurements in [TEST-RESULTS.md](TEST-RESULTS.md) §3a, §3b, §4b, §4c).
+  into the stream's SPS.
 
 ## 8. Playback and memory
 

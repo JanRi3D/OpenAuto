@@ -24,7 +24,7 @@ import java.security.SecureRandom;
 import java.util.Vector;
 
 /**
- * TLS 1.2 client whose records travel inside protocol frames (protocol-reference §1.5, §9), built on
+ * TLS 1.2 client whose records travel inside protocol frames, built on
  * BouncyCastle's non-blocking {@link TlsClientProtocol}: handshake flights and application records go
  * in and out as byte arrays, so one frame payload maps to one plaintext chunk deterministically.
  *

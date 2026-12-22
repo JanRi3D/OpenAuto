@@ -29,7 +29,7 @@ import me.ri3d.openauto.proto.ProtoReader;
 import me.ri3d.openauto.proto.ProtoWriter;
 
 /**
- * Automatic wireless connection (protocol-reference §11), head-unit side:
+ * Automatic wireless connection, head-unit side:
  * <ol>
  *   <li>an RFCOMM server with the Android Auto wireless UUID (the phone connects to it);</li>
  *   <li>over that link: WifiStartRequest{ip, port} → WifiInfoRequest ← → WifiInfoResponse{ssid, key, ...};</li>
@@ -46,10 +46,10 @@ public final class WirelessServer {
     private static final String TAG = "Wireless";
     public static final UUID AA_UUID = UUID.fromString("4de17a00-52cb-11e6-bdf4-0800200c9a66");
     public static final int TCP_PORT = 5288;
-    /** Pause between rounds of the trigger; WirelessAndroidAutoDongle retries every 20 s (protocol-reference §11.1). */
+    /** Pause between rounds of the trigger; WirelessAndroidAutoDongle retries every 20 s. */
     static final long RETRY_MS = 20000;
 
-    // RFCOMM message ids (§11.4)
+    // RFCOMM message ids
     static final int WIFI_START_REQUEST = 1, WIFI_INFO_REQUEST = 2, WIFI_INFO_RESPONSE = 3,
             WIFI_VERSION_REQUEST = 4, WIFI_VERSION_RESPONSE = 5, WIFI_CONNECT_STATUS = 6, WIFI_START_RESPONSE = 7;
     static final int SECURITY_WPA2_PERSONAL = 8, ACCESS_POINT_DYNAMIC = 1;
@@ -241,7 +241,7 @@ public final class WirelessServer {
         }
     }
 
-    // ---- the RFCOMM exchange (§11.3–11.5), pure streams so it is unit-testable ------------------
+    // ---- the RFCOMM exchange, pure streams so it is unit-testable ------------------
 
     public interface Log {
         void log(String line);

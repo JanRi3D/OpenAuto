@@ -12,7 +12,7 @@ the combined APK.
 ## Native shim over the device's own OpenSSL (`app/src/main/cpp/systls.c`, about 300 lines of C)
 
 - **Why it is necessary.** On the real head unit (Cortex-A7, Android 4.2.2, Dalvik) the protocol
-  reader thread saturated a core and video arrived at 14 fps (docs/TEST-RESULTS.md §4b). That thread's
+  reader thread saturated a core and video arrived at 14 fps. That thread's
   only heavy work is TLS record decryption, done by BouncyCastle in pure Java. On the API 16 emulator
   the same Java engine encrypts 2.6 MB/s where the system's OpenSSL does 43 MB/s.
 - **Why the platform APIs are insufficient.** The Java TLS APIs of Android 4.x cannot be used at all
@@ -43,7 +43,7 @@ the combined APK.
 
 - **Why it is necessary.** The head-unit protocol carries TLS 1.2 records inside its own frames; the
   receiver must act as a TLS client with a client certificate and move records in and out as byte
-  arrays (protocol-reference §1.5, §9).
+  arrays.
 - **Why the platform is insufficient (measured, not assumed).**
   - Android 4.1's `SSLEngine` is the Harmony implementation and speaks TLS 1.0 only.
   - Android 4.1's `SSLSocket` (OpenSSL-backed) can do TLS 1.2, and a loopback-socket adapter was built
@@ -75,8 +75,9 @@ the combined APK.
 
 ## Credits
 
-OpenAuto's Android Auto implementation uses the [MIT License](../LICENSE). The
-[protocol reference](protocol-reference.md) credits [aasdk](https://github.com/f1xpl/aasdk),
+OpenAuto's Android Auto implementation uses the
+[GNU Affero General Public License v3.0](../LICENSE). Versions `v0.7.0` to `v0.16.0` were
+released under the MIT License. The protocol knowledge comes from [aasdk](https://github.com/f1xpl/aasdk),
 [openauto](https://github.com/f1xpl/openauto), [WirelessAndroidAutoDongle](https://github.com/nisargjhaveri/WirelessAndroidAutoDongle),
 [aa-proxy-rs](https://github.com/manio/aa-proxy-rs) and [headunit](https://github.com/mikereidis/headunit).
 

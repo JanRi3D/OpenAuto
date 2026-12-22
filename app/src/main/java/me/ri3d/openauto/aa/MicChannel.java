@@ -5,7 +5,7 @@ import java.io.IOException;
 import me.ri3d.openauto.proto.ProtoReader;
 import me.ri3d.openauto.proto.ProtoWriter;
 
-/** Microphone channel (AV_INPUT, 7): the phone opens/closes capture; we stream 16 kHz mono PCM (§8.2 step 9). */
+/** Microphone channel (AV_INPUT, 7): the phone opens/closes capture; we stream 16 kHz mono PCM. */
 public final class MicChannel extends Channel implements Media.MicIn.Listener {
     private static final int RATE = 16000;
     private final Media.MicIn mic;

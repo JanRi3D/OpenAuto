@@ -12,7 +12,7 @@ import me.ri3d.openauto.transport.Transport;
  * One protocol session with one phone over one transport. Single use: a new attempt is a new
  * Session, so callbacks from an old attempt can be told apart by identity.
  *
- * Startup (protocol-reference §8.2): VERSION_REQUEST -> VERSION_RESPONSE -> SSL_HANDSHAKE flights ->
+ * Startup: VERSION_REQUEST -> VERSION_RESPONSE -> SSL_HANDSHAKE flights ->
  * AUTH_COMPLETE -> SERVICE_DISCOVERY_REQUEST/RESPONSE -> channel opens -> sensors/video/audio/input.
  * {@link State#PROJECTING} is entered only when the phone sends the video START indication.
  */
@@ -124,7 +124,7 @@ public final class Session implements FrameAssembler.Sink {
         this.creds = creds;
         this.cfg = cfg;
         this.listener = listener;
-        // Declaration order follows openauto (§8.1): mic, media, speech, system, sensor, video, input.
+        // Declaration order follows openauto: mic, media, speech, system, sensor, video, input.
         mic = cfg.mic ? declare(new MicChannel(this, media.mic())) : null;
         mediaAudio = cfg.media ? declare(new AudioChannel(this, Wire.CH_MEDIA_AUDIO, Wire.AUDIO_TYPE_MEDIA, 48000, 2, media.audio(Wire.CH_MEDIA_AUDIO))) : null;
         speechAudio = cfg.speech ? declare(new AudioChannel(this, Wire.CH_SPEECH_AUDIO, Wire.AUDIO_TYPE_SPEECH, 16000, 1, media.audio(Wire.CH_SPEECH_AUDIO))) : null;

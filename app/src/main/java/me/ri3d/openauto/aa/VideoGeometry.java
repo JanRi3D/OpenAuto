@@ -2,7 +2,7 @@ package me.ri3d.openauto.aa;
 
 /**
  * Fits the phone's fixed video frames (800x480, 1280x720, 1920x1080) to a display of another shape
- * without stretching. Observed with a real phone (protocol-reference §14): when the video config
+ * without stretching. Observed with a real phone: when the video config
  * carries margins, the phone lays its UI out in the centred area {@code (width - marginWidth) x
  * (height - marginHeight)}, leaves the rest black, and expects touch coordinates relative to that
  * content area.

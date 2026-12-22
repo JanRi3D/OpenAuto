@@ -16,7 +16,7 @@ import java.util.List;
 import me.ri3d.openauto.proto.ProtoReader;
 import me.ri3d.openauto.proto.ProtoWriter;
 
-/** The RFCOMM credential exchange against a scripted phone side (protocol-reference §11.3–11.6). */
+/** The RFCOMM credential exchange against a scripted phone side. */
 public class WifiExchangeTest {
 
     private static byte[] frame(int id, ProtoWriter body) {

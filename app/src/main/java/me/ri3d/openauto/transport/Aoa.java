@@ -6,8 +6,8 @@ import android.hardware.usb.UsbDeviceConnection;
 import java.io.IOException;
 
 /**
- * Android Open Accessory negotiation, performed by the head unit as USB host
- * (protocol-reference §10). After {@link #start} the phone drops off the bus and re-enumerates as
+ * Android Open Accessory negotiation, performed by the head unit as USB host.
+ * After {@link #start} the phone drops off the bus and re-enumerates as
  * {@code 18D1:2D00} (or {@code 2D01} with ADB); the caller waits for that device.
  */
 public final class Aoa {
@@ -18,7 +18,7 @@ public final class Aoa {
     private static final int TYPE_VENDOR_IN = 0xC0, TYPE_VENDOR_OUT = 0x40;
     private static final int TIMEOUT_MS = 1000;
 
-    // Strings the phone's Android Auto app matches on (same values aasdk sends; §10.1).
+    // Strings the phone's Android Auto app matches on (same values aasdk sends).
     static final String[] STRINGS = {"Android", "Android Auto", "Android Auto", "2.0.1", "https://f1xstudio.com", "HU-AAAAAA001"};
 
     private Aoa() {}

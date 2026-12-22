@@ -4,7 +4,7 @@ import java.util.List;
 
 import me.ri3d.openauto.proto.ProtoWriter;
 
-/** Encoders for the larger control messages (protocol-reference §2.4). */
+/** Encoders for the larger control messages. */
 final class Messages {
     private Messages() {}
 

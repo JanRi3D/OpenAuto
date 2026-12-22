@@ -22,7 +22,7 @@ import me.ri3d.openauto.proto.ProtoWriter;
 
 /**
  * A scripted phone for one TCP connection, written independently of the production framing code
- * (own frame parser/builder, JSSE TLS server). It plays the phone's half of protocol-reference §8.2.
+ * (own frame parser/builder, JSSE TLS server). It plays the phone's half of the startup in {@link Session}.
  * With {@code video} set it streams those H.264 access units at ~30 fps after video START; without
  * it sends one random 100 KB "frame". It checks OUR side of the protocol only; it cannot prove what
  * Google's app does.
@@ -115,7 +115,7 @@ final class FakePhone implements Runnable {
         if (verbose) System.out.println("[fake-phone] " + s);
     }
 
-    /** Own frame parser (protocol-reference §1), independent of FrameAssembler. */
+    /** Own frame parser, independent of FrameAssembler. */
     private boolean readMessage() throws Exception {
         ByteArrayOutputStream msg = new ByteArrayOutputStream();
         int channel = -1;

@@ -5,7 +5,7 @@ import java.io.IOException;
 import me.ri3d.openauto.proto.ProtoReader;
 import me.ri3d.openauto.proto.ProtoWriter;
 
-/** Video channel (3): setup, start/stop, media indications with ack, video focus (§4, §8.2 step 7). */
+/** Video channel (3): setup, start/stop, media indications with ack, video focus. */
 public final class VideoChannel extends Channel implements Media.VideoOut.Feedback {
     private final Media.VideoOut out;
     private final ProtoWriter w = new ProtoWriter(64);

@@ -93,7 +93,7 @@ within the same connection.
 | [ui](../app/src/main/java/me/ri3d/openauto/ui/), [settings](../app/src/main/java/me/ri3d/openauto/settings/), [diag](../app/src/main/java/me/ri3d/openauto/diag/) | Dashboard, preferences and diagnostics |
 | [Native code](../app/src/main/cpp/) | JNI bridge to the system OpenSSL library on older Android versions |
 
-See the [design notes](DESIGN.md) and [protocol reference](protocol-reference.md) for implementation details.
+See the [design notes](DESIGN.md) for implementation details.
 
 ## CarPlay checks
 

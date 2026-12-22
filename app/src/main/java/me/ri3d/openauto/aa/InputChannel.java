@@ -4,7 +4,7 @@ import java.io.IOException;
 
 import me.ri3d.openauto.proto.ProtoWriter;
 
-/** Input channel (1): touch and button events to the phone, binding request from it (§6). */
+/** Input channel (1): touch and button events to the phone, binding request from it. */
 public final class InputChannel extends Channel {
     /** Button codes we declare; the phone binds the subset it wants. */
     static final int[] KEYCODES = {Wire.BTN_BACK, Wire.BTN_HOME, Wire.BTN_MICROPHONE_1, Wire.BTN_TOGGLE_PLAY,
@@ -25,7 +25,7 @@ public final class InputChannel extends Channel {
         ProtoWriter ic = new ProtoWriter(48);
         for (int k : KEYCODES) ic.uint(1, k);
         // Touch area = the content area. With margins a real phone takes touch coordinates relative to
-        // the content area, 1:1 in video pixels (measured, protocol-reference §14); it accepted both this
+        // the content area, 1:1 in video pixels (measured); it accepted both this
         // declaration and the full frame size.
         ic.message(2, new ProtoWriter(8).uint(1, VideoGeometry.contentWidth(s.cfg)).uint(2, VideoGeometry.contentHeight(s.cfg)));
         d.message(4, ic);

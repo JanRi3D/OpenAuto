@@ -3,7 +3,7 @@ package me.ri3d.openauto.aa;
 import java.io.IOException;
 
 /**
- * Streaming parser for the frame layer (protocol-reference §1). Fed with arbitrary byte chunks from
+ * Streaming parser for the frame layer. Fed with arbitrary byte chunks from
  * the transport, it emits complete messages: FIRST/MIDDLE/LAST frames are concatenated per channel,
  * encrypted frame payloads are decrypted per frame.
  *
@@ -70,7 +70,7 @@ public final class FrameAssembler {
                     framePayloadLen = ((head[2] & 0xFF) << 8) | (head[3] & 0xFF);
                     if (frameChannel >= MAX_CHANNELS) throw new IOException("frame for unexpected channel " + frameChannel);
                     if ((frameFlags & 0x03) == Wire.FRAME_FIRST) {
-                        headNeeded = 8; // uint32 total size follows (§1.2)
+                        headNeeded = 8; // uint32 total size follows
                         continue;
                     }
                 }

@@ -519,7 +519,7 @@ public final class ConnectionManager implements Session.Listener {
     // ---- automatic wireless ------------------------------------------------------------------------
 
     /**
-     * Bluetooth handshake + hotspot + TCP 5288 (protocol-reference §11), with the phone chosen in Settings or,
+     * Bluetooth handshake + hotspot + TCP 5288, with the phone chosen in Settings or,
      * by default, any paired phone.
      */
     @SuppressLint("MissingPermission") // Perms.hasBluetooth() checked first

@@ -58,7 +58,7 @@ public class FrameCodecTest {
     public void versionRequestMatchesReferenceBytes() throws IOException {
         Capture t = new Capture();
         new FrameWriter(t).send(0, false, Wire.VERSION_REQUEST, new byte[]{0, 1, 0, 1}, 0, 4, null);
-        // protocol-reference §2.2: 00 03 00 06 00 01 00 01 00 01
+        // expected bytes: 00 03 00 06 00 01 00 01 00 01
         assertArrayEquals(new byte[]{0x00, 0x03, 0x00, 0x06, 0x00, 0x01, 0x00, 0x01, 0x00, 0x01}, t.out.toByteArray());
     }
 

@@ -33,7 +33,7 @@ public final class UsbTransport implements Transport {
         this.label = label;
     }
 
-    /** Opens an accessory-mode device: interface 0, the first bulk IN and bulk OUT endpoints (§10.4). */
+    /** Opens an accessory-mode device: interface 0, the first bulk IN and bulk OUT endpoints. */
     public static UsbTransport open(UsbManager um, UsbDevice dev) throws IOException {
         if (!Aoa.isAccessory(dev)) throw new IOException("device is not in accessory mode");
         if (dev.getInterfaceCount() < 1) throw new IOException("accessory has no interfaces");

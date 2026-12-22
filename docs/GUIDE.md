@@ -86,8 +86,7 @@ discovery, enter the address manually.
 
 OpenAuto sends network details over Bluetooth, then listens on TCP port **5288**. By default
 it tries paired phones every 20 seconds. Selecting one phone limits outgoing attempts to it.
-Automatic pairing still needs testing on a physical radio and phone. If the radio cannot host
-the network, tap **Use manual Wi-Fi**.
+If the radio cannot host the network, tap **Use manual Wi-Fi**.
 
 **Expert › Automatic pairing network** can create a temporary Wi-Fi Direct group. This
 experimental option still uses Bluetooth and may disconnect shared Wi-Fi. On Android 10+
@@ -230,7 +229,7 @@ and Previous on the steering wheel once each.
 
 ADAYO support is experimental and off by default. It listens to the HM4Q02D radio’s factory
 key service and forwards track changes only during foreground projection. It never writes to
-the CAN bus. [Testing used a simulated dispatcher](TEST-RESULTS.md#adayo-track-buttons-experimental).
+the CAN bus. Testing used a simulated dispatcher.
 
 ## Controls and gestures
 
@@ -371,8 +370,7 @@ Wi-Fi frequency and signal when available. A static map can have a low frame rat
 audio gaps and refills with decoder restarts before lowering the resolution.
 
 After disconnecting, share the last Wi-Fi report or include the final video, media and longest
-gaps entries from **Diagnostics › Connection log** when reporting a problem. See the
-[feature status](STATUS.md) and [test results](TEST-RESULTS.md) for what has been verified.
+gaps entries from **Diagnostics › Connection log** when reporting a problem.
 
 For a detailed radio log, enable ADB over the network and connect the PC and radio to the
 same network. In PowerShell, run the [collection script](../tools/collect-radio-logs.ps1)
