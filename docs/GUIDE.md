@@ -1,7 +1,7 @@
 # OpenAuto user guide
 
 OpenAuto runs on radios and tablets with Android 4.1 or newer. The
-[v0.17.0 release](https://github.com/JanRi3D/OpenAuto/releases/tag/v0.17.0)
+[v0.18.0 release](https://github.com/JanRi3D/OpenAuto/releases/tag/v0.18.0)
 includes Android Auto and experimental CarPlay in one APK.
 
 [First run](#first-run) · [Android Auto](#connecting-a-phone) · [CarPlay](#carplay-experimental) · [Startup](#startup-and-phone-switching) ·

@@ -1,6 +1,6 @@
 # OpenAuto
 
-**[Download v0.17.0 APK](https://github.com/JanRi3D/OpenAuto/releases/download/v0.17.0/openauto-0.17.0-release.apk)** · [Releases](https://github.com/JanRi3D/OpenAuto/releases) · [User guide](docs/GUIDE.md) · [Discord](https://discord.gg/YvdFxxcmeg) · [Telegram](https://t.me/+6EHun1vSMP00MTgy)
+**[Download v0.18.0 APK](https://github.com/JanRi3D/OpenAuto/releases/download/v0.18.0/openauto-0.18.0-release.apk)** · [Releases](https://github.com/JanRi3D/OpenAuto/releases) · [User guide](docs/GUIDE.md) · [Discord](https://discord.gg/YvdFxxcmeg) · [Telegram](https://t.me/+6EHun1vSMP00MTgy)
 
 <p align="center">
   <img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" width="160" alt="OpenAuto logo">
@@ -10,7 +10,7 @@ OpenAuto brings Android Auto to car radios and tablets running **Android 4.1 or 
 Connect an Android phone over USB or Wi-Fi for maps, music and voice directions.
 Control playback with the touchscreen, a rotary dial or supported steering wheel buttons.
 
-The signed v0.17.0 APK includes Android Auto and [experimental CarPlay](#carplay-experimental).
+The signed v0.18.0 APK includes Android Auto and [experimental CarPlay](#carplay-experimental).
 Live CarPlay requires your radio’s accessory identity. Menus are in English, German, French,
 Spanish, Italian, Portuguese, Dutch and Polish.
 
