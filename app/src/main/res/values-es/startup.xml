@@ -9,7 +9,7 @@
     <string name="boot_start">Al encender la radio</string>
     <string name="wake_start">Al encenderse la pantalla</string>
     <string name="wake_desc">Si OpenAuto sigue abierto</string>
-    <string name="boot_desc">Android puede pedir antes un toque</string>
+    <string name="boot_desc">También si la despierta el contacto. Android puede pedir antes un toque</string>
     <string name="trigger_bt">Abrir OpenAuto al conectarse este teléfono</string>
     <string name="trigger_wifi">Al unirse a esta red Wi-Fi</string>
     <string name="trigger_hint">Guarda la red actual</string>
@@ -20,4 +20,6 @@
     <string name="forget_all_desc">Tendrás que escribirlas o buscarlas otra vez. Los teléfonos vinculados se conservan.</string>
     <string name="start_access">Permitir que se abra solo</string>
     <string name="start_desc">Si no, Android solo muestra una notificación</string>
+    <string name="wake_phone">Despertar el teléfono</string>
+    <string name="wake_phone_desc">Se presenta como auriculares hasta conectar el Wi-Fi. Desactívalo si interfiere con las llamadas</string>
 </resources>

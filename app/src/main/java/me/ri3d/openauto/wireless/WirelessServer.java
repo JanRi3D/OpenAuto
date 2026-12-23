@@ -6,8 +6,10 @@ import android.bluetooth.BluetoothClass;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothServerSocket;
 import android.bluetooth.BluetoothSocket;
+import android.os.ParcelUuid;
 import android.util.Log;
 
+import java.io.Closeable;
 import java.io.DataInputStream;
 import java.io.EOFException;
 import java.io.IOException;
@@ -17,12 +19,14 @@ import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import me.ri3d.openauto.proto.ProtoReader;
@@ -35,12 +39,12 @@ import me.ri3d.openauto.proto.ProtoWriter;
  *   <li>over that link: WifiStartRequest{ip, port} → WifiInfoRequest ← → WifiInfoResponse{ssid, key, ...};</li>
  *   <li>a TCP server on port 5288 that the phone connects to once it has joined our hotspot.</li>
  * </ol>
- * The open-source dongles additionally present a Headset profile and connect to the phone's HSP
- * gateway to make the phone start this flow; an app cannot register HSP with public APIs. As a
- * best-effort trigger this server also tries outgoing RFCOMM connections with the same UUID, to the
- * phone chosen in Settings or to every paired phone, and runs the same exchange; like the dongle's
- * trigger it retries every 20 s until the phone reaches TCP. Whether a phone accepts either path from
- * a non-HSP device is UNVERIFIED and must be tested with real hardware.
+ * A phone starts this flow when a headset or car kit connects. The open-source dongles therefore pose as
+ * a headset, and so does this server ({@link HandsFree}): it calls the phone chosen in Settings, or every
+ * paired phone, and lets go as soon as one is on Wi-Fi. It also tries outgoing RFCOMM connections with the
+ * Android Auto UUID and runs the same exchange. Like the dongle's, the trigger repeats every 20 s until the
+ * phone reaches TCP. How phones react to an app instead of a dongle is UNVERIFIED and must be tested with
+ * real hardware.
  */
 public final class WirelessServer {
     private static final String TAG = "Wireless";
@@ -77,6 +81,7 @@ public final class WirelessServer {
     private final Listener listener;
     private BluetoothServerSocket rfcomm;
     private ServerSocket tcp;
+    private Links links;
     private AtomicBoolean live; // the current start(); cleared by stop(), and once the phone is on Wi-Fi (no more triggers)
     private final List<Thread> threads = new ArrayList<>();
 
@@ -87,21 +92,28 @@ public final class WirelessServer {
     /**
      * Opens both servers and starts the trigger. {@code phoneMac} is the phone chosen in Settings, or null
      * for any paired phone: then every bonded device that reports itself as a phone is tried in turn.
+     * {@code pose} allows the headset link.
      */
     @SuppressLint("MissingPermission") // caller checks Perms.hasBluetooth()
-    public synchronized void start(final BluetoothAdapter adapter, final WifiInfo info, final String phoneMac) throws IOException {
+    public synchronized void start(final BluetoothAdapter adapter, final WifiInfo info, final String phoneMac,
+                                   boolean pose) throws IOException {
         stop();
         // Each thread keeps the flag and sockets of its own start(), so none of them outlives a restart.
-        final AtomicBoolean live = this.live = new AtomicBoolean(true);
+        final AtomicBoolean live = this.live = new AtomicBoolean(true), asked = new AtomicBoolean();
+        final Links links = this.links = new Links();
         final ServerSocket tcp = this.tcp = new ServerSocket(info.port, 2, InetAddress.getByName("0.0.0.0"));
         final BluetoothServerSocket rfcomm = this.rfcomm = adapter.listenUsingRfcommWithServiceRecord("AA Wireless", AA_UUID);
         listener.onLog("wireless: RFCOMM server up, TCP " + info.ip + ":" + info.port + ", hotspot " + info.ssid
                 + ", trigger " + (phoneMac == null ? "any paired phone" : phoneMac));
+        final boolean headset = pose && !hasCarKit(adapter);
+        if (headset) listenAsHeadset(adapter, phoneMac, live, links);
+        else if (pose) listener.onLog("wireless: the radio has a hands-free service of its own");
 
         spawn("wireless-tcp", () -> {
             try {
                 Socket s = tcp.accept();
                 live.set(false); // the phone is on Wi-Fi: the trigger stops, as the dongle's does
+                links.end(); // from here on a headset without sound would only swallow calls
                 listener.onLog("wireless: phone connected over Wi-Fi from " + s.getInetAddress().getHostAddress());
                 listener.onPhone(s);
             } catch (IOException e) {
@@ -124,6 +136,7 @@ public final class WirelessServer {
                     if (!Startup.acceptPairing(phoneMac, s.getRemoteDevice().getAddress(),
                             s.getRemoteDevice().getBondState() == BluetoothDevice.BOND_BONDED)) continue;
                     listener.onLog("wireless: phone connected over Bluetooth: " + s.getRemoteDevice().getAddress());
+                    asked.set(true);
                     exchange(s.getInputStream(), s.getOutputStream(), info, listener::onLog);
                 } catch (IOException | SecurityException e) {
                     listener.onLog("wireless: RFCOMM " + e.getMessage());
@@ -138,7 +151,9 @@ public final class WirelessServer {
                 Thread.sleep(1500);
                 nudge(new Phones() {
                     @Override public List<String> targets() { return WirelessServer.targets(phoneMac, bonded(adapter)); }
-                    @Override public void reach(String mac) throws IOException { reachPhone(adapter, mac, info); }
+                    @Override public void reach(String mac) throws IOException, InterruptedException {
+                        reachPhone(adapter, mac, info, headset, live, asked, links);
+                    }
                 }, live, RETRY_MS, listener::onLog);
             } catch (InterruptedException ignored) { // stop()
             }
@@ -146,18 +161,163 @@ public final class WirelessServer {
     }
 
     @SuppressLint("MissingPermission") // caller checks Perms.hasBluetooth()
-    private void reachPhone(BluetoothAdapter adapter, String mac, WifiInfo info) throws IOException {
+    private void reachPhone(BluetoothAdapter adapter, String mac, WifiInfo info, boolean headset, AtomicBoolean live,
+                            AtomicBoolean asked, Links links) throws IOException, InterruptedException {
         try {
             adapter.cancelDiscovery();
         } catch (SecurityException ignored) { // needs BLUETOOTH_SCAN from API 31; we never discover
         }
-        BluetoothSocket s = adapter.getRemoteDevice(mac).createRfcommSocketToServiceRecord(AA_UUID);
+        BluetoothDevice phone = adapter.getRemoteDevice(mac);
+        // Calling a phone that is no longer paired would make Android ask to pair it.
+        if (headset && phone.getBondState() == BluetoothDevice.BOND_BONDED && wake(phone, live, asked, links)) return;
+        BluetoothSocket s = phone.createRfcommSocketToServiceRecord(AA_UUID);
         try {
             s.connect();
             listener.onLog("wireless: outgoing RFCOMM to " + mac + " connected");
             exchange(s.getInputStream(), s.getOutputStream(), info, listener::onLog);
         } finally {
             try { s.close(); } catch (IOException ignored) { }
+        }
+    }
+
+    // ---- posing as a headset ---------------------------------------------------------------------
+
+    /** Lets the phone call first, as it does with a headset it knows. Failing here only costs that way in. */
+    @SuppressLint("MissingPermission") // caller checks Perms.hasBluetooth()
+    private void listenAsHeadset(BluetoothAdapter adapter, String phoneMac, AtomicBoolean live, Links links) {
+        BluetoothServerSocket server;
+        try {
+            server = adapter.listenUsingRfcommWithServiceRecord("OpenAuto", HandsFree.HEADSET);
+            links.add(server, null);
+        } catch (IOException e) {
+            listener.onLog("wireless: no headset service: " + e.getMessage());
+            return;
+        }
+        spawn("wireless-headset", () -> {
+            while (live.get()) {
+                BluetoothSocket s;
+                try {
+                    s = server.accept();
+                } catch (IOException e) { // closed, or Bluetooth went away: the main server reports that
+                    return;
+                }
+                String mac = s.getRemoteDevice().getAddress();
+                try {
+                    if (!Startup.acceptPairing(phoneMac, mac, s.getRemoteDevice().getBondState() == BluetoothDevice.BOND_BONDED)) continue;
+                    links.add(s, mac);
+                    listener.onLog("wireless: " + mac + " opened the headset link");
+                    HandsFree.idle(s.getInputStream());
+                } catch (IOException | SecurityException e) {
+                    if (live.get()) listener.onLog("wireless: headset link to " + mac + " ended: " + e.getMessage());
+                } finally {
+                    links.close(s);
+                }
+            }
+        });
+    }
+
+    /** Connects to the phone the way a headset does. Returns whether it came to {@link #AA_UUID} for that. */
+    @SuppressLint("MissingPermission") // caller checks Perms.hasBluetooth()
+    private boolean wake(BluetoothDevice phone, AtomicBoolean live, AtomicBoolean asked, Links links) throws InterruptedException {
+        String mac = phone.getAddress();
+        if (links.to(mac)) { // the phone called first
+            boolean came = HandsFree.await(new CountDownLatch(1), asked, live, RETRY_MS);
+            if (!came) links.hangUp(mac);
+            return came;
+        }
+        asked.set(false);
+        for (UUID gateway : HandsFree.gateways(services(phone.getUuids()))) {
+            BluetoothSocket s = null;
+            try {
+                BluetoothSocket link = s = phone.createRfcommSocketToServiceRecord(gateway);
+                links.add(link, mac);
+                link.connect();
+                listener.onLog("wireless: headset link to " + mac + " is up, waiting for Android Auto");
+                CountDownLatch hungUp = new CountDownLatch(1);
+                Thread reader = new Thread(() -> {
+                    try {
+                        if (gateway.equals(HandsFree.HANDS_FREE_GATEWAY)) HandsFree.open(link.getInputStream(), link.getOutputStream());
+                        HandsFree.idle(link.getInputStream());
+                    } catch (IOException e) {
+                        if (live.get()) listener.onLog("wireless: headset link to " + mac + " ended: " + e.getMessage());
+                    } finally {
+                        hungUp.countDown();
+                    }
+                }, "wireless-headset-link");
+                reader.setDaemon(true);
+                reader.start();
+                if (HandsFree.await(hungUp, asked, live, RETRY_MS)) return true;
+                if (hungUp.getCount() > 0) {
+                    listener.onLog("wireless: " + mac + " did not start Android Auto");
+                    return false;
+                }
+            } catch (IOException e) {
+                if (!live.get()) return true;
+                listener.onLog("wireless: headset link to " + mac + " failed: " + e.getMessage());
+            } finally {
+                if (s != null) links.close(s);
+            }
+        }
+        return false;
+    }
+
+    /** Whether Android itself is a car kit on this radio. Then phones connect to that, with working calls. */
+    @SuppressLint("MissingPermission") // caller checks Perms.hasBluetooth()
+    private static boolean hasCarKit(BluetoothAdapter adapter) {
+        Collection<UUID> own = null;
+        try { // not public, and refused by some versions
+            own = services((ParcelUuid[]) BluetoothAdapter.class.getMethod("getUuids").invoke(adapter));
+        } catch (Exception unknown) {
+        }
+        if (HandsFree.builtIn(own)) return true;
+        try {
+            return adapter.getProfileConnectionState(CAR_KIT_PROFILE) == BluetoothAdapter.STATE_CONNECTED;
+        } catch (RuntimeException unknown) {
+            return false;
+        }
+    }
+
+    private static final int CAR_KIT_PROFILE = 16; // BluetoothProfile.HEADSET_CLIENT, not public
+
+    private static Collection<UUID> services(ParcelUuid[] offered) {
+        if (offered == null) return null;
+        List<UUID> out = new ArrayList<>();
+        for (ParcelUuid service : offered) if (service != null) out.add(service.getUuid());
+        return out;
+    }
+
+    /** The headset service and links of one start(). After {@link #end} none can be added. */
+    private static final class Links {
+        private final Map<Closeable, String> open = new LinkedHashMap<>();
+        private boolean ended;
+
+        synchronized void add(Closeable link, String mac) throws IOException {
+            if (ended) {
+                quietly(link);
+                throw new IOException("stopped");
+            }
+            open.put(link, mac);
+        }
+
+        synchronized boolean to(String mac) { return open.containsValue(mac); }
+
+        synchronized void close(Closeable link) {
+            open.remove(link);
+            quietly(link);
+        }
+
+        synchronized void hangUp(String mac) {
+            for (Map.Entry<Closeable, String> link : open.entrySet()) if (mac.equals(link.getValue())) quietly(link.getKey());
+        }
+
+        synchronized void end() {
+            ended = true;
+            for (Closeable link : open.keySet()) quietly(link);
+            open.clear();
+        }
+
+        private static void quietly(Closeable link) {
+            try { link.close(); } catch (IOException ignored) { }
         }
     }
 
@@ -183,6 +343,10 @@ public final class WirelessServer {
 
     public synchronized void stop() {
         if (live != null) live.set(false);
+        if (links != null) {
+            links.end();
+            links = null;
+        }
         if (rfcomm != null) {
             try { rfcomm.close(); } catch (IOException ignored) { }
             rfcomm = null;
@@ -203,7 +367,7 @@ public final class WirelessServer {
         List<String> targets();
 
         /** Connects to one phone and runs {@link #exchange}; throws when it cannot. */
-        void reach(String mac) throws IOException;
+        void reach(String mac) throws IOException, InterruptedException;
     }
 
     /**

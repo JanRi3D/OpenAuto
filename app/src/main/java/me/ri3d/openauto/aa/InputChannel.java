@@ -9,7 +9,7 @@ public final class InputChannel extends Channel {
     /** Button codes we declare; the phone binds the subset it wants. */
     static final int[] KEYCODES = {Wire.BTN_BACK, Wire.BTN_HOME, Wire.BTN_MICROPHONE_1, Wire.BTN_TOGGLE_PLAY,
             Wire.BTN_NEXT, Wire.BTN_PREV, Wire.BTN_PLAY, Wire.BTN_PAUSE, Wire.BTN_UP, Wire.BTN_DOWN,
-            Wire.BTN_LEFT, Wire.BTN_RIGHT, Wire.BTN_ENTER, Wire.SCROLL_WHEEL};
+            Wire.BTN_LEFT, Wire.BTN_RIGHT, Wire.BTN_ENTER, Wire.BTN_CALL, Wire.BTN_END_CALL, Wire.SCROLL_WHEEL};
 
     private final ProtoWriter w = new ProtoWriter(64);
     private final ProtoWriter wheel = new ProtoWriter(16), relative = new ProtoWriter(24);

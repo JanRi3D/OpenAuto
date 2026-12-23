@@ -1,9 +1,11 @@
 package me.ri3d.openauto;
 
+import android.annotation.SuppressLint;
 import android.app.Application;
 import android.util.Log;
 
 import me.ri3d.openauto.settings.Prefs;
+import me.ri3d.openauto.wireless.Startup;
 
 /**
  * Records memory pressure in the connection log so low-RAM behaviour on a radio can be read back in
@@ -11,6 +13,7 @@ import me.ri3d.openauto.settings.Prefs;
  * tiny; media buffers belong to the active session and die with it.
  */
 public class OpenAutoApp extends Application {
+    @SuppressLint("UnspecifiedRegisterReceiverFlag") // flag passed on API 33+; older APIs have no flag parameter
     @Override public void onCreate() {
         super.onCreate();
         // Existing installs may already have turned off USB startup before the chooser was optional.
@@ -19,6 +22,13 @@ public class OpenAutoApp extends Application {
         if (android.os.Build.VERSION.SDK_INT >= 26) filter.addAction(android.net.wifi.WifiManager.NETWORK_STATE_CHANGED_ACTION);
         if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(new StartupReceiver(), filter, RECEIVER_NOT_EXPORTED);
         else registerReceiver(new StartupReceiver(), filter);
+        if (android.os.Build.VERSION.SDK_INT < 26) return;
+        // Android 8+ keeps most broadcasts from the manifest. These come from the radio's own apps, so the
+        // receiver is open to others. All they can do is open OpenAuto, which its icon does as well.
+        android.content.IntentFilter ignition = new android.content.IntentFilter();
+        for (String action : Startup.ignitionActions()) ignition.addAction(action);
+        if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(new StartupReceiver(), ignition, RECEIVER_EXPORTED);
+        else registerReceiver(new StartupReceiver(), ignition);
     }
 
     @Override

@@ -1,11 +1,14 @@
 package me.ri3d.openauto.settings;
 
 import android.app.Activity;
+import android.app.Dialog;
+import android.os.Handler;
 import android.view.KeyEvent;
 
 import me.ri3d.openauto.R;
 import me.ri3d.openauto.aa.Wire;
 import me.ri3d.openauto.input.Controls;
+import me.ri3d.openauto.input.RadioKeys;
 import me.ri3d.openauto.ui.Dialogs;
 
 /** Learn one key inside an explicit dialog. Only projection applies the saved overrides. */
@@ -15,6 +18,7 @@ public final class ButtonMapping {
         NEXT(Wire.BTN_NEXT, R.string.action_next),
         PREVIOUS(Wire.BTN_PREV, R.string.action_previous),
         VOICE(Wire.BTN_MICROPHONE_1, R.string.action_assistant),
+        CALL(Wire.BTN_CALL, R.string.action_call), HANG_UP(Wire.BTN_END_CALL, R.string.action_hang_up),
         MIXER(Controls.MIXER, R.string.mixer),
         HOME(Wire.BTN_HOME, R.string.action_home),
         BACK(Wire.BTN_BACK, R.string.action_back),
@@ -29,6 +33,9 @@ public final class ButtonMapping {
         Action(int code, int title) { this.code = code; this.title = title; }
     }
 
+    private interface Save { void save(int action); }
+
+    private static final int ANDROID_FIRST_MS = 400;
     private final Activity host;
     private final Prefs prefs;
     private final Runnable changed;
@@ -46,13 +53,21 @@ public final class ButtonMapping {
         return host.getString(R.string.key_label, name);
     }
 
-    public String currentAction(int id) {
-        int value = prefs.mapping(id);
+    public String radioName(String id) { return host.getString(R.string.radio_key_label, RadioKeys.label(id)); }
+
+    public String currentAction(int id) { return actionName(prefs.mapping(id)); }
+    public String radioAction(String id) { return actionName(prefs.radioKey(id)); }
+
+    private String actionName(int value) {
         for (Action a : Action.values()) if (a.code == value) return host.getString(a.title);
         return host.getString(R.string.remove_mapping);
     }
 
-    public void listen() {
+    /**
+     * Some radios send both an Android key and a message of their own for one press. The key wins, whichever
+     * comes first: it has a default job, so a second way in would run two actions at once.
+     */
+    public Dialog listen() {
         pressed = 0;
         Dialogs.Box box = Dialogs.box(host, R.string.press_button).text(host.getText(R.string.learn_hint))
                 .waiting(host.getText(R.string.press_waiting))
@@ -67,24 +82,43 @@ public final class ButtonMapping {
             }
             return true;
         });
+        Handler wait = new Handler();
+        boolean[] heard = new boolean[1];
+        RadioKeys radio = new RadioKeys(host, id -> {
+            if (heard[0]) return; // the release may follow with a message of its own
+            heard[0] = true;
+            wait.postDelayed(() -> {
+                if (pressed != 0) return;
+                box.dismiss();
+                choose(id);
+            }, ANDROID_FIRST_MS);
+        });
+        box.setOnDismissListener(dialog -> {
+            wait.removeCallbacksAndMessages(null);
+            radio.close();
+        });
         box.show();
+        return box;
     }
 
-    public void choose(int id) {
+    public void choose(int id) { choose(keyName(id), prefs.mapping(id), action -> prefs.mapButton(id, action)); }
+    public void choose(String id) { choose(radioName(id), prefs.radioKey(id), action -> prefs.mapRadioKey(id, action)); }
+
+    private void choose(String name, int saved, Save save) {
         Action[] actions = Action.values();
         CharSequence[] names = new CharSequence[actions.length];
         int current = -1;
         for (int i = 0; i < names.length; i++) {
             names[i] = host.getText(actions[i].title);
-            if (actions[i].code == prefs.mapping(id)) current = i;
+            if (actions[i].code == saved) current = i;
         }
-        Dialogs.Box box = Dialogs.box(host, host.getString(R.string.choose_mapping, keyName(id))).wide()
+        Dialogs.Box box = Dialogs.box(host, host.getString(R.string.choose_mapping, name)).wide()
                 .choices(names, null, current, 4, i -> {
-                    prefs.mapButton(id, actions[i].code);
+                    save.save(actions[i].code);
                     changed.run();
                 }).button(R.string.cancel, Dialogs.PLAIN, null);
         if (current >= 0) box.button(R.string.remove_mapping, Dialogs.DANGER, () -> {
-            prefs.mapButton(id, 0);
+            save.save(0);
             changed.run();
         });
         box.show();

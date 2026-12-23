@@ -22,7 +22,7 @@
     <string name="learn_button_desc">Kies wat een knop doet</string>
     <string name="press_button">Druk op een knop</string>
     <string name="press_waiting">Wachten op een knop…</string>
-    <string name="learn_hint">Op het stuur, de radio of een toetsenbord. Alleen knoppen die Android doorgeeft, werken.</string>
+    <string name="learn_hint">Op het stuur, de radio of een toetsenbord. Sommige radio’s geven hun knoppen niet door.</string>
     <string name="key_label">Toets %1$s</string>
     <string name="scan_label">Scancode %1$d</string>
     <string name="choose_mapping">Wat moet “%1$s” doen?</string>
@@ -41,4 +41,7 @@
     <string name="action_right">Rechts</string>
     <string name="action_ignore">Niets doen</string>
     <string name="remove_mapping">Knop verwijderen</string>
+    <string name="action_call">Opnemen</string>
+    <string name="action_hang_up">Ophangen</string>
+    <string name="radio_key_label">Radio: %s</string>
 </resources>

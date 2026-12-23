@@ -34,12 +34,14 @@ import me.ri3d.openauto.carplay.IdentityImport;
 import me.ri3d.openauto.diag.CryptoBench;
 import me.ri3d.openauto.diag.Decoders;
 import me.ri3d.openauto.diag.DeviceInfo;
+import me.ri3d.openauto.settings.AmbientLight;
 import me.ri3d.openauto.settings.ButtonMapping;
 import me.ri3d.openauto.settings.ExpertCodeDialog;
 import me.ri3d.openauto.settings.ExpertSettings;
 import me.ri3d.openauto.settings.Faders;
 import me.ri3d.openauto.settings.NightMode;
 import me.ri3d.openauto.settings.PairedPhones;
+import me.ri3d.openauto.settings.Place;
 import me.ri3d.openauto.settings.Prefs;
 import me.ri3d.openauto.settings.Rows;
 import me.ri3d.openauto.settings.TrackButtonDialog;
@@ -73,7 +75,7 @@ public class SettingsActivity extends LocalizedActivity {
             IconView.MONITOR, IconView.SPEAKER, IconView.MIC, IconView.WIFI};
     static final int[][] RES_SIZES = {{800, 480}, {1280, 720}, {1920, 1080}};
     static final int[] RES_VALUES = {480, 720, 1080};
-    private static final int REQ_NOTIFY = 6, REQ_WIFI_NAME = 7;
+    private static final int REQ_NOTIFY = 6, REQ_WIFI_NAME = 7, REQ_PLACE = 8;
 
     private final Handler ui = new Handler();
     private LinearLayout nav, columns, column;
@@ -155,6 +157,7 @@ public class SettingsActivity extends LocalizedActivity {
             prefs.put(Prefs.RADIO_GPS, granted);
             if (!granted) Toast.makeText(this, R.string.gps_denied, Toast.LENGTH_LONG).show();
         }
+        if (requestCode == REQ_PLACE) Place.refresh(this, ConnectionManager.get(this)::nightModeChanged);
         refresh();
     }
 
@@ -573,8 +576,7 @@ public class SettingsActivity extends LocalizedActivity {
         Runnable changed = () -> {
             int[] size = RES_SIZES[indexOf(RES_VALUES, prefs.res())];
             summary.setText(getString(R.string.video_now, size[0], size[1], prefs.fps()));
-            if (preview != null) preview.map("bars".equals(prefs.fit()), NightMode.active(prefs.night(),
-                    java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY), getResources().getConfiguration().uiMode));
+            if (preview != null) preview.map("bars".equals(prefs.fit()), NightMode.now(this));
         };
         changed.run();
 
@@ -611,16 +613,7 @@ public class SettingsActivity extends LocalizedActivity {
                     prefs.put(Prefs.FIT, i == 1 ? "bars" : "fill");
                     changed.run();
                 }));
-        String[] nights = {"day", "night", "auto", "system"};
-        LinearLayout night = Rows.choice(this, s(R.string.set_night), s(R.string.set_night_desc),
-                texts(R.string.night_day, R.string.night_night, R.string.night_auto, R.string.night_system),
-                Math.max(0, indexOf(nights, prefs.night())), null, i -> {
-                    prefs.put(Prefs.NIGHT, nights[i]);
-                    ConnectionManager.get(this).nightModeChanged();
-                    changed.run();
-                });
-        add(night);
-        paragraph(s(R.string.night_auto_desc), Skin.NIGHT.muted);
+        nightRows(changed);
 
         right();
         int pad = px(R.dimen.row_pad);
@@ -634,6 +627,56 @@ public class SettingsActivity extends LocalizedActivity {
         paragraph(s(R.string.video_reconnect_note), Skin.NIGHT.muted);
         add(Rows.row(this, s(R.string.video_unsure), s(R.string.video_check_desc)));
         bigButton(R.string.video_check, Dialogs.PLAIN, () -> VideoCheckActivity.open(this));
+    }
+
+    private static final String[] NIGHTS = {NightMode.DAY, NightMode.NIGHT, NightMode.CLOCK, NightMode.SUNSET, NightMode.SYSTEM, NightMode.SENSOR};
+    private static final int[] NIGHT_LABELS = {R.string.night_day, R.string.night_night, R.string.night_auto,
+            R.string.night_sunset, R.string.night_system, R.string.night_sensor};
+
+    private void nightRows(Runnable changed) {
+        ConnectionManager cm = ConnectionManager.get(this);
+        int count = AmbientLight.supported(this) ? NIGHTS.length : NIGHTS.length - 1; // the sensor is the last one
+        CharSequence[] labels = new CharSequence[count];
+        for (int i = 0; i < count; i++) labels[i] = s(NIGHT_LABELS[i]);
+        CharSequence[] all = {null, null, getString(R.string.night_clock_note, prefs.darkFrom(), prefs.lightFrom()),
+                s(R.string.night_sunset_note), s(R.string.night_system_note), s(R.string.night_sensor_note)};
+        CharSequence[] notes = java.util.Arrays.copyOf(all, count);
+        int now = Math.max(0, indexOf(NIGHTS, prefs.night()));
+        add(Rows.action(this, s(R.string.set_night), s(NIGHT_LABELS[now]), v -> {
+            dialog = Dialogs.box(this, R.string.set_night).text(s(R.string.set_night_desc)).wide().choices(labels, notes, now, 3, i -> {
+                prefs.put(Prefs.NIGHT, NIGHTS[i]);
+                if (!NightMode.SENSOR.equals(NIGHTS[i])) AmbientLight.stop();
+                if (NightMode.SUNSET.equals(NIGHTS[i])) findPlace();
+                cm.nightModeChanged();
+                refresh();
+            }).button(R.string.cancel, Dialogs.PLAIN, null);
+            dialog.show();
+        }));
+        if (NightMode.CLOCK.equals(NIGHTS[now])) {
+            hour(R.string.night_start, Prefs.NIGHT_FROM, prefs.darkFrom(), changed);
+            hour(R.string.day_start, Prefs.NIGHT_TO, prefs.lightFrom(), changed);
+        } else if (NightMode.SUNSET.equals(NIGHTS[now]) && prefs.place() == null) {
+            add(Rows.action(this, s(R.string.night_place), s(R.string.night_place_desc), v -> findPlace()));
+        }
+    }
+
+    private void hour(int title, String key, int value, Runnable changed) {
+        add(Rows.stepper(this, s(title), null, 0, 23, 1, value, ":00", hour -> {
+            prefs.put(key, hour);
+            ConnectionManager.get(this).nightModeChanged();
+            changed.run();
+        }));
+    }
+
+    /** For the time of sunset. The rough position is enough, but only the exact permission opens a GPS receiver. */
+    private void findPlace() {
+        if (Place.allowed(this)) {
+            Place.refresh(this, ConnectionManager.get(this)::nightModeChanged);
+            refresh();
+        } else if (Build.VERSION.SDK_INT >= 23) {
+            requestPermissions(new String[]{android.Manifest.permission.ACCESS_COARSE_LOCATION,
+                    android.Manifest.permission.ACCESS_FINE_LOCATION}, REQ_PLACE);
+        }
     }
 
     private void bigButton(int label, int style, Runnable tap) {
@@ -728,7 +771,10 @@ public class SettingsActivity extends LocalizedActivity {
         for (int id : prefs.mappedButtons()) {
             add(Rows.action(this, buttons.keyName(id), buttons.currentAction(id), v -> buttons.choose(id)));
         }
-        add(Rows.action(this, s(R.string.learn_button), s(R.string.learn_button_desc), IconView.PLUS, v -> buttons.listen()));
+        for (String id : prefs.radioKeys()) {
+            add(Rows.action(this, buttons.radioName(id), buttons.radioAction(id), v -> buttons.choose(id)));
+        }
+        add(Rows.action(this, s(R.string.learn_button), s(R.string.learn_button_desc), IconView.PLUS, v -> dialog = buttons.listen()));
     }
 
     // ---- Bluetooth ----------------------------------------------------------------------------
@@ -826,6 +872,7 @@ public class SettingsActivity extends LocalizedActivity {
         if (prefs.wirelessAuto() || ManualLaunch.eligible(true, false, prefs.manualIp(), prefs.manualPort())) {
             toggle(Prefs.CONNECT_ON_LAUNCH, R.string.launch_wifi, R.string.launch_desc, prefs.connectOnLaunch());
         }
+        if (prefs.wirelessAuto()) toggle(Prefs.WAKE_PHONE, R.string.wake_phone, R.string.wake_phone_desc, prefs.wakePhone());
         toggle(Prefs.AUTO_RECONNECT, R.string.set_auto_reconnect, 0, prefs.autoReconnect());
         String ssid = prefs.raw().getString(Prefs.TRIGGER_WIFI, "");
         add(Rows.toggle(this, s(R.string.trigger_wifi), ssid.isEmpty() ? s(R.string.trigger_hint) : ssid, !ssid.isEmpty(), null, i -> {

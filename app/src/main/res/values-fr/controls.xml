@@ -22,7 +22,7 @@
     <string name="learn_button_desc">Bouton et action au choix</string>
     <string name="press_button">Appuyez sur un bouton</string>
     <string name="press_waiting">En attente d’un bouton…</string>
-    <string name="learn_hint">Au volant, sur l’autoradio ou sur un clavier. Seuls les boutons transmis par Android sont utilisables.</string>
+    <string name="learn_hint">Au volant, sur l’autoradio ou sur un clavier. Certains autoradios ne transmettent pas leurs boutons.</string>
     <string name="key_label">Touche %1$s</string>
     <string name="scan_label">Scancode %1$d</string>
     <string name="choose_mapping">Que fera « %1$s » ?</string>
@@ -41,4 +41,7 @@
     <string name="action_right">Droite</string>
     <string name="action_ignore">Ne rien faire</string>
     <string name="remove_mapping">Supprimer ce bouton</string>
+    <string name="action_call">Décrocher</string>
+    <string name="action_hang_up">Raccrocher</string>
+    <string name="radio_key_label">Autoradio : %s</string>
 </resources>

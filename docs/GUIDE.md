@@ -90,6 +90,12 @@ type the address.
 
 OpenAuto sends network details over Bluetooth, then listens on TCP port **5288**. By default
 it tries paired phones every 20 seconds. Selecting one phone limits outgoing attempts to it.
+
+Phones look for wireless Android Auto when a headset or car kit connects. If the radio has no
+hands-free service of its own, OpenAuto poses as a headset until the phone is on Wi-Fi. A call
+that arrives in those seconds can lose its sound. Turn off **Settings › Wireless › Wake the
+phone** if that bothers you.
+
 If the radio cannot host the network, tap **Type the address instead**.
 
 **Expert › Pairing › Network** can create a temporary Wi-Fi Direct group. This
@@ -170,6 +176,9 @@ The saved addresses and automatic pairing options below apply to Android Auto.
   network events require the app process to be running. Android can hide network names or
   restrict background launches. Allow notifications for a tap-to-open prompt, or allow display
   over other apps for direct launch on compatible radios.
+- **When the radio starts** also reacts when the ignition wakes a sleeping radio, if the radio
+  announces that to its apps. OpenAuto knows signals of FYT, Microntek, MediaTek, Autochips and
+  a few other systems. On Android 8+ its process may have to be running to receive them.
 - To start projection when the app opens, save a manual address or automatic pairing choice,
   then enable **Settings › Wireless › When OpenAuto opens**. For a typed address, start the phone’s
   head unit server first. OpenAuto waits up to 15 seconds for Wi-Fi and tries the saved address
@@ -242,7 +251,7 @@ and Previous on the steering wheel once each.
 |---|---|
 | Android detects both buttons | Keep the default settings. |
 | ADAYO detects a button Android misses | Keep **Steering wheel media keys** on, tap **Use ADAYO** and reconnect. If a press skips two tracks, turn ADAYO off on the same screen. |
-| Neither counter changes | Try [Add a button](#controls-and-gestures). The radio may send another Android key or handle the button entirely in firmware. |
+| Neither counter changes | Try [Add a button](#controls-and-gestures). The radio may send another Android key or a message of its own, or handle the button entirely in firmware. |
 
 ADAYO support is experimental and off by default. It listens to the HM4Q02D radio’s factory
 key service and forwards track changes only during foreground projection. It never writes to
@@ -251,8 +260,11 @@ the CAN bus. Testing used a simulated dispatcher.
 ## Controls and gestures
 
 - In **Settings › Input › Add a button**, press and release a steering wheel, radio or keyboard
-  button and choose its action. Tap a saved button to edit or remove it. Only keys delivered
-  by Android can be mapped. Volume keeps its usual behaviour unless you map it.
+  button and choose its action. Tap a saved button to edit or remove it. This works for Android
+  keys and for the button messages of several radio makers, among them Microntek, NWD and Winca.
+  Volume keeps its usual behaviour unless you map it.
+- Call keys answer and end calls on the phone while **Steering wheel media keys** is on. For
+  other buttons, choose **Answer call** or **Hang up** as the action.
 - **Use the dial and arrow keys** is on by default. Turn the dial or use the arrow keys
   to navigate. Press the dial or Enter to select. Use **Reverse the direction** if needed.
 - Enable **Two-finger edge swipes** and assign an action to each side. Start both fingers
@@ -345,8 +357,15 @@ after changing audio or video options.
   <img src="images/diagnostics.png" width="48%" alt="Diagnostics with live playback stats and device information">
 </p>
 
-**Video › Night mode › System** follows the radio’s light or dark theme. **Auto** uses night
-colours from 20:00 to 07:00.
+**Video › Night mode** decides when Android Auto turns dark:
+
+| Choice | Dark |
+|---|---|
+| Day, Night | Never, always |
+| Clock | Between two full hours of your choice, 20:00 to 7:00 by default |
+| Sunset | Until sunrise at the car’s position. OpenAuto keeps that position to about 10 km, on the radio only. Without location access it uses the hours of **Clock**. |
+| System | When the radio’s own theme is dark |
+| Light sensor | When little light reaches the radio for five seconds. Only shown if the radio has a sensor. |
 
 | Picture setting | Default | When to change it |
 |---|---|---|

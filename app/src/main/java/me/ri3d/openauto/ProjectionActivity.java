@@ -32,6 +32,7 @@ import me.ri3d.openauto.diag.Decoders;
 import me.ri3d.openauto.input.AdayoKeys;
 import me.ri3d.openauto.input.Controls;
 import me.ri3d.openauto.input.EdgeGesture;
+import me.ri3d.openauto.input.RadioKeys;
 import me.ri3d.openauto.settings.DisplayOptions;
 import me.ri3d.openauto.settings.Prefs;
 import me.ri3d.openauto.ui.Dialogs;
@@ -73,6 +74,7 @@ public class ProjectionActivity extends LocalizedActivity implements ConnectionM
     private final int[] point = new int[2];
     private Controls.Wheel wheel = new Controls.Wheel();
     private AdayoKeys adayo;
+    private RadioKeys radioKeys;
     private Session gestureSession;
     private Dialog mixer;
     private View mixerButton;
@@ -453,8 +455,12 @@ public class ProjectionActivity extends LocalizedActivity implements ConnectionM
     }
 
     private void updateTrackButtons() {
-        boolean enabled = resumed && cm.phase() == ConnectionManager.Phase.PROJECTING
-                && cm.prefs().mediaKeys() && cm.prefs().adayoKeys();
+        boolean projecting = resumed && cm.phase() == ConnectionManager.Phase.PROJECTING;
+        if (!projecting || cm.prefs().radioKeys().isEmpty()) {
+            if (radioKeys != null) radioKeys.close();
+            radioKeys = null;
+        } else if (radioKeys == null) radioKeys = new RadioKeys(this, this::onRadioKey);
+        boolean enabled = projecting && cm.prefs().mediaKeys() && cm.prefs().adayoKeys();
         if (!enabled) {
             if (adayo != null) adayo.close();
             adayo = null;
@@ -473,6 +479,19 @@ public class ProjectionActivity extends LocalizedActivity implements ConnectionM
                 }
             });
         }
+    }
+
+    private void onRadioKey(String id) {
+        int action = cm.prefs().radioKey(id);
+        if (action == Controls.MIXER && mixer != null && mixer.isShowing()) mixer.dismiss();
+        else if (resumed && !small && hasWindowFocus() && acceptsInput()) perform(action, true);
+    }
+
+    private void perform(int action, boolean fromRadio) {
+        if (action == Controls.PREVIOUS_ITEM) cm.scroll(-1);
+        else if (action == Controls.NEXT_ITEM) cm.scroll(1);
+        else if (action == Controls.MIXER) openMixer();
+        else if (action > 0) cm.click(action, fromRadio);
     }
 
     @Override public boolean dispatchGenericMotionEvent(MotionEvent event) {
@@ -494,12 +513,7 @@ public class ProjectionActivity extends LocalizedActivity implements ConnectionM
         if (id != 0 && acceptsInput()) {
             int action = Controls.action(key, cm.prefs().mapping(id), cm.prefs().mediaKeys(), cm.prefs().rotary());
             if (action != 0) {
-                if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) {
-                    if (action == Controls.PREVIOUS_ITEM) cm.scroll(-1);
-                    else if (action == Controls.NEXT_ITEM) cm.scroll(1);
-                    else if (action == Controls.MIXER) openMixer();
-                    else if (action > 0) cm.click(action);
-                }
+                if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) perform(action, false);
                 return true;
             }
         }

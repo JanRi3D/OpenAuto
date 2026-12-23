@@ -9,7 +9,7 @@
     <string name="boot_start">Quand l’autoradio démarre</string>
     <string name="wake_start">Quand l’écran s’allume</string>
     <string name="wake_desc">Si OpenAuto tourne encore</string>
-    <string name="boot_desc">Android peut demander d’abord un appui</string>
+    <string name="boot_desc">Aussi quand le contact le réveille. Android peut demander d’abord un appui</string>
     <string name="trigger_bt">Ouvrir OpenAuto quand ce téléphone se connecte</string>
     <string name="trigger_wifi">En rejoignant ce Wi-Fi</string>
     <string name="trigger_hint">Mémorise le réseau actuel</string>
@@ -20,4 +20,6 @@
     <string name="forget_all_desc">Vous devrez les ressaisir ou les rechercher. Les téléphones associés en Bluetooth restent.</string>
     <string name="start_access">Autoriser l’ouverture</string>
     <string name="start_desc">Sinon, Android affiche juste une notification</string>
+    <string name="wake_phone">Réveiller le téléphone</string>
+    <string name="wake_phone_desc">Se présente comme un casque jusqu’à la connexion Wi-Fi. À désactiver si cela gêne les appels</string>
 </resources>

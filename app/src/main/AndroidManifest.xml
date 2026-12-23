@@ -130,6 +130,20 @@
                 <action android:name="android.bluetooth.device.action.ACL_CONNECTED" />
                 <action android:name="android.net.wifi.STATE_CHANGE" />
             </intent-filter>
+            <!-- Ignition and quick boot of different radios. Startup.IGNITION has the same list. -->
+            <intent-filter>
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="android.intent.action.ACTION_BOOT_IPO" />
+                <action android:name="autochips.intent.action.QB_POWERON" />
+                <action android:name="com.fyt.boot.ACCON" />
+                <action android:name="com.glsx.boot.ACCON" />
+                <action android:name="com.qf.action.ACC_ON" />
+                <action android:name="xy.android.acc.on" />
+                <action android:name="com.cayboy.action.ACC_ON" />
+                <action android:name="com.carboy.action.ACC_ON" />
+                <action android:name="com.microntek.startApp" />
+            </intent-filter>
         </receiver>
 
         <service

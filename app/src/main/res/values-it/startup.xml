@@ -9,7 +9,7 @@
     <string name="boot_start">All’avvio dell’autoradio</string>
     <string name="wake_start">All’accensione dello schermo</string>
     <string name="wake_desc">Se OpenAuto è ancora attivo</string>
-    <string name="boot_desc">Android può chiedere prima un tocco</string>
+    <string name="boot_desc">Anche quando la riattiva l’accensione dell’auto. Android può chiedere prima un tocco</string>
     <string name="trigger_bt">Apri OpenAuto quando si collega questo telefono</string>
     <string name="trigger_wifi">Quando si collega a questo Wi-Fi</string>
     <string name="trigger_hint">Memorizza la rete attuale</string>
@@ -20,4 +20,6 @@
     <string name="forget_all_desc">Dovrai digitarli o cercarli di nuovo. I telefoni accoppiati via Bluetooth restano.</string>
     <string name="start_access">Consenti avvio automatico</string>
     <string name="start_desc">Altrimenti Android mostra solo una notifica</string>
+    <string name="wake_phone">Risveglia il telefono</string>
+    <string name="wake_phone_desc">Si presenta come auricolare finché il Wi-Fi non è connesso. Disattivalo se disturba le chiamate</string>
 </resources>

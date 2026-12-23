@@ -9,7 +9,7 @@
     <string name="boot_start">When the radio starts</string>
     <string name="wake_start">When the screen turns on</string>
     <string name="wake_desc">If OpenAuto is still running</string>
-    <string name="boot_desc">Android may want a tap first</string>
+    <string name="boot_desc">Also when the ignition wakes it. Android may want a tap first</string>
     <string name="trigger_bt">Open OpenAuto when this phone connects</string>
     <string name="trigger_wifi">When joining this Wi-Fi</string>
     <string name="trigger_hint">Remembers the network you’re on now</string>
@@ -20,4 +20,6 @@
     <string name="forget_all_desc">You’ll have to type or search for them again. Phones paired over Bluetooth stay.</string>
     <string name="start_access">Allow opening by itself</string>
     <string name="start_desc">Without it, Android only shows a notification</string>
+    <string name="wake_phone">Wake the phone</string>
+    <string name="wake_phone_desc">Poses as a headset until Wi-Fi is connected. Turn it off if it disturbs calls</string>
 </resources>

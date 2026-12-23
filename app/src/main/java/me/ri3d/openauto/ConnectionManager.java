@@ -27,7 +27,6 @@ import java.net.Socket;
 import java.security.SecureRandom;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -48,6 +47,7 @@ import me.ri3d.openauto.media.AudioMix;
 import me.ri3d.openauto.settings.PairedPhones;
 import me.ri3d.openauto.settings.Prefs;
 import me.ri3d.openauto.settings.NightMode;
+import me.ri3d.openauto.settings.Place;
 import me.ri3d.openauto.transport.Aoa;
 import me.ri3d.openauto.transport.TcpTransport;
 import me.ri3d.openauto.transport.Transport;
@@ -591,7 +591,7 @@ public final class ConnectionManager implements Session.Listener {
                 try {
                     lastWifiInfo = new WirelessServer.WifiInfo(ssid, passphrase, bssid, ip,
                             WirelessServer.TCP_PORT);
-                    wireless.start(adapter, lastWifiInfo, phoneMac);
+                    wireless.start(adapter, lastWifiInfo, phoneMac, prefs.wakePhone());
                     setPhase(Phase.WIRELESS_WAITING, ssid);
                 } catch (IOException | SecurityException e) {
                     stopWireless();
@@ -726,6 +726,7 @@ public final class ConnectionManager implements Session.Listener {
         // head unit has no audio input channel. Whether capture actually starts is decided when it asks.
         cfg.mic = true;
         media.mic.enabled = prefs.mic();
+        if (NightMode.SUNSET.equals(prefs.night())) Place.refresh(app, this::nightModeChanged);
         cfg.night = isNight();
         cfg.nightSource = this::isNight;
         cfg.carSerial = Build.SERIAL == null ? "OPENAUTO" : Build.SERIAL;
@@ -784,8 +785,7 @@ public final class ConnectionManager implements Session.Listener {
     }
 
     public boolean isNight() {
-        return NightMode.active(prefs.night(), Calendar.getInstance().get(Calendar.HOUR_OF_DAY),
-                app.getResources().getConfiguration().uiMode);
+        return NightMode.now(app);
     }
 
     /** Called when the user changes the theme setting or Android switches day/night mode. */
@@ -898,7 +898,7 @@ public final class ConnectionManager implements Session.Listener {
             // Keep the hotspot and servers up: the phone reconnects over Wi-Fi by itself.
             addLog("wireless: session ended (" + reason + "), waiting for the phone again");
             try {
-                wireless.start(BluetoothAdapter.getDefaultAdapter(), lastWifiInfo(), prefs.btPhone());
+                wireless.start(BluetoothAdapter.getDefaultAdapter(), lastWifiInfo(), prefs.btPhone(), prefs.wakePhone());
                 reconnecting = true;
                 setPhase(Phase.WIRELESS_WAITING, reason);
                 return;
@@ -1193,7 +1193,7 @@ public final class ConnectionManager implements Session.Listener {
     }
 
     void click(int code, boolean fromRadio) {
-        if (prefs.adayoKeys() && !trackButtons.accept(code, fromRadio, SystemClock.uptimeMillis())) return;
+        if ((prefs.adayoKeys() || !prefs.radioKeys().isEmpty()) && !trackButtons.accept(code, fromRadio, SystemClock.uptimeMillis())) return;
         sender.obtainMessage(MSG_BUTTON, code, 0, session).sendToTarget();
     }
 

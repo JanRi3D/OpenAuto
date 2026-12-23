@@ -22,7 +22,7 @@
     <string name="learn_button_desc">Elige qué hace cada botón</string>
     <string name="press_button">Pulsa un botón</string>
     <string name="press_waiting">Esperando un botón…</string>
-    <string name="learn_hint">Del volante, de la radio o de un teclado. Solo sirven los botones que Android reconoce.</string>
+    <string name="learn_hint">Del volante, de la radio o de un teclado. Algunas radios no comparten sus botones.</string>
     <string name="key_label">Tecla %1$s</string>
     <string name="scan_label">Código %1$d</string>
     <string name="choose_mapping">¿Qué debe hacer “%1$s”?</string>
@@ -41,4 +41,7 @@
     <string name="action_right">Derecha</string>
     <string name="action_ignore">No hacer nada</string>
     <string name="remove_mapping">Quitar este botón</string>
+    <string name="action_call">Contestar llamada</string>
+    <string name="action_hang_up">Colgar</string>
+    <string name="radio_key_label">Radio: %s</string>
 </resources>

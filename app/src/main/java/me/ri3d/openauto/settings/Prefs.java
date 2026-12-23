@@ -19,7 +19,9 @@ public final class Prefs {
     public static final String FIT = "video_fit";            // fill | bars
     public static final String DECODER = "video_decoder";    // hw | sw
     public static final String VIDEO_OUT = "video_out";      // auto | direct | stream | gpu
-    public static final String NIGHT = "night_mode";         // day | night | auto | system
+    public static final String NIGHT = "night_mode";         // day | night | auto (clock) | sunset | system | sensor
+    public static final String NIGHT_FROM = "night_from", NIGHT_TO = "night_to"; // full hours, for the clock
+    static final String PLACE = "place";                    // rough position, for sunset
     public static final String THEME = "theme";              // auto (follows NIGHT) | light | dark
     public static final String KEEP_ON = "keep_screen_on";
     public static final String RADIO_GPS = "radio_gps";
@@ -41,9 +43,9 @@ public final class Prefs {
     public static final String MEDIA_KEYS = "media_keys";
     public static final String ADAYO_KEYS = "adayo_track_keys";
     public static final String ROTARY = "rotary", REVERSE_WHEEL = "reverse_wheel";
-    private static final String MAPPING = "input_key_";
+    private static final String MAPPING = "input_key_", RADIO_KEY = "radio_key/";
     public static final String BACK_KEY = "back_key";        // exit | phone
-    public static final String WIRELESS_AUTO = "wireless_auto";
+    public static final String WIRELESS_AUTO = "wireless_auto", WAKE_PHONE = "wake_phone";
     private static final String SETUP_FINISHED = "setup_finished";
     public static final String AP_SSID = "ap_ssid";
     public static final String AP_PASS = "ap_pass";
@@ -70,6 +72,9 @@ public final class Prefs {
     public String decoder() { return sp.getString(DECODER, "hw"); }
     public String videoOut() { return sp.getString(VIDEO_OUT, "auto"); }
     public String night() { return sp.getString(NIGHT, "auto"); }
+    public int darkFrom() { return sp.getInt(NIGHT_FROM, NightMode.DARK_FROM); }
+    public int lightFrom() { return sp.getInt(NIGHT_TO, NightMode.LIGHT_FROM); }
+    public String place() { return sp.getString(PLACE, null); }
     public String theme() { return sp.getString(THEME, "auto"); }
     public boolean keepScreenOn() { return sp.getBoolean(KEEP_ON, true); }
     public boolean radioGps() { return sp.getBoolean(RADIO_GPS, false); }
@@ -115,7 +120,20 @@ public final class Prefs {
         }
         return keys;
     }
+
+    /** Buttons a radio reports in its own way, by the text that identifies them. */
+    public int radioKey(String id) { return sp.getInt(RADIO_KEY + id, 0); }
+    public void mapRadioKey(String id, int action) {
+        if (action == 0) sp.edit().remove(RADIO_KEY + id).apply();
+        else put(RADIO_KEY + id, action);
+    }
+    public java.util.Set<String> radioKeys() {
+        java.util.Set<String> keys = new java.util.TreeSet<>();
+        for (String name : sp.getAll().keySet()) if (name.startsWith(RADIO_KEY)) keys.add(name.substring(RADIO_KEY.length()));
+        return keys;
+    }
     public String backKey() { return sp.getString(BACK_KEY, "exit"); }
+    public boolean wakePhone() { return sp.getBoolean(WAKE_PHONE, true); }
     public boolean wirelessAuto() { return sp.getBoolean(WIRELESS_AUTO, false); }
 
     /** Existing installs with settings predate the guide. Leave their startup unchanged. */

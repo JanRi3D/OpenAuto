@@ -22,7 +22,7 @@
     <string name="learn_button_desc">Dê uma função a um botão</string>
     <string name="press_button">Pressione um botão</string>
     <string name="press_waiting">Aguardando um botão…</string>
-    <string name="learn_hint">No volante, no rádio ou em um teclado. Só servem botões que o Android repassa.</string>
+    <string name="learn_hint">No volante, no rádio ou em um teclado. Alguns rádios não repassam seus botões.</string>
     <string name="key_label">Tecla %1$s</string>
     <string name="scan_label">Código %1$d</string>
     <string name="choose_mapping">O que “%1$s” deve fazer?</string>
@@ -41,4 +41,7 @@
     <string name="action_right">Direita</string>
     <string name="action_ignore">Não fazer nada</string>
     <string name="remove_mapping">Remover este botão</string>
+    <string name="action_call">Atender ligação</string>
+    <string name="action_hang_up">Encerrar ligação</string>
+    <string name="radio_key_label">Rádio: %s</string>
 </resources>

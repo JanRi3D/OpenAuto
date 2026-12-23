@@ -69,9 +69,8 @@
     <string name="set_night_desc">Kleuren van de kaart</string>
     <string name="night_day">Dag</string>
     <string name="night_night">Nacht</string>
-    <string name="night_auto">Auto</string>
+    <string name="night_auto">Tijd</string>
     <string name="night_system">Systeem</string>
-    <string name="night_auto_desc">“Auto” is donker van 20.00 tot 7.00 uur. “Systeem” volgt de radio.</string>
     <string name="set_audio_media">Muziek en podcasts</string>
     <string name="set_audio_speech">Aanwijzingen en assistent</string>
     <string name="set_mic">Microfoon</string>
@@ -143,4 +142,14 @@
     <string name="err_location_permission">OpenAuto mag nog geen hotspot starten. Sta dit toe via “Automatisch koppelen”.</string>
     <string name="mic_permission">Microfoontoegang toestaan</string>
     <string name="mic_permission_desc">Android vraagt dit één keer</string>
+    <string name="night_sunset">Zonsondergang</string>
+    <string name="night_sensor">Lichtsensor</string>
+    <string name="night_clock_note">Donker van %1$d.00 tot %2$d.00 uur</string>
+    <string name="night_sunset_note">Donker tot zonsopgang</string>
+    <string name="night_system_note">Volgt de radio</string>
+    <string name="night_sensor_note">Meet hoe donker het is</string>
+    <string name="night_start">Nacht begint om</string>
+    <string name="day_start">Dag begint om</string>
+    <string name="night_place">Locatie voor zonsondergang</string>
+    <string name="night_place_desc">Nog onbekend. Tot dan geldt de tijd</string>
 </resources>

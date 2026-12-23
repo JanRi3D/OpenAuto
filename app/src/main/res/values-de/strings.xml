@@ -69,9 +69,8 @@
     <string name="set_night_desc">Farben der Karte</string>
     <string name="night_day">Tag</string>
     <string name="night_night">Nacht</string>
-    <string name="night_auto">Auto</string>
+    <string name="night_auto">Uhrzeit</string>
     <string name="night_system">System</string>
-    <string name="night_auto_desc">Auto ist von 20 bis 7 Uhr dunkel. System folgt dem Radio.</string>
     <string name="set_audio_media">Musik und Podcasts</string>
     <string name="set_audio_speech">Ansagen und Assistent</string>
     <string name="set_mic">Mikrofon</string>
@@ -143,4 +142,14 @@
     <string name="err_location_permission">OpenAuto darf noch keinen Hotspot starten. Erlaube es unter „Automatisch koppeln“.</string>
     <string name="mic_permission">Mikrofonzugriff erlauben</string>
     <string name="mic_permission_desc">Android fragt einmal danach</string>
+    <string name="night_sunset">Sonnenuntergang</string>
+    <string name="night_sensor">Lichtsensor</string>
+    <string name="night_clock_note">Dunkel von %1$d bis %2$d Uhr</string>
+    <string name="night_sunset_note">Dunkel bis Sonnenaufgang</string>
+    <string name="night_system_note">Folgt dem Radio</string>
+    <string name="night_sensor_note">Misst, wie dunkel es ist</string>
+    <string name="night_start">Nacht beginnt um</string>
+    <string name="day_start">Tag beginnt um</string>
+    <string name="night_place">Standort für den Sonnenuntergang</string>
+    <string name="night_place_desc">Noch unbekannt. Bis dahin gilt die Uhrzeit</string>
 </resources>

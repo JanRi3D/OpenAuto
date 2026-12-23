@@ -9,7 +9,7 @@
     <string name="boot_start">Po uruchomieniu radia</string>
     <string name="wake_start">Po włączeniu ekranu</string>
     <string name="wake_desc">Jeśli OpenAuto nadal działa</string>
-    <string name="boot_desc">Android może najpierw wymagać kliknięcia</string>
+    <string name="boot_desc">Także gdy wybudzi je zapłon. Android może najpierw wymagać kliknięcia</string>
     <string name="trigger_bt">Otwieraj OpenAuto po połączeniu z telefonem</string>
     <string name="trigger_wifi">Po połączeniu z tą siecią Wi-Fi</string>
     <string name="trigger_hint">Zapamiętuje obecną sieć</string>
@@ -20,4 +20,6 @@
     <string name="forget_all_desc">Trzeba będzie je ponownie wpisać lub wyszukać. Telefony sparowane przez Bluetooth zostaną.</string>
     <string name="start_access">Zezwól na otwieranie</string>
     <string name="start_desc">Bez tego Android pokaże tylko powiadomienie</string>
+    <string name="wake_phone">Wybudzaj telefon</string>
+    <string name="wake_phone_desc">Udaje zestaw słuchawkowy do czasu połączenia z Wi-Fi. Wyłącz, jeśli przeszkadza w rozmowach</string>
 </resources>

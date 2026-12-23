@@ -9,7 +9,7 @@
     <string name="boot_start">Als de radio start</string>
     <string name="wake_start">Als het scherm aangaat</string>
     <string name="wake_desc">Als OpenAuto nog draait</string>
-    <string name="boot_desc">Soms vraagt Android eerst om een tik</string>
+    <string name="boot_desc">Ook als het contact hem wekt. Soms vraagt Android eerst om een tik</string>
     <string name="trigger_bt">OpenAuto openen als deze telefoon verbindt</string>
     <string name="trigger_wifi">Als de radio met deze wifi verbindt</string>
     <string name="trigger_hint">Onthoudt het huidige netwerk</string>
@@ -20,4 +20,6 @@
     <string name="forget_all_desc">Je moet ze daarna opnieuw invoeren of zoeken. Via Bluetooth gekoppelde telefoons blijven.</string>
     <string name="start_access">Automatisch openen toestaan</string>
     <string name="start_desc">Anders toont Android alleen een melding</string>
+    <string name="wake_phone">Telefoon wekken</string>
+    <string name="wake_phone_desc">Doet zich voor als headset tot de wifi verbonden is. Zet dit uit als het gesprekken stoort</string>
 </resources>

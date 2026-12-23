@@ -93,9 +93,8 @@
     <string name="set_night_desc">Colours of the map</string>
     <string name="night_day">Day</string>
     <string name="night_night">Night</string>
-    <string name="night_auto">Auto</string>
+    <string name="night_auto">Clock</string>
     <string name="night_system">System</string>
-    <string name="night_auto_desc">Auto is dark from 20:00 to 07:00. System follows the radio.</string>
 
     <!-- Audio -->
     <string name="set_audio_media">Music and podcasts</string>
@@ -183,4 +182,14 @@
     <string name="err_location_permission">OpenAuto isn’t allowed to start a hotspot yet. Allow it under Automatic pairing.</string>
     <string name="mic_permission">Allow microphone access</string>
     <string name="mic_permission_desc">Android asks for this once</string>
+    <string name="night_sunset">Sunset</string>
+    <string name="night_sensor">Light sensor</string>
+    <string name="night_clock_note">Dark from %1$d:00 to %2$d:00</string>
+    <string name="night_sunset_note">Dark until sunrise</string>
+    <string name="night_system_note">Follows the radio</string>
+    <string name="night_sensor_note">Measures how dark it is</string>
+    <string name="night_start">Night starts at</string>
+    <string name="day_start">Day starts at</string>
+    <string name="night_place">Location for sunset</string>
+    <string name="night_place_desc">Still unknown. Until then the clock decides</string>
 </resources>

@@ -69,9 +69,8 @@
     <string name="set_night_desc">Kolory mapy</string>
     <string name="night_day">Dzień</string>
     <string name="night_night">Noc</string>
-    <string name="night_auto">Auto</string>
+    <string name="night_auto">Godziny</string>
     <string name="night_system">System</string>
-    <string name="night_auto_desc">Auto: ciemno od 20:00 do 7:00. System: tak jak w radiu.</string>
     <string name="set_audio_media">Muzyka i podcasty</string>
     <string name="set_audio_speech">Wskazówki i asystent</string>
     <string name="set_mic">Mikrofon</string>
@@ -143,4 +142,14 @@
     <string name="err_location_permission">OpenAuto nie może jeszcze włączyć hotspotu. Zezwól na to w sekcji „Automatyczne parowanie”.</string>
     <string name="mic_permission">Zezwól na użycie mikrofonu</string>
     <string name="mic_permission_desc">Android zapyta o to tylko raz</string>
+    <string name="night_sunset">Zachód słońca</string>
+    <string name="night_sensor">Czujnik światła</string>
+    <string name="night_clock_note">Ciemno od %1$d:00 do %2$d:00</string>
+    <string name="night_sunset_note">Ciemno do wschodu słońca</string>
+    <string name="night_system_note">Tak jak w radiu</string>
+    <string name="night_sensor_note">Mierzy, jak jest ciemno</string>
+    <string name="night_start">Początek nocy</string>
+    <string name="day_start">Początek dnia</string>
+    <string name="night_place">Lokalizacja do zachodu słońca</string>
+    <string name="night_place_desc">Jeszcze nieznana. Do tego czasu decydują godziny</string>
 </resources>

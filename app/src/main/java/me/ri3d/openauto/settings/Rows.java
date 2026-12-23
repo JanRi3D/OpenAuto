@@ -206,8 +206,14 @@ public final class Rows {
 
     public static LinearLayout stepper(Context c, CharSequence title, CharSequence desc, int min, int max,
                                        int step, int value, OnStep changed) {
+        return stepper(c, title, desc, min, max, step, value, "", changed);
+    }
+
+    /** {@code unit} follows the number. */
+    public static LinearLayout stepper(Context c, CharSequence title, CharSequence desc, int min, int max,
+                                       int step, int value, String unit, OnStep changed) {
         LinearLayout row = row(c, title, desc), group = group(new LinearLayout(c));
-        BarlowText number = text(c, String.valueOf(value), Fonts.SEMIBOLD, R.dimen.seg_text, Skin.NIGHT.fg);
+        BarlowText number = text(c, value + unit, Fonts.SEMIBOLD, R.dimen.seg_text, Skin.NIGHT.fg);
         number.setGravity(Gravity.CENTER);
         number.setMinWidth(px(c, R.dimen.step_w));
         int[] current = {value};
@@ -224,7 +230,8 @@ public final class Rows {
                 int next = Math.max(min, Math.min(max, current[0] + by));
                 if (next == current[0]) return;
                 current[0] = next;
-                number.setText(String.valueOf(next));
+                String shown = next + unit;
+                number.setText(shown);
                 changed.onStep(next);
             });
             if (by > 0) group.addView(number);

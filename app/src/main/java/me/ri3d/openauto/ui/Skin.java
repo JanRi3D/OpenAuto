@@ -52,17 +52,17 @@ public final class Skin {
     /** Settings › Dashboard › Theme. On Auto the pages match the colours of Android Auto itself. */
     public static Skin current(Context c) {
         Prefs prefs = new Prefs(c);
-        return pick(mode(prefs.theme(), prefs.night()), Calendar.getInstance().get(Calendar.HOUR_OF_DAY),
-                c.getResources().getConfiguration().uiMode);
+        String mode = mode(prefs.theme(), prefs.night());
+        return pick(mode, NightMode.now(c, mode), Calendar.getInstance().get(Calendar.HOUR_OF_DAY));
     }
 
     static String mode(String theme, String night) {
         return "light".equals(theme) ? "day" : "dark".equals(theme) ? "night" : night;
     }
 
-    static Skin pick(String mode, int hour, int uiMode) {
-        if (NightMode.active(mode, hour, uiMode)) return NIGHT;
-        if ("day".equals(mode) || hour >= 20 || hour < 7) return DAY; // fixed, or a radio that says "light" at night
+    static Skin pick(String mode, boolean night, int hour) {
+        if (night) return NIGHT;
+        if (NightMode.DAY.equals(mode) || NightMode.SYSTEM.equals(mode) && (hour >= 20 || hour < 7)) return DAY; // fixed, or a radio that says "light" at night
         return hour < 9 ? DAWN : hour < 18 ? DAY : DUSK;
     }
 

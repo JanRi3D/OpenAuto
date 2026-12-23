@@ -69,9 +69,8 @@
     <string name="set_night_desc">Couleurs de la carte</string>
     <string name="night_day">Jour</string>
     <string name="night_night">Nuit</string>
-    <string name="night_auto">Auto</string>
+    <string name="night_auto">Horaire</string>
     <string name="night_system">Système</string>
-    <string name="night_auto_desc">Auto est sombre de 20 h à 7 h. Système suit l’autoradio.</string>
     <string name="set_audio_media">Musique et podcasts</string>
     <string name="set_audio_speech">Guidage et assistant</string>
     <string name="set_mic">Micro</string>
@@ -143,4 +142,14 @@
     <string name="err_location_permission">OpenAuto ne peut pas encore démarrer de point d’accès. Autorisez-le dans « Association automatique ».</string>
     <string name="mic_permission">Autoriser l’accès au micro</string>
     <string name="mic_permission_desc">Android demande une seule fois</string>
+    <string name="night_sunset">Coucher du soleil</string>
+    <string name="night_sensor">Capteur de lumière</string>
+    <string name="night_clock_note">Sombre de %1$d h à %2$d h</string>
+    <string name="night_sunset_note">Sombre jusqu’au lever du soleil</string>
+    <string name="night_system_note">Suit l’autoradio</string>
+    <string name="night_sensor_note">Mesure la lumière ambiante</string>
+    <string name="night_start">La nuit commence à</string>
+    <string name="day_start">Le jour commence à</string>
+    <string name="night_place">Position pour le coucher du soleil</string>
+    <string name="night_place_desc">Encore inconnue. D’ici là, l’horaire décide</string>
 </resources>

@@ -22,7 +22,7 @@
     <string name="learn_button_desc">Wybierz, co ma robić</string>
     <string name="press_button">Naciśnij przycisk</string>
     <string name="press_waiting">Oczekiwanie na przycisk…</string>
-    <string name="learn_hint">Na kierownicy, w radiu lub na klawiaturze. Działają tylko przyciski, które przekazuje Android.</string>
+    <string name="learn_hint">Na kierownicy, w radiu lub na klawiaturze. Niektóre radia nie przekazują swoich przycisków.</string>
     <string name="key_label">Przycisk %1$s</string>
     <string name="scan_label">Kod skanowania %1$d</string>
     <string name="choose_mapping">Co ma robić „%1$s”?</string>
@@ -41,4 +41,7 @@
     <string name="action_right">Prawo</string>
     <string name="action_ignore">Brak działania</string>
     <string name="remove_mapping">Usuń ten przycisk</string>
+    <string name="action_call">Odbierz połączenie</string>
+    <string name="action_hang_up">Zakończ połączenie</string>
+    <string name="radio_key_label">Radio: %s</string>
 </resources>

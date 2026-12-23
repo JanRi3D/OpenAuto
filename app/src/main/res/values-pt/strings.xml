@@ -69,9 +69,8 @@
     <string name="set_night_desc">Cores do mapa</string>
     <string name="night_day">Dia</string>
     <string name="night_night">Noite</string>
-    <string name="night_auto">Auto</string>
+    <string name="night_auto">Horário</string>
     <string name="night_system">Sistema</string>
-    <string name="night_auto_desc">Auto fica escuro das 20h às 7h. Sistema segue o rádio.</string>
     <string name="set_audio_media">Música e podcasts</string>
     <string name="set_audio_speech">Instruções e assistente</string>
     <string name="set_mic">Microfone</string>
@@ -143,4 +142,14 @@
     <string name="err_location_permission">O OpenAuto ainda não pode criar um ponto de acesso. Permita isso em “Pareamento automático”.</string>
     <string name="mic_permission">Permitir uso do microfone</string>
     <string name="mic_permission_desc">O Android pede isso uma vez</string>
+    <string name="night_sunset">Pôr do sol</string>
+    <string name="night_sensor">Sensor de luz</string>
+    <string name="night_clock_note">Escuro das %1$dh às %2$dh</string>
+    <string name="night_sunset_note">Escuro até o nascer do sol</string>
+    <string name="night_system_note">Segue o rádio</string>
+    <string name="night_sensor_note">Mede a luz do ambiente</string>
+    <string name="night_start">A noite começa às</string>
+    <string name="day_start">O dia começa às</string>
+    <string name="night_place">Localização para o pôr do sol</string>
+    <string name="night_place_desc">Ainda desconhecida. Até lá vale o horário</string>
 </resources>

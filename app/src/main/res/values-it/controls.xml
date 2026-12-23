@@ -22,7 +22,7 @@
     <string name="learn_button_desc">Scegli cosa fa un tasto</string>
     <string name="press_button">Premi un tasto</string>
     <string name="press_waiting">In attesa di un tasto…</string>
-    <string name="learn_hint">Sul volante, sull’autoradio o su una tastiera. Funzionano solo i tasti che Android inoltra.</string>
+    <string name="learn_hint">Sul volante, sull’autoradio o su una tastiera. Alcune autoradio non inoltrano i propri tasti.</string>
     <string name="key_label">Tasto %1$s</string>
     <string name="scan_label">Codice tasto %1$d</string>
     <string name="choose_mapping">Cosa deve fare “%1$s”?</string>
@@ -41,4 +41,7 @@
     <string name="action_right">Destra</string>
     <string name="action_ignore">Nessuna azione</string>
     <string name="remove_mapping">Rimuovi questo tasto</string>
+    <string name="action_call">Rispondi</string>
+    <string name="action_hang_up">Riaggancia</string>
+    <string name="radio_key_label">Autoradio: %s</string>
 </resources>

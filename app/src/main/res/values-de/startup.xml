@@ -9,7 +9,7 @@
     <string name="boot_start">Wenn das Radio startet</string>
     <string name="wake_start">Wenn das Display angeht</string>
     <string name="wake_desc">Falls OpenAuto noch läuft</string>
-    <string name="boot_desc">Android verlangt evtl. erst ein Antippen</string>
+    <string name="boot_desc">Auch wenn die Zündung es weckt. Android verlangt evtl. erst ein Antippen</string>
     <string name="trigger_bt">OpenAuto öffnen, wenn sich dieses verbindet</string>
     <string name="trigger_wifi">Wenn das Radio in dieses WLAN kommt</string>
     <string name="trigger_hint">Merkt sich das aktuelle Netz</string>
@@ -20,4 +20,6 @@
     <string name="forget_all_desc">Du musst sie danach neu eintippen oder suchen. Über Bluetooth gekoppelte bleiben.</string>
     <string name="start_access">Öffnen erlauben</string>
     <string name="start_desc">Sonst zeigt Android nur eine Benachrichtigung</string>
+    <string name="wake_phone">Smartphone wecken</string>
+    <string name="wake_phone_desc">Gibt sich als Headset aus, bis das WLAN steht. Schalte es aus, falls es Anrufe stört</string>
 </resources>

@@ -50,6 +50,8 @@ public final class Controls {
             case KEYCODE_ASSIST:
             case KEYCODE_VOICE_ASSIST:
             case KEYCODE_SEARCH: return BTN_MICROPHONE_1;
+            case KEYCODE_CALL: return BTN_CALL;
+            case KEYCODE_ENDCALL: return BTN_END_CALL;
             default: return 0;
         }
     }

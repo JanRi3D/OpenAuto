@@ -94,11 +94,24 @@ be confirmed on hardware).
   `4de17a00-52cb-11e6-bdf4-0800200c9a66`), receives Wi-Fi credentials and the head unit's address,
   joins that network and opens the session on TCP 5288. Open-source dongles also advertise a headset
   profile "to trick the phone into recognizing a wireless Android Auto head unit" (aa-proxy-rs).
-- **Fact.** An app cannot register a headset profile with public APIs, and Android 4.1 has no public
-  hotspot API (the hidden `setWifiApEnabled` works by reflection on many devices before Android 8).
-  Many radios also keep Bluetooth in a module that Android apps cannot reach. The app reports each
-  missing piece instead of pretending.
-- **Assumption.** A phone starts wireless Android Auto towards a device without a headset profile.
+- An app cannot join Android's own headset profile, but it can offer and call the same RFCOMM services.
+  [HandsFree](../app/src/main/java/me/ri3d/openauto/wireless/HandsFree.java) offers a plain headset
+  (`1108`) and calls the phone's headset gateway (`1112`), or its hands-free gateway (`111F`) with the
+  opening exchange of the Hands-Free Profile. It is left out when the radio's Bluetooth stack offers
+  hands-free itself, and for iPhones. No call audio can pass, so the link and the service close when
+  the phone reaches TCP. By default, WirelessAndroidAutoDongle turns Bluetooth off at that point.
+- **Fact.** Android 4.1 has no public hotspot API (the hidden `setWifiApEnabled` works by reflection
+  on many devices before Android 8). Many radios also keep Bluetooth in a module that Android apps
+  cannot reach. The app reports each missing piece instead of pretending.
+- **Fact.** Android 17 accepts the link as a connected headset (checked between two emulators, `1112`
+  only).
+- **Assumption.** A phone then starts wireless Android Auto as it does for a dongle. Not yet tested
+  with a real phone.
+- Ignition and quick-boot signals differ by maker. `Startup.IGNITION` and the manifest hold the same
+  list. Android 8+ rarely delivers them to a manifest receiver, so the app also registers at runtime.
+- Radio button messages have no common format.
+  [RadioKeys](../app/src/main/java/me/ri3d/openauto/input/RadioKeys.java) uses the whole message as the
+  button's name and acts only on buttons the user has taught it.
 
 ## 6. Self Mode
 

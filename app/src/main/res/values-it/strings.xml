@@ -69,9 +69,8 @@
     <string name="set_night_desc">Colori della mappa</string>
     <string name="night_day">Giorno</string>
     <string name="night_night">Notte</string>
-    <string name="night_auto">Auto</string>
+    <string name="night_auto">Orario</string>
     <string name="night_system">Sistema</string>
-    <string name="night_auto_desc">“Auto” è scuro dalle 20:00 alle 7:00. “Sistema” segue l’autoradio.</string>
     <string name="set_audio_media">Musica e podcast</string>
     <string name="set_audio_speech">Indicazioni e assistente</string>
     <string name="set_mic">Microfono</string>
@@ -143,4 +142,14 @@
     <string name="err_location_permission">OpenAuto non può ancora avviare un hotspot. Consentilo in “Accoppia in automatico”.</string>
     <string name="mic_permission">Consenti l’uso del microfono</string>
     <string name="mic_permission_desc">Android lo chiede una volta</string>
+    <string name="night_sunset">Tramonto</string>
+    <string name="night_sensor">Sensore di luce</string>
+    <string name="night_clock_note">Scuro dalle %1$d:00 alle %2$d:00</string>
+    <string name="night_sunset_note">Scuro fino all’alba</string>
+    <string name="night_system_note">Segue l’autoradio</string>
+    <string name="night_sensor_note">Misura la luce ambientale</string>
+    <string name="night_start">La notte inizia alle</string>
+    <string name="day_start">Il giorno inizia alle</string>
+    <string name="night_place">Posizione per il tramonto</string>
+    <string name="night_place_desc">Ancora sconosciuta. Fino ad allora vale l’orario</string>
 </resources>

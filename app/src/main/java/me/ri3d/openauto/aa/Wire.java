@@ -67,7 +67,8 @@ public final class Wire {
     public static final int BTN_UP = 0x13, BTN_DOWN = 0x14, BTN_LEFT = 0x15, BTN_RIGHT = 0x16,
             BTN_ENTER = 0x17, SCROLL_WHEEL = 65536;
     public static final int BTN_HOME = 0x03, BTN_BACK = 0x04, BTN_MICROPHONE_1 = 0x54, BTN_TOGGLE_PLAY = 0x55,
-            BTN_NEXT = 0x57, BTN_PREV = 0x58, BTN_PLAY = 0x7E, BTN_PAUSE = 0x7F;
+            BTN_NEXT = 0x57, BTN_PREV = 0x58, BTN_PLAY = 0x7E, BTN_PAUSE = 0x7F,
+            BTN_CALL = 0x05, BTN_END_CALL = 0x06;
 
     // bluetooth channel
     public static final int BT_PAIRING_REQUEST = 0x8001, BT_PAIRING_RESPONSE = 0x8002;

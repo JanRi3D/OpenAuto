@@ -22,7 +22,8 @@ import me.ri3d.openauto.wireless.Startup;
 /** Opt-in system events only. A trigger opens the same cancellable flow as the app icon. */
 @SuppressWarnings("deprecation")
 public final class StartupReceiver extends BroadcastReceiver {
-    private static long lastStart = -10000;
+    private static final int PAUSE_MS = 10000, CAR_PAUSE_MS = 30000; // one ignition can cause several signals
+    private static long lastStart = -CAR_PAUSE_MS;
     private static boolean joined;
 
     @SuppressLint("MissingPermission")
@@ -40,7 +41,8 @@ public final class StartupReceiver extends BroadcastReceiver {
     @Override public void onReceive(Context context, Intent intent) {
         Prefs prefs = new Prefs(context);
         String action = intent.getAction();
-        if (Intent.ACTION_BOOT_COMPLETED.equals(action)) {
+        boolean car = Intent.ACTION_BOOT_COMPLETED.equals(action) || Startup.ignitionActions().contains(action);
+        if (car) {
             if (!prefs.raw().getBoolean(Prefs.BOOT, false)) return;
         } else if (Intent.ACTION_SCREEN_ON.equals(action)) {
             if (!prefs.raw().getBoolean(Prefs.WAKE, false)) return;
@@ -57,7 +59,7 @@ public final class StartupReceiver extends BroadcastReceiver {
             joined = true;
         } else return;
         long now = SystemClock.elapsedRealtime();
-        if (now - lastStart < 10000 || ProjectionOwner.blocksAndroidAuto() || ConnectionManager.get(context).isBusy()) return;
+        if (now - lastStart < (car ? CAR_PAUSE_MS : PAUSE_MS) || ProjectionOwner.blocksAndroidAuto() || ConnectionManager.get(context).isBusy()) return;
         lastStart = now;
         Intent launch = new Intent(context, LauncherActivity.class).setAction(Intent.ACTION_MAIN)
                 .addCategory(Intent.CATEGORY_LAUNCHER).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);

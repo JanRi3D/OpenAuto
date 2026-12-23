@@ -19,6 +19,12 @@ public class ControlsTest {
         assertEquals(0, Controls.action(KEYCODE_VOLUME_DOWN, 0, true, true));
     }
 
+    @Test public void callKeysFollowTheMediaOption() {
+        assertEquals(BTN_CALL, Controls.action(KEYCODE_CALL, 0, true, false));
+        assertEquals(BTN_END_CALL, Controls.action(KEYCODE_ENDCALL, 0, true, false));
+        assertEquals(0, Controls.action(KEYCODE_CALL, 0, false, true));
+    }
+
     @Test public void mappingsOverrideDefaultsButNeverStealBackOrSystemPower() {
         assertEquals(BTN_MICROPHONE_1, Controls.action(KEYCODE_MEDIA_NEXT, BTN_MICROPHONE_1, true, true));
         assertEquals(Controls.MIXER, Controls.action(KEYCODE_F1, Controls.MIXER, false, false));

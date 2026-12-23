@@ -22,7 +22,7 @@
     <string name="learn_button_desc">Beliebige Taste belegen</string>
     <string name="press_button">Drück eine Taste</string>
     <string name="press_waiting">Warte auf eine Taste…</string>
-    <string name="learn_hint">Am Lenkrad, am Radio oder auf einer Tastatur. Es gehen nur Tasten, die Android weitergibt.</string>
+    <string name="learn_hint">Am Lenkrad, am Radio oder auf einer Tastatur. Manche Radios geben ihre Tasten nicht weiter.</string>
     <string name="key_label">Taste %1$s</string>
     <string name="scan_label">Scan-Code %1$d</string>
     <string name="choose_mapping">Was soll „%1$s“ tun?</string>
@@ -41,4 +41,7 @@
     <string name="action_right">Rechts</string>
     <string name="action_ignore">Keine Aktion</string>
     <string name="remove_mapping">Taste entfernen</string>
+    <string name="action_call">Anruf annehmen</string>
+    <string name="action_hang_up">Auflegen</string>
+    <string name="radio_key_label">Radio: %s</string>
 </resources>
