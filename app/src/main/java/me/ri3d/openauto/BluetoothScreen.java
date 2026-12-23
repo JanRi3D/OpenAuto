@@ -9,7 +9,7 @@ import android.widget.Toast;
 import me.ri3d.openauto.ui.Dialogs;
 
 /** System screens used when pairing a phone. An adapter may exist without these screens. */
-enum BluetoothScreen {
+public enum BluetoothScreen {
     DISCOVERABLE(BluetoothAdapter.ACTION_REQUEST_DISCOVERABLE),
     ENABLE(BluetoothAdapter.ACTION_REQUEST_ENABLE),
     SETTINGS(Settings.ACTION_BLUETOOTH_SETTINGS);
@@ -18,7 +18,7 @@ enum BluetoothScreen {
 
     BluetoothScreen(String action) { this.action = action; }
 
-    void open(Activity activity) {
+    public void open(Activity activity) {
         if (this != SETTINGS && !Perms.hasBluetooth(activity)) {
             Perms.requestBluetooth(activity);
             return;

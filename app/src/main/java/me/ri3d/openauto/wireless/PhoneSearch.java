@@ -3,6 +3,7 @@ package me.ri3d.openauto.wireless;
 import android.content.Context;
 import android.net.nsd.NsdManager;
 import android.net.nsd.NsdServiceInfo;
+import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 
@@ -22,6 +23,11 @@ public final class PhoneSearch {
     }
 
     private static final String TYPE = "_openauto._tcp.";
+    /**
+     * Android 4.1 and 4.2 hand out the manager before their search service has registered this app. A request
+     * that arrives in between crashes the service and all of Android with it.
+     */
+    private static final int REGISTRATION_MS = Build.VERSION.SDK_INT < 18 ? 1000 : 0;
     private final Context app;
     private NsdManager nsd;
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -40,6 +46,15 @@ public final class PhoneSearch {
         try {
             nsd = (NsdManager) app.getSystemService(Context.NSD_SERVICE);
             if (nsd == null) { end(true); return; }
+        } catch (RuntimeException unavailable) {
+            end(true);
+            return;
+        }
+        ui.postDelayed(() -> request(share, port), REGISTRATION_MS);
+    }
+
+    private void request(boolean share, int port) {
+        try {
             if (share) {
                 NsdServiceInfo info = new NsdServiceInfo();
                 info.setServiceType(TYPE);

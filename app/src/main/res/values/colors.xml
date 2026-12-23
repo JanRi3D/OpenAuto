@@ -1,28 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="bg">#0B1424</color>
-    <color name="bg_top">#142137</color>
-    <color name="settings_rail">#101D30</color>
-    <color name="settings_surface">#162439</color>
-    <color name="settings_line">#263851</color>
-    <color name="fg">#F6F8FF</color>
-    <color name="muted">#B1C0D6</color>
-    <color name="accent">#FFA260</color>
-    <color name="accent_light">#FFB46F</color>
-    <color name="accent_deep">#FF8948</color>
-    <color name="accent_pressed">#E88046</color>
-    <color name="on_accent">#191721</color>
-    <color name="on_accent_sub">#39231D</color>
-    <color name="tile">#141F32</color>
-    <color name="tile_light">#202F47</color>
-    <color name="tile_pressed">#2B405D</color>
-    <color name="tile_border">#2B3B53</color>
-    <color name="well">#22334D</color>
-    <color name="nav_active">#362A2A</color>
-    <color name="nav_active_border">#684537</color>
-    <color name="segment_text">#C2D0E4</color>
-    <color name="danger">#FF937F</color>
-    <color name="glass">#D50B1424</color>
-    <color name="glass_border">#3AFFFFFF</color>
-    <color name="connected">#67E5B9</color>
+    <!-- Skin.NIGHT for XML, and what only settings, dialogs and the projection controls use. -->
+    <color name="ground">#0B1B1C</color>
+    <color name="sky">#15302F</color>
+    <color name="line">#2B4A48</color>
+    <color name="fader">#2A5653</color>
+    <color name="rim">#7FA09A</color>
+    <color name="fg">#F2F6F1</color>
+    <color name="soft">#C3D6D2</color>
+    <color name="muted">#A9C2BD</color>
+    <color name="danger">#FFC3B7</color>
+    <color name="danger_line">#F0A89A</color>
+    <color name="icon">#0B1424</color> <!-- launcher icon, like the PNG versions -->
+    <color name="glass">#E011171A</color>
 </resources>

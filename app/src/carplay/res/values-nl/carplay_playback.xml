@@ -1,0 +1,9 @@
+<resources>
+    <string name="carplay_trial_title">Raak het beeld aan</string>
+    <string name="carplay_trial_instructions">Gebruik één of twee vingers. De ringen moeten er precies onder zitten.</string>
+    <string name="carplay_trial_frames">Beeld OK, 800 × 480, frame %1$d</string>
+    <string name="carplay_trial_failed">De video wordt niet afgespeeld. Probeer een andere decoder in de expertinstellingen.</string>
+    <string name="carplay_trial_wait_touch">Nog geen aanraking</string>
+    <string name="carplay_trial_reports">Lokale HID-rapporten · %1$d\n%2$s</string>
+    <string name="carplay_trial_up">Losgelaten</string>
+</resources>

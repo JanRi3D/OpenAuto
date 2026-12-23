@@ -1,0 +1,9 @@
+<resources>
+    <string name="carplay_trial_title">Dotknij obrazu</string>
+    <string name="carplay_trial_instructions">Użyj jednego lub dwóch palców. Kółka powinny być dokładnie pod nimi.</string>
+    <string name="carplay_trial_frames">Obraz OK, 800 × 480, klatka %1$d</string>
+    <string name="carplay_trial_failed">Wideo się nie odtwarza. Wypróbuj inny dekoder w ustawieniach zaawansowanych.</string>
+    <string name="carplay_trial_wait_touch">Jeszcze bez dotknięć</string>
+    <string name="carplay_trial_reports">Lokalne raporty HID · %1$d\n%2$s</string>
+    <string name="carplay_trial_up">Puszczono</string>
+</resources>

@@ -1,0 +1,24 @@
+<resources>
+    <string name="expert_button">Avançado</string>
+    <string name="expert_title">Opções avançadas</string>
+    <string name="expert_lock">Bloquear</string>
+    <string name="expert_warning_title">Por sua conta e risco.</string>
+    <string name="expert_warning">Estas configurações podem prejudicar o vídeo, o som ou o pareamento. Se algo parar de funcionar, redefina as opções avançadas e reconecte o celular.</string>
+    <string name="expert_code">Digite o código de 4 dígitos</string>
+    <string name="expert_wrong">Código incorreto</string>
+    <string name="expert_digits">%1$d de 4 dígitos inseridos</string>
+    <string name="expert_notice">Estas configurações podem prejudicar o vídeo, o som ou o pareamento. Reconecte o celular após cada mudança.</string>
+    <string name="expert_defaults">Redefinir</string>
+    <string name="expert_defaults_desc">Os celulares salvos e as outras configurações não mudam.</string>
+    <string name="expert_reset_done">Opções avançadas redefinidas. Reconecte o celular.</string>
+    <string name="reset_confirm">Isso remove todos os celulares salvos e redefine todas as configurações. Não dá para desfazer.</string>
+    <string name="group_start">Abrir OpenAuto automaticamente</string>
+    <string name="group_look">Aparência</string>
+    <string name="group_levels">Volume</string>
+    <string name="group_system">Com o rádio</string>
+    <string name="group_buttons">Botões</string>
+    <string name="group_gestures">Toque</string>
+    <string name="group_wheel">Botão giratório</string>
+    <string name="group_phone">Celulares</string>
+    <string name="group_wifi">Conectar por Wi-Fi com</string>
+</resources>

@@ -8,6 +8,7 @@ import android.hardware.usb.UsbDevice;
 import android.hardware.usb.UsbEndpoint;
 import android.hardware.usb.UsbInterface;
 import android.hardware.usb.UsbManager;
+import android.net.Uri;
 import android.os.Handler;
 import android.os.Parcelable;
 
@@ -22,7 +23,14 @@ import org.robolectric.shadows.ShadowPackageManager;
 import org.robolectric.shadows.ShadowUsbManager;
 import org.robolectric.util.ReflectionHelpers;
 
+import java.io.ByteArrayInputStream;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.spec.ECGenParameterSpec;
+
 import me.ri3d.openauto.carplay.CarPlayActivity;
+import me.ri3d.openauto.carplay.CarPlayIdentityStore;
+import me.ri3d.openauto.carplay.auth.LocalMfiAuthenticatorTest;
 import me.ri3d.openauto.settings.Prefs;
 import me.ri3d.openauto.transport.UsbKinds;
 
@@ -102,7 +110,7 @@ public class UsbPhoneDetectionTest {
         }
     }
 
-    @Test public void grantedIphoneAttachmentOpensCarPlayWithoutStartingAndroidAuto() {
+    @Test public void grantedIphoneAttachmentOpensCarPlayWithoutStartingAndroidAuto() throws Exception {
         Context app = RuntimeEnvironment.getApplication();
         ShadowPackageManager packages = Shadow.extract(app.getPackageManager());
         packages.setSystemFeature(PackageManager.FEATURE_USB_HOST, true);
@@ -119,6 +127,12 @@ public class UsbPhoneDetectionTest {
             LauncherActivity launcher = Robolectric.buildActivity(LauncherActivity.class).get();
             ReflectionHelpers.setField(launcher, "cm", manager);
             launcher.onNewIntent(forwarded);
+            Intent settings = shadowOf(launcher).getNextStartedActivity();
+            assertEquals("Without a certificate CarPlay cannot start", SettingsActivity.class.getName(),
+                    settings.getComponent().getClassName());
+            assertEquals(SettingsActivity.CARPLAY, settings.getIntExtra(SettingsActivity.EXTRA_CATEGORY, -1));
+            addIdentity(app);
+            launcher.onNewIntent(forwarded);
             Intent receiver = shadowOf(launcher).getNextStartedActivity();
             assertEquals(CarPlayActivity.class.getName(), receiver.getComponent().getClassName());
             assertEquals(iphone.getDeviceName(), receiver.getStringExtra("wired_phone"));
@@ -129,6 +143,19 @@ public class UsbPhoneDetectionTest {
             ReflectionHelpers.<Handler>getField(manager, "sender").getLooper().quit();
             ReflectionHelpers.setStaticField(ConnectionManager.class, "instance", null);
         }
+    }
+
+    private static void addIdentity(Context app) throws Exception {
+        KeyPairGenerator generator = KeyPairGenerator.getInstance("EC");
+        generator.initialize(new ECGenParameterSpec("secp256r1"));
+        KeyPair pair = generator.generateKeyPair();
+        Uri certificate = Uri.parse("content://local.test/1"), key = Uri.parse("content://local.test/2");
+        shadowOf(app.getContentResolver()).registerInputStream(certificate,
+                new ByteArrayInputStream(LocalMfiAuthenticatorTest.pkcs7(
+                        LocalMfiAuthenticatorTest.certificate(pair.getPublic().getEncoded()))));
+        shadowOf(app.getContentResolver()).registerInputStream(key,
+                new ByteArrayInputStream(pair.getPrivate().getEncoded()));
+        new CarPlayIdentityStore(app).importIdentity(certificate, key);
     }
 
     private static Intent attachment(UsbDevice device) {

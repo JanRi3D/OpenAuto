@@ -1,0 +1,24 @@
+<resources>
+    <string name="expert_button">Avanzate</string>
+    <string name="expert_title">Impostazioni avanzate</string>
+    <string name="expert_lock">Blocca</string>
+    <string name="expert_warning_title">A tuo rischio e pericolo.</string>
+    <string name="expert_warning">Queste impostazioni possono compromettere video, audio o accoppiamento. Se qualcosa non funziona più, ripristina i valori predefiniti e ricollega il telefono.</string>
+    <string name="expert_code">Inserisci il codice a 4 cifre</string>
+    <string name="expert_wrong">Non è il codice giusto</string>
+    <string name="expert_digits">Cifre inserite: %1$d di 4</string>
+    <string name="expert_notice">Queste impostazioni possono compromettere video, audio o accoppiamento. Dopo una modifica ricollega il telefono.</string>
+    <string name="expert_defaults">Ripristina</string>
+    <string name="expert_defaults_desc">I telefoni salvati e le altre impostazioni restano.</string>
+    <string name="expert_reset_done">Valori predefiniti ripristinati. Ricollega il telefono.</string>
+    <string name="reset_confirm">Rimuove tutti i telefoni salvati e riporta ogni impostazione al valore predefinito. Non si può annullare.</string>
+    <string name="group_start">Apri OpenAuto in automatico</string>
+    <string name="group_look">Aspetto</string>
+    <string name="group_levels">Volume</string>
+    <string name="group_system">Con l’autoradio</string>
+    <string name="group_buttons">Tasti</string>
+    <string name="group_gestures">Tocco</string>
+    <string name="group_wheel">Manopola</string>
+    <string name="group_phone">Telefoni</string>
+    <string name="group_wifi">Collega via Wi-Fi</string>
+</resources>

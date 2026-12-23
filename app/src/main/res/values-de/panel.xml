@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="group_driving">Während der Fahrt</string>
+    <string name="group_radio">Dieses Radio</string>
+    <string name="bars_full_desc">Vom Rand wischen zeigt die Leisten</string>
+    <string name="bars_notch_desc">Genauso, aber nichts hinter der Kamera</string>
+    <string name="bars_status_desc">Bei Android 4.1 bis 4.3 geht nur das</string>
+    <string name="bars_normal_desc">Normale Ansicht von Android</string>
+    <string name="group_reset">Neu anfangen</string>
+    <string name="reset_title">Einstellungen zurücksetzen?</string>
+    <string name="reset_keep">Behalten</string>
+    <string name="reset_all">Alles zurücksetzen</string>
+    <string name="group_apps">In anderen Apps</string>
+    <string name="video_now">%1$d × %2$d mit %3$d fps</string>
+    <string name="video_unsure">Unsicher, was passt?</string>
+    <string name="mixer_reset_desc">Die Lautstärke des Radios bleibt, wie sie ist</string>
+    <string name="group_phone_sound">Vom Smartphone</string>
+    <string name="group_own">Eigene Tasten</string>
+    <string name="track_hint">Halte an und trenne dein Smartphone. Drücke dann am Lenkrad je einmal Weiter und Zurück.</string>
+    <string name="track_android_note">Was Apps normal bekommen</string>
+    <string name="track_adayo_note">Der Dienst des Radios</string>
+    <string name="track_count_next">Weiter   %1$d</string>
+    <string name="track_count_previous">Zurück   %1$d</string>
+    <string name="bt_own_app">Nicht in der Liste? Kopple dein Smartphone in der Bluetooth-App des Radios. Über die WLAN-Adresse geht es ganz ohne Bluetooth.</string>
+    <string name="wifi_add">Smartphone hinzufügen</string>
+    <string name="wifi_add_desc">Adresse eintippen oder suchen</string>
+    <string name="wifi_nothing">Noch kein Smartphone gespeichert</string>
+    <string name="forget_note">Entfernt alle gespeicherten Smartphones</string>
+    <string name="forget_title">Alle Adressen vergessen?</string>
+    <string name="forget_keep">Behalten</string>
+    <string name="forget_yes">Alle vergessen</string>
+    <string name="group_itself">Von selbst verbinden</string>
+    <string name="group_weak">Bei schwachem WLAN</string>
+    <string name="report_share">Teilen</string>
+    <string name="expert_left_4">Noch vier Ziffern</string>
+    <string name="expert_left_3">Noch drei Ziffern</string>
+    <string name="expert_left_2">Noch zwei Ziffern</string>
+    <string name="expert_left_1">Noch eine Ziffer</string>
+    <string name="expert_defaults_title">Expertenwerte zurücksetzen?</string>
+    <string name="expert_changed">Expertenwerte sind geändert</string>
+    <string name="expert_changed_desc">Zurücksetzen, falls etwas nicht geht</string>
+    <string name="expert_sound">Ton</string>
+    <string name="expert_pairing">Kopplung</string>
+    <string name="expert_sound_note">Lege fest, welchem Lautstärkeregler des Radios jeder Ton folgt. Manche Radios fassen sie zusammen.</string>
+</resources>

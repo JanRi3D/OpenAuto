@@ -46,7 +46,7 @@ new sessions for 120 seconds by default. Change `FAKE_PHONE_SECONDS` to extend t
 
 To try your own H.264 Annex B clip, point `FAKE_PHONE_VIDEO`
 at its absolute path. The server loops the stream at about 30 fps. To start from the
-dashboard, save the emulator address in **Manual Wi-Fi** and tap **Wireless**.
+dashboard, save the emulator address under **Type the address** and tap **Connect**.
 The [mixer shortcut](GUIDE.md#audio-and-calls) is off by default.
 
 ### Check a real Android phone
@@ -93,19 +93,24 @@ within the same connection.
 | [ui](../app/src/main/java/me/ri3d/openauto/ui/), [settings](../app/src/main/java/me/ri3d/openauto/settings/), [diag](../app/src/main/java/me/ri3d/openauto/diag/) | Dashboard, preferences and diagnostics |
 | [Native code](../app/src/main/cpp/) | JNI bridge to the system OpenSSL library on older Android versions |
 
+The dashboard, connection and setup screens share
+[ScenePage](../app/src/main/java/me/ri3d/openauto/ui/ScenePage.java), which keeps the main
+button in one place. [Skin](../app/src/main/java/me/ri3d/openauto/ui/Skin.java) holds the
+colours for each time of day. Display sizes are covered by `scene.xml` and `dimens.xml` in the
+`values` folders, from short displays to 1280 × 720.
+
 See the [design notes](DESIGN.md) for implementation details.
 
 ## CarPlay checks
 
 The build includes the [receiver](../app/src/carplay/) and runs its
 [tests](../app/src/carplayTest/) as part of `:app:testDebugUnitTest`.
-To check the installed app without a phone, tap **CarPlay** during setup or on the dashboard.
+To check the installed app without a phone, open **Settings › CarPlay**.
 
-1. Open **Receiver check**. Wait for the local checks to finish. Accessory authentication
-   is skipped when the device has no provisioned identity. Tap **Close**.
-2. Open **Screen and touch**. Check that the rendered frame count increases. Swipe across
-   the sample video and lift your finger. The HID report count should increase and the
-   touch status should read **Released**.
+1. Open **Receiver check**. Wait for the local checks to finish. The certificate is marked as
+   not added yet when the device has no provisioned identity. Tap **Close**.
+2. Open **Screen and touch**. Check that the frame count at the lower right increases. Swipe
+   across the sample video with one or two fingers. The rings should sit under your fingers.
 
 [Live USB and wireless projection](GUIDE.md#carplay-experimental) remain unverified.
 Both require an iPhone and a provisioned accessory identity. The APK does not supply one.
@@ -135,6 +140,19 @@ The script checks the pair and uses `adb run-as` to install both files in the ap
 `files/carplay-identity/` directory. It leaves an existing identity untouched. Clearing app
 data or uninstalling OpenAuto removes the identity. Reopen **CarPlay › Receiver check**
 and look for **PASS   Accessory identity**. Only a real iPhone can confirm acceptance.
+
+## Translations
+
+Each language has a `values-xx` folder in both `app/src/main/res` and `app/src/carplay/res`. To add one, copy
+the German folders, translate the texts and add the language to `LANGUAGES` and `LANGUAGE_NAMES` in
+[LocalizedActivity](../app/src/main/java/me/ri3d/openauto/LocalizedActivity.java). If it writes dates in
+another order, extend `datePatterns` in [ClockView](../app/src/main/java/me/ri3d/openauto/ui/ClockView.java).
+Lint reports missing texts and wrong placeholders. A language adds about 38 KB to the APK.
+
+Barlow has Latin letters only. Android draws other alphabets in its own font.
+
+French, Spanish, Italian, Portuguese, Dutch and Polish were translated by machine. Corrections from native
+speakers are welcome.
 
 ## Release builds
 

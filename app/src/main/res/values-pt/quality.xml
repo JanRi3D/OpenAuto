@@ -1,0 +1,11 @@
+<resources>
+    <string name="wifi_codec">Codec no Wi-Fi</string>
+    <string name="wifi_codec_desc">O celular e o rádio precisam aceitar H.265. Se falhar, o OpenAuto volta uma vez ao H.264.</string>
+    <string name="no_hevc">Sem decodificador H.265</string>
+    <string name="auto_quality">Reduzir qualidade da imagem</string>
+    <string name="auto_quality_desc">No máximo 720p e 30 fps</string>
+    <string name="wifi_report">Última viagem com Wi-Fi</string>
+    <string name="backoff_active">Interrupções repetidas. A próxima conexão usará configurações reduzidas. Tente uma rede de 5 GHz mais forte.</string>
+    <string name="backoff_hint">Interrupções repetidas. Ative “Reduzir qualidade da imagem”.</string>
+    <string name="health_stable">Sem falhas repetidas de áudio nem reinícios do decodificador.</string>
+</resources>

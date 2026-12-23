@@ -19,13 +19,22 @@ public class IconView extends View {
     public static final int WIFI = 0, USB = 1, SELF = 2, SLIDERS = 3, CHEVRON = 4, ARROW_LEFT = 5,
             MONITOR = 6, SPEAKER = 7, TARGET = 8, BLUETOOTH = 9, PLUS = 10, MINUS = 11, ACTIVITY = 12, CLOSE = 13,
             MINIMIZE = 14, ARROW_UP_RIGHT = 15, GEAR = 16, LOCK = 17, WARNING = 18,
-            DASHBOARD = 19, ERASE = 20, POWER = 21, MIC = 22;
+            DASHBOARD = 19, ERASE = 20, POWER = 21, MIC = 22, PHONE = 23, PEN = 24, SEARCH = 25, CHECK = 26, DOTS = 27,
+            DOT = 28, RETRY = 29, ARROW_RIGHT = 30, PLAY = 31, PAUSE = 32, PREVIOUS = 33, NEXT = 34, TOUCH = 35,
+            SHARE = 36, FILE = 37, MOON = 38, PIP = 39, FULLSCREEN = 40, CHEVRON_DOWN = 41;
 
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path = new Path();
     private final RectF rect = new RectF();
     private int icon = WIFI;
     private float strokeUnits = 2f;
+
+    public IconView(Context context, int icon, int color, float strokeUnits) {
+        this(context, null);
+        this.icon = icon;
+        this.strokeUnits = strokeUnits;
+        paint.setColor(color);
+    }
 
     public IconView(Context context, AttributeSet attrs) {
         super(context, attrs);
@@ -48,6 +57,11 @@ public class IconView extends View {
 
     public void setIcon(int icon) {
         this.icon = icon;
+        invalidate();
+    }
+
+    public void setStroke(float units) {
+        strokeUnits = units;
         invalidate();
     }
 
@@ -86,15 +100,118 @@ public class IconView extends View {
                 c.drawLine(12, 9, 12, 13, paint);
                 c.drawPoint(12, 17, paint);
                 break;
-            case DASHBOARD:
-                rect.set(3, 3, 10, 12);
-                c.drawRoundRect(rect, 1.5f, 1.5f, paint);
-                rect.set(14, 3, 21, 8);
-                c.drawRoundRect(rect, 1.5f, 1.5f, paint);
-                rect.set(3, 16, 10, 21);
-                c.drawRoundRect(rect, 1.5f, 1.5f, paint);
-                rect.set(14, 12, 21, 21);
-                c.drawRoundRect(rect, 1.5f, 1.5f, paint);
+            case DASHBOARD: // sunrise
+                c.drawLine(2, 17, 22, 17, paint);
+                arc(c, 12, 17, 6.5f, 180, 180);
+                c.drawLine(12, 4, 12, 6, paint);
+                c.drawLine(4, 7.5f, 5.5f, 9, paint);
+                c.drawLine(20, 7.5f, 18.5f, 9, paint);
+                break;
+            case PHONE:
+                rect.set(6, 2, 18, 22);
+                c.drawRoundRect(rect, 2, 2, paint);
+                c.drawLine(10.5f, 5, 13.5f, 5, paint);
+                break;
+            case PEN:
+                line(4, 20, 5, 15, 16, 4, 20, 8, 9, 19);
+                path.close();
+                line(13.5f, 6.5f, 17.5f, 10.5f);
+                c.drawPath(path, paint);
+                break;
+            case SEARCH:
+                c.drawCircle(10.5f, 10.5f, 6.5f, paint);
+                c.drawLine(15.5f, 15.5f, 21, 21, paint);
+                break;
+            case CHECK:
+                line(4, 12.5f, 9.5f, 18, 20, 7);
+                c.drawPath(path, paint);
+                break;
+            case DOTS:
+                c.drawPoint(6, 12, paint);
+                c.drawPoint(18, 12, paint);
+                // and the middle one
+            case DOT:
+                c.drawPoint(12, 12, paint);
+                break;
+            case RETRY:
+                line(20, 5, 20, 10, 15, 10);
+                c.drawPath(path, paint);
+                arc(c, 12, 12, 8, -15, -330);
+                break;
+            case ARROW_RIGHT:
+                line(4, 12, 19, 12);
+                line(13, 6, 19, 12, 13, 18);
+                c.drawPath(path, paint);
+                break;
+            case PLAY:
+                line(7, 4.5f, 7, 19.5f, 19, 12);
+                path.close();
+                c.drawPath(path, paint);
+                break;
+            case PAUSE:
+                c.drawLine(8.5f, 5, 8.5f, 19, paint);
+                c.drawLine(15.5f, 5, 15.5f, 19, paint);
+                break;
+            case PREVIOUS:
+                line(19, 5, 19, 19, 9, 12);
+                path.close();
+                line(5, 5, 5, 19);
+                c.drawPath(path, paint);
+                break;
+            case NEXT:
+                line(5, 5, 5, 19, 15, 12);
+                path.close();
+                line(19, 5, 19, 19);
+                c.drawPath(path, paint);
+                break;
+            case TOUCH:
+                line(9, 11, 9, 5);
+                rect.set(9, 3, 13, 7);
+                path.arcTo(rect, 180, 180);
+                path.lineTo(13, 11);
+                path.lineTo(18, 12.5f);
+                path.quadTo(19.8f, 13, 19.5f, 14.8f);
+                path.lineTo(18.5f, 21);
+                path.lineTo(10, 21);
+                path.lineTo(5.5f, 15);
+                path.quadTo(4.6f, 13.3f, 6.2f, 12.4f);
+                path.quadTo(7.4f, 11.9f, 9, 13.5f);
+                path.close();
+                c.drawPath(path, paint);
+                break;
+            case SHARE:
+                line(12, 15, 12, 3);
+                line(7.5f, 7.5f, 12, 3, 16.5f, 7.5f);
+                line(5, 12, 5, 20, 19, 20, 19, 12);
+                c.drawPath(path, paint);
+                break;
+            case FILE:
+                line(6, 2, 14, 2, 18, 6, 18, 22, 6, 22);
+                path.close();
+                line(14, 2, 14, 6, 18, 6);
+                c.drawPath(path, paint);
+                break;
+            case MOON:
+                rect.set(3.32f, 3.68f, 20.32f, 20.68f);
+                path.addArc(rect, 15.8f, 238.4f);
+                rect.set(9.18f, -2.18f, 26.18f, 14.82f);
+                path.addArc(rect, 74.2f, 121.6f);
+                c.drawPath(path, paint);
+                break;
+            case PIP:
+                c.drawRect(3, 5, 21, 19, paint);
+                c.drawRect(12, 12, 18, 16, paint);
+                break;
+            case FULLSCREEN:
+                line(4, 9, 4, 4, 9, 4);
+                line(15, 4, 20, 4, 20, 9);
+                line(20, 15, 20, 20, 15, 20);
+                line(9, 20, 4, 20, 4, 15);
+                c.drawPath(path, paint);
+                break;
+            case CHEVRON_DOWN:
+                line(6, 9, 12, 15, 18, 9);
+                c.drawPath(path, paint);
                 break;
             case ERASE:
                 path.moveTo(2, 12);
@@ -179,15 +296,12 @@ public class IconView extends View {
                 c.drawPath(path, paint);
                 break;
             case SLIDERS:
-                c.drawLine(21, 4, 14, 4, paint);
-                c.drawLine(10, 4, 3, 4, paint);
-                c.drawLine(21, 12, 12, 12, paint);
-                c.drawLine(8, 12, 3, 12, paint);
-                c.drawLine(21, 20, 16, 20, paint);
-                c.drawLine(12, 20, 3, 20, paint);
-                c.drawLine(14, 2, 14, 6, paint);
-                c.drawLine(8, 10, 8, 14, paint);
-                c.drawLine(16, 18, 16, 22, paint);
+                c.drawLine(4, 7, 13, 7, paint);
+                c.drawLine(17, 7, 20, 7, paint);
+                c.drawLine(15, 4.5f, 15, 9.5f, paint);
+                c.drawLine(4, 17, 7, 17, paint);
+                c.drawLine(11, 17, 20, 17, paint);
+                c.drawLine(9, 14.5f, 9, 19.5f, paint);
                 break;
             case CHEVRON:
                 path.moveTo(9, 6);
@@ -260,6 +374,12 @@ public class IconView extends View {
                 break;
         }
         c.restore();
+    }
+
+    /** Starts a new line through the given points. */
+    private void line(float x, float y, float... rest) {
+        path.moveTo(x, y);
+        for (int i = 0; i < rest.length; i += 2) path.lineTo(rest[i], rest[i + 1]);
     }
 
     private void toothPoint(double angle, float x, float y) {

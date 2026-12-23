@@ -1,7 +1,6 @@
 package me.ri3d.openauto.settings;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.view.KeyEvent;
 
 import me.ri3d.openauto.R;
@@ -55,38 +54,39 @@ public final class ButtonMapping {
 
     public void listen() {
         pressed = 0;
-        Dialogs.builder(host, R.string.press_button).setMessage(R.string.learn_hint)
-                .setNegativeButton(R.string.cancel, null)
-                .setOnKeyListener((dialog, key, event) -> {
-                    int id = Controls.identity(key, event.getScanCode());
-                    if (id == 0) return false;
-                    if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) pressed = id;
-                    if (event.getAction() == KeyEvent.ACTION_UP && id == pressed && !event.isCanceled()) {
-                        dialog.dismiss();
-                        choose(id);
-                    }
-                    return true;
-                }).show();
+        Dialogs.Box box = Dialogs.box(host, R.string.press_button).text(host.getText(R.string.learn_hint))
+                .waiting(host.getText(R.string.press_waiting))
+                .button(R.string.cancel, Dialogs.PLAIN, null);
+        box.setOnKeyListener((dialog, key, event) -> {
+            int id = Controls.identity(key, event.getScanCode());
+            if (id == 0) return false;
+            if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) pressed = id;
+            if (event.getAction() == KeyEvent.ACTION_UP && id == pressed && !event.isCanceled()) {
+                dialog.dismiss();
+                choose(id);
+            }
+            return true;
+        });
+        box.show();
     }
 
     public void choose(int id) {
         Action[] actions = Action.values();
-        String[] names = new String[actions.length];
+        CharSequence[] names = new CharSequence[actions.length];
         int current = -1;
         for (int i = 0; i < names.length; i++) {
-            names[i] = host.getString(actions[i].title);
+            names[i] = host.getText(actions[i].title);
             if (actions[i].code == prefs.mapping(id)) current = i;
         }
-        AlertDialog.Builder chooser = Dialogs.builder(host, host.getString(R.string.choose_mapping, keyName(id)))
-                .setSingleChoiceItems(names, current, (dialog, index) -> {
-                    prefs.mapButton(id, actions[index].code);
-                    dialog.dismiss();
+        Dialogs.Box box = Dialogs.box(host, host.getString(R.string.choose_mapping, keyName(id))).wide()
+                .choices(names, null, current, 4, i -> {
+                    prefs.mapButton(id, actions[i].code);
                     changed.run();
-                }).setNegativeButton(R.string.cancel, null);
-        if (current >= 0) chooser.setNeutralButton(R.string.remove_mapping, (dialog, which) -> {
+                }).button(R.string.cancel, Dialogs.PLAIN, null);
+        if (current >= 0) box.button(R.string.remove_mapping, Dialogs.DANGER, () -> {
             prefs.mapButton(id, 0);
             changed.run();
         });
-        chooser.show();
+        box.show();
     }
 }

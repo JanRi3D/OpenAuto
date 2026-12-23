@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Landscape pages. The largest set matches the 1280 by 720 design. -->
+    <dimen name="scene_side">286dp</dimen>
+    <dimen name="scene_left">22dp</dimen>
+    <dimen name="scene_side_left">14dp</dimen>
+    <dimen name="scene_side_right">16dp</dimen>
+    <dimen name="scene_top">10dp</dimen>
+    <dimen name="scene_header">46dp</dimen>
+    <dimen name="scene_logo">28dp</dimen>
+    <dimen name="scene_time">24dp</dimen>
+    <dimen name="scene_date">16dp</dimen>
+    <dimen name="scene_title">20dp</dimen>
+    <dimen name="scene_back_icon">24dp</dimen>
+    <dimen name="scene_hero_bottom">12dp</dimen>
+    <dimen name="scene_above">16dp</dimen>
+    <dimen name="scene_name">52dp</dimen>
+    <dimen name="scene_below">17dp</dimen>
+    <dimen name="scene_below_top">2dp</dimen>
+    <dimen name="scene_main_top">16dp</dimen>
+    <dimen name="scene_main_bottom">18dp</dimen>
+    <dimen name="scene_main_text">34dp</dimen>
+    <dimen name="scene_main_sub">16dp</dimen>
+    <dimen name="scene_main_icon">38dp</dimen>
+    <dimen name="scene_main_radius">20dp</dimen>
+    <dimen name="scene_list_top">8dp</dimen>
+    <dimen name="scene_list_bottom">12dp</dimen>
+    <dimen name="scene_heading">16dp</dimen>
+    <dimen name="scene_gap">8dp</dimen>
+    <dimen name="scene_option_title">18dp</dimen>
+    <dimen name="scene_option_note">14dp</dimen>
+    <dimen name="scene_option_icon">26dp</dimen>
+    <dimen name="scene_option_pad">12dp</dimen>
+    <dimen name="scene_option_gap">12dp</dimen>
+    <dimen name="scene_option_radius">14dp</dimen>
+    <dimen name="scene_option_min">56dp</dimen>
+    <dimen name="scene_option_max">104dp</dimen>
+    <dimen name="scene_button_text">16dp</dimen>
+    <dimen name="scene_button_icon">20dp</dimen>
+    <dimen name="scene_button_radius">12dp</dimen>
+    <dimen name="scene_mark">28dp</dimen>
+    <dimen name="scene_step_text">17dp</dimen>
+    <dimen name="scene_small_h">50dp</dimen>
+    <dimen name="scene_small_text">17dp</dimen>
+    <dimen name="scene_keypad">26dp</dimen>
+</resources>

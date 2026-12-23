@@ -1,0 +1,30 @@
+<resources>
+    <string name="share_phone">Compartir este teléfono</string>
+    <string name="stop_share">Dejar de compartir</string>
+    <string name="video_check">Probar el video</string>
+    <string name="video_check_desc">Prueba 480p, 720p y 1080p en esta radio. No necesitas un teléfono.</string>
+    <string name="trial_busy">Desconecta primero tu teléfono.</string>
+    <string name="trial_start">Preparando la prueba…</string>
+    <string name="trial_unavailable">Muy lento</string>
+    <string name="trial_failed">Nada se vio\nfluido</string>
+    <string name="trial_apply">Usar %1$dp a 30 fps</string>
+    <string name="aac_music">Música comprimida por Wi-Fi</string>
+    <string name="aac_desc">Gasta menos datos con AAC. Experimental.</string>
+    <string name="adaptive_audio">Compensar Wi-Fi débil</string>
+    <string name="adaptive_desc">Acelera o frena un poco la música</string>
+    <string name="resume_music">Reanudar la música</string>
+    <string name="resume_desc">Vuelve a reproducir tras un corte breve</string>
+    <string name="overlay_title">Datos en vivo al conducir</string>
+    <string name="overlay_desc">Fotogramas, datos y señal en el mapa</string>
+    <string name="mixer">Mezclador</string>
+    <string name="mixer_button">Botón del mezclador</string>
+    <string name="mixer_button_desc">Al conducir</string>
+    <string name="mixer_reset">Restablecer niveles</string>
+    <string name="mixer_done">Listo</string>
+    <string name="mix_music">Música y podcasts</string>
+    <string name="mix_speech">Navegación y asistente</string>
+    <string name="mix_system">Sonidos del sistema</string>
+    <string name="mix_prompt">Música con indicaciones</string>
+    <string name="launch_wifi">Al abrir OpenAuto</string>
+    <string name="launch_desc">Con unos segundos para cancelar</string>
+</resources>

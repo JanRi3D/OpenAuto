@@ -1,0 +1,27 @@
+<resources>
+    <string name="music_output">Muziek</string>
+    <string name="voice_output">Aanwijzingen en assistent</string>
+    <string name="alert_output">Systeemgeluiden</string>
+    <string name="stream_music">Muziek</string>
+    <string name="stream_call">Gesprek</string>
+    <string name="stream_alert">Meldingen</string>
+    <string name="system_focus">Ander geluid pauzeren</string>
+    <string name="system_focus_desc">Vraagt Android om andere apps te dempen. Sommige radio’s dempen dan ook de FM-radio.</string>
+    <string name="now_playing">Nummer op de radio tonen</string>
+    <string name="now_playing_desc">Titel, artiest en albumhoes</string>
+    <string name="call_audio">Stil bij gesprekken</string>
+    <string name="call_audio_desc">Geeft ook de microfoon vrij</string>
+    <string name="call_screen">Kaart tonen bij gesprekken</string>
+    <string name="call_screen_desc">Sommige radio’s tonen toch hun telefoon-app</string>
+    <string name="speed_level">Luider op snelheid</string>
+    <string name="speed_level_desc">Via de gps van de radio</string>
+    <string name="mic_source">Bron</string>
+    <string name="mic_source_desc">Probeer een andere als de assistent je niet hoort.</string>
+    <string name="source_speech">Spraak</string>
+    <string name="source_mic">Mic</string>
+    <string name="source_voice">Spraakchat</string>
+    <string name="echo_cancel">Echo verwijderen</string>
+    <string name="noise_suppress">Ruis verminderen</string>
+    <string name="auto_gain">Niveau aanpassen</string>
+    <string name="mic_effect_desc">Deze gebruiken de geluidsverwerking van de radio, als die er is. Zet ze uit als je stem vervormd klinkt.</string>
+</resources>

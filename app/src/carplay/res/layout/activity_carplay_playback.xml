@@ -1,83 +1,81 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<!-- The picture fills the display. The texts let touches through to it. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_launcher"
-    android:baselineAligned="false"
-    android:orientation="horizontal"
-    android:padding="@dimen/page_pad">
+    android:background="@android:color/black">
 
-    <ScrollView
-        android:layout_width="0dp"
+    <FrameLayout
+        android:id="@+id/stage"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent" />
+
+    <FrameLayout
+        android:id="@+id/root"
+        android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_marginRight="@dimen/page_pad"
-        android:layout_weight="1">
+        android:padding="@dimen/scene_top">
 
         <LinearLayout
-            android:layout_width="match_parent"
+            android:layout_width="@dimen/scene_side"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
-
-            <me.ri3d.openauto.ui.BarlowText
-                android:id="@+id/close"
-                android:layout_width="wrap_content"
-                android:layout_height="@dimen/back_h"
-                android:background="@drawable/bg_back"
-                android:focusable="true"
-                android:gravity="center"
-                android:paddingLeft="@dimen/panel_pad"
-                android:paddingRight="@dimen/panel_pad"
-                android:text="@string/back"
-                android:textColor="@color/fg"
-                android:textSize="@dimen/seg_text"
-                app:font="semibold" />
+            android:background="@drawable/bg_glass"
+            android:orientation="vertical"
+            android:padding="@dimen/scene_option_pad">
 
             <me.ri3d.openauto.ui.BarlowText
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/page_pad"
                 android:text="@string/carplay_trial_title"
                 android:textColor="@color/fg"
-                android:textSize="@dimen/wordmark"
+                android:textSize="@dimen/scene_option_title"
                 app:font="semibold" />
 
             <me.ri3d.openauto.ui.BarlowText
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/gap_v"
                 android:text="@string/carplay_trial_instructions"
-                android:textColor="@color/muted"
-                android:textSize="@dimen/row_desc"
+                android:textColor="@color/soft"
+                android:textSize="@dimen/scene_option_note"
                 app:font="medium" />
-
-            <me.ri3d.openauto.ui.BarlowText
-                android:id="@+id/carplay_trial_video"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/page_pad"
-                android:text="@string/trial_start"
-                android:textColor="@color/accent"
-                android:textSize="@dimen/seg_text"
-                app:font="semibold" />
 
             <me.ri3d.openauto.ui.BarlowText
                 android:id="@+id/carplay_trial_touch"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/gap_v"
+                android:layout_marginTop="@dimen/scene_gap"
                 android:text="@string/carplay_trial_wait_touch"
                 android:textColor="@color/fg"
-                android:textSize="@dimen/seg_text"
-                app:font="medium" />
+                android:textSize="@dimen/scene_option_note"
+                app:font="semibold" />
         </LinearLayout>
-    </ScrollView>
 
-    <FrameLayout
-        android:id="@+id/stage"
-        android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:layout_weight="2"
-        android:background="@drawable/bg_panel" />
-</LinearLayout>
+        <me.ri3d.openauto.ui.BarlowText
+            android:id="@+id/close"
+            android:layout_width="wrap_content"
+            android:layout_height="@dimen/scene_header"
+            android:layout_gravity="top|right"
+            android:focusable="true"
+            android:gravity="center"
+            android:minWidth="96dp"
+            android:paddingLeft="@dimen/scene_option_pad"
+            android:paddingRight="@dimen/scene_option_pad"
+            android:text="@string/setup_close"
+            android:textColor="@color/fg"
+            android:textSize="@dimen/scene_button_text"
+            app:font="semibold" />
+
+        <me.ri3d.openauto.ui.BarlowText
+            android:id="@+id/carplay_trial_video"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|right"
+            android:background="@drawable/bg_glass"
+            android:padding="@dimen/scene_option_pad"
+            android:text="@string/trial_start"
+            android:textColor="@color/fg"
+            android:textSize="@dimen/scene_option_note"
+            app:font="medium" />
+    </FrameLayout>
+</FrameLayout>

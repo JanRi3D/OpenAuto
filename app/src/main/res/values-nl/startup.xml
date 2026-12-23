@@ -1,0 +1,23 @@
+<resources>
+    <string name="direct_failed">Wi-Fi Direct is niet beschikbaar. Controleer wifi en locatie, of reset de expertinstellingen onder “Algemeen” om de hotspot te gebruiken.</string>
+    <string name="auto_network">Netwerk</string>
+    <string name="auto_network_desc">Hiermee verbindt je telefoon tijdens het koppelen. Wi-Fi Direct kan de wifiverbinding van de radio verbreken.</string>
+    <string name="hosted_ap">Hotspot</string>
+    <string name="direct_unavailable">Deze radio meldt geen ondersteuning voor Wi-Fi Direct.</string>
+    <string name="prefer_5">Voorkeur voor 5 GHz</string>
+    <string name="prefer_5_desc">Vraagt eerst om 5 GHz. Lukt dat niet, dan kiest Android.</string>
+    <string name="boot_start">Als de radio start</string>
+    <string name="wake_start">Als het scherm aangaat</string>
+    <string name="wake_desc">Als OpenAuto nog draait</string>
+    <string name="boot_desc">Soms vraagt Android eerst om een tik</string>
+    <string name="trigger_bt">OpenAuto openen als deze telefoon verbindt</string>
+    <string name="trigger_wifi">Als de radio met deze wifi verbindt</string>
+    <string name="trigger_hint">Onthoudt het huidige netwerk</string>
+    <string name="trigger_unknown">Verbind eerst met wifi en zet locatie aan.</string>
+    <string name="trigger_tap">Tik om OpenAuto te openen</string>
+    <string name="switch_phone">Van telefoon wisselen</string>
+    <string name="forget_all">Alle adressen vergeten</string>
+    <string name="forget_all_desc">Je moet ze daarna opnieuw invoeren of zoeken. Via Bluetooth gekoppelde telefoons blijven.</string>
+    <string name="start_access">Automatisch openen toestaan</string>
+    <string name="start_desc">Anders toont Android alleen een melding</string>
+</resources>

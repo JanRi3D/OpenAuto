@@ -3,38 +3,45 @@ package me.ri3d.openauto.carplay
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.bluetooth.BluetoothAdapter
-import android.content.ActivityNotFoundException
-import android.content.ContentResolver
 import android.content.Intent
 import android.hardware.usb.UsbDevice
-import android.net.Uri
 import android.net.VpnService
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Bundle
 import android.text.InputType
-import android.view.*
-import android.widget.*
+import android.view.Gravity
+import android.view.MotionEvent
+import android.view.View
+import android.view.WindowManager
+import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import android.widget.TextView
+import me.ri3d.openauto.BluetoothScreen
 import me.ri3d.openauto.ConnectionManager
 import me.ri3d.openauto.LocalizedActivity
 import me.ri3d.openauto.Perms
 import me.ri3d.openauto.R
-import me.ri3d.openauto.carplay.auth.LocalMfiAuthenticator
+import me.ri3d.openauto.SettingsActivity
 import me.ri3d.openauto.carplay.media.TouchContacts
+import me.ri3d.openauto.settings.PairedPhones
 import me.ri3d.openauto.settings.Prefs
-import me.ri3d.openauto.ui.BarlowText
+import me.ri3d.openauto.settings.Rows
 import me.ri3d.openauto.ui.BackGesture
 import me.ri3d.openauto.ui.Dialogs
 import me.ri3d.openauto.ui.Fonts
+import me.ri3d.openauto.ui.IconView
 import me.ri3d.openauto.ui.Insets
+import me.ri3d.openauto.ui.ScenePage
+import me.ri3d.openauto.ui.Skin
 
-/** The setup panel overlays the actual projection surface until the first decoded frame. */
+/** The guide covers the actual projection surface until the first decoded frame. */
 class CarPlayActivity : LocalizedActivity(), CarPlayManager.Listener {
     companion object {
         private const val WIRED_PHONE = "wired_phone"
-        private const val CERTIFICATE_URI = "certificate_uri"
-        private const val PICK_CERTIFICATE = 1003
-        private const val PICK_KEY = 1004
+        private const val WIRELESS = "wireless"
+        private const val VPN_CONSENT = 1002
 
         /** A tap on CarPlay opens setup. A recognised USB phone goes straight to the wired flow. */
         @JvmStatic fun open(from: Activity, wiredPhone: UsbDevice?): Boolean {
@@ -54,22 +61,24 @@ class CarPlayActivity : LocalizedActivity(), CarPlayManager.Listener {
     private lateinit var manager: CarPlayManager
     private lateinit var stage: FrameLayout
     private lateinit var output: ReceiverSurface
+    private lateinit var page: ScenePage
+    private lateinit var corner: View
     private val surfaceView get() = output.view
     private var started = false
-    private lateinit var setup: ScrollView
-    private lateinit var status: TextView
-    private lateinit var importRow: View
-    private lateinit var modes: View
-    private lateinit var disconnect: View
-    private val idleControls = mutableListOf<View>()
     private val contacts = TouchContacts()
     private var contentWidth = 1
     private var contentHeight = 1
     private var pendingWireless = false
     private var wiredPhone: String? = null
-    private var certificateUri: Uri? = null
-    private var importing = false
-    private var importResult = 0
+
+    // The Wi-Fi page and what has been entered on it. The password is never stored.
+    private var wireless = false
+    private var phone: String? = null
+    private var hotspot = false
+    private var network = ""
+    private var networkField: EditText? = null
+    private var passwordField: EditText? = null
+    private var progress: TextView? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -85,18 +94,24 @@ class CarPlayActivity : LocalizedActivity(), CarPlayManager.Listener {
         stage.addView(surfaceView, FrameLayout.LayoutParams(-1, -1))
         surfaceView.setOnTouchListener { _, event -> onTouch(event) }
         stage.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> layoutVideo() }
-        findViewById<View>(R.id.close).setOnClickListener { manager.stop(); finish() }
-        findViewById<View>(R.id.status).visibility = View.GONE
-        buildSetup()
-        certificateUri = savedInstanceState?.getString(CERTIFICATE_URI)?.let(Uri::parse)
+        page = findViewById(R.id.page)
+        page.setSkin(Skin.NIGHT)
+        Insets.fit(page)
+        corner = findViewById(R.id.quick_corner)
+        (corner as FrameLayout).addView(Dialogs.handle(this, IconView.CLOSE, R.string.cp_stop) { leave() })
         if (savedInstanceState == null) wiredPhone = intent.getStringExtra(WIRED_PHONE)
-        BackGesture.register(this) { manager.stop(); finish() }
+        wireless = savedInstanceState?.getBoolean(WIRELESS) ?: false
+        phone = manager.settings.getString("phone", null)
+        hotspot = manager.settings.getBoolean("hotspot", false)
+        network = currentNetwork()
+        BackGesture.register(this) { back() }
     }
+
+    override fun followsSize() = !manager.busy && !manager.projecting && wiredPhone == null
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
-        // Android may recreate the activity while the second file picker is open.
-        certificateUri?.let { outState.putString(CERTIFICATE_URI, it.toString()) }
+        outState.putBoolean(WIRELESS, wireless)
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -106,6 +121,8 @@ class CarPlayActivity : LocalizedActivity(), CarPlayManager.Listener {
 
     override fun onResume() {
         super.onResume()
+        page.forget() // a phone may have been paired, or the certificate added
+        onCarPlayChanged()
         // Wait for the stage dimensions and consume the attachment only once, including
         // when Android returns from microphone permission or VPN consent.
         if (wiredPhone != null) stage.post {
@@ -119,230 +136,183 @@ class CarPlayActivity : LocalizedActivity(), CarPlayManager.Listener {
         }
     }
 
-    private fun buildSetup() {
-        setup = ScrollView(this).apply {
-            setBackgroundResource(R.drawable.bg_launcher)
-            isFillViewport = true
-        }
-        val box = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER
-            setPadding(dp(18), dp(12), dp(18), dp(14))
-        }
-        setup.addView(box)
-        fun add(view: View, top: Int = 0) {
-            val width = minOf(resources.displayMetrics.widthPixels - dp(36), dp(710))
-            box.addView(view, LinearLayout.LayoutParams(width, -2).apply { topMargin = dp(top) })
-        }
-        fun label(id: Int, size: Float, color: Int = R.color.fg) = BarlowText(this).apply {
-            setText(id)
-            textSize = size
-            setFont(if (size >= 18f) Fonts.SEMIBOLD else Fonts.MEDIUM)
-            setTextColor(resources.getColor(color))
-        }
-        fun row() = LinearLayout(this).also { add(it, 9) }
-        fun action(parent: LinearLayout, title: Int, accent: Boolean = false,
-                   idleOnly: Boolean = true, run: () -> Unit): View {
-            val button = label(title, 17f, if (accent) R.color.on_accent else R.color.fg)
-            button.gravity = Gravity.CENTER
-            button.isFocusable = true
-            button.setBackgroundResource(if (accent) R.drawable.bg_tile_accent else R.drawable.bg_tile)
-            button.setOnClickListener { run() }
-            parent.addView(button, LinearLayout.LayoutParams(0, dp(54), 1f).apply {
-                if (parent.childCount > 0) leftMargin = dp(10)
-            })
-            if (idleOnly) idleControls.add(button)
-            return button
-        }
+    // ---- pages ---------------------------------------------------------------------------------
 
-        add(label(R.string.cp_title, 28f))
-        status = label(R.string.cp_no_identity, 16f, R.color.muted)
-        status.maxLines = 3
-        add(status, 3)
-        importRow = row().also {
-            action(it, R.string.cp_import_identity, accent = true) { promptForIdentityFile() }
+    override fun onCarPlayChanged() {
+        page.visibility = if (manager.projecting) View.GONE else View.VISIBLE
+        corner.visibility = if (manager.projecting) View.VISIBLE else View.GONE
+        if (!manager.projecting) when {
+            manager.busy -> connecting()
+            wireless -> wirelessPage()
+            else -> guide()
         }
-        modes = row().also {
-            action(it, R.string.cp_usb) { requestConnection(false) }
-            action(it, R.string.wireless) { requestConnection(true) }
+        layoutVideo()
+    }
+
+    private fun connecting() {
+        if (page.begin("connecting")) {
+            page.header(getText(R.string.cp_title)) { back() }
+            page.heroInMiddle(true)
+            page.hero(null, getText(R.string.cp_connecting), null)
+            page.rise(ScenePage.HIGH / 3f)
+            page.waiting(getText(R.string.cp_unlocked), null)
+            page.heading(getText(R.string.cp_log))
+            progress = page.note("")
+            page.space()
+            page.small(R.string.cp_stop) { manager.stop() }
         }
-        add(label(R.string.cp_testing, 20f), 18)
-        add(label(R.string.cp_trial_hint, 15f, R.color.muted), 2)
-        val local = row()
-        action(local, R.string.cp_play) {
+        progress?.text = manager.logLines().takeLast(6).joinToString("\n")
+    }
+
+    private fun guide() {
+        val ready = CarPlayIdentityStore(this).provisioned()
+        val last = if (manager.logLines().isEmpty()) null else manager.status
+        if (!page.begin("guide", ready, last)) return
+        page.header(getText(R.string.cp_title)) { back() }
+        page.button(-1, R.string.settings) { settings() }
+        page.button(-1, R.string.setup_close) { finish() }
+        page.heroInMiddle(true)
+        page.hero(null, getText(R.string.cp_guide), last)
+        page.rise(ScenePage.LOW)
+        if (!ready) {
+            page.main(-1, getText(R.string.guide_iphone_main), null) { settings() }
+            page.text(getText(R.string.cp_no_identity))
+            return
+        }
+        page.main(IconView.USB, getText(R.string.home_cable), getText(R.string.cp_usb_note)) { requestConnection(false) }
+        page.heading(getText(R.string.cp_other))
+        page.option(IconView.WIFI, getText(R.string.wireless), getText(R.string.cp_wifi_note)) { requestConnection(true) }
+        page.option(IconView.TOUCH, getText(R.string.cp_play), getText(R.string.cp_without)) {
             startActivity(Intent(this, CarPlayPlaybackActivity::class.java))
         }
-        action(local, R.string.cp_check) {
+        page.option(IconView.ACTIVITY, getText(R.string.cp_check), getText(R.string.cp_without)) {
             startActivity(Intent(this, CarPlayCheckActivity::class.java))
         }
-        val controls = row()
-        action(controls, R.string.cp_log, idleOnly = false) {
-            val log = manager.logLines().joinToString("\n").ifBlank { getString(R.string.cp_empty) }
-            Dialogs.info(this, getString(R.string.cp_log), log)
+    }
+
+    private fun wirelessPage() {
+        val paired = PairedPhones(this)
+        val addresses = paired.addresses()
+        if (phone !in addresses) phone = null
+        if (!page.begin("wireless", phone, hotspot, paired.names())) return
+        page.header(getText(R.string.cp_wifi_title)) { back() }
+        page.rise(ScenePage.LOW)
+        if (addresses.isEmpty()) {
+            page.heroInMiddle(true)
+            page.hero(null, getText(R.string.guide_pair), null)
+            page.main(IconView.BLUETOOTH, getText(R.string.guide_pair_open), null) { BluetoothScreen.SETTINGS.open(this) }
+            page.button(-1, R.string.setup_close) { finish() }
+            page.text(getText(R.string.cp_bluetooth))
+            return
         }
-        disconnect = action(controls, R.string.cp_stop, idleOnly = false) { manager.stop() }
-        stage.addView(setup, FrameLayout.LayoutParams(-1, -1))
-        Insets.fit(setup)
-    }
-
-    private fun promptForIdentityFile(certificate: Uri? = null) {
-        if (manager.busy || importing || isFinishing) return
-        val first = certificate == null
-        Dialogs.builder(this, if (first) R.string.cp_certificate_title else R.string.cp_key_title)
-            .setMessage(if (first) R.string.cp_certificate_hint else R.string.cp_key_hint)
-            .setNegativeButton(R.string.cancel, null)
-            .setPositiveButton(if (first) R.string.cp_pick_certificate else R.string.cp_pick_key) { _, _ ->
-                val picker = Intent(Intent.ACTION_GET_CONTENT).apply {
-                    addCategory(Intent.CATEGORY_OPENABLE)
-                    type = "*/*" // File managers often report both files as opaque binary data.
-                    putExtra(Intent.EXTRA_LOCAL_ONLY, true)
-                }
-                certificateUri = certificate
-                try {
-                    startActivityForResult(picker, if (first) PICK_CERTIFICATE else PICK_KEY)
-                } catch (_: ActivityNotFoundException) {
-                    certificateUri = null
-                    showImportResult(R.string.cp_no_picker)
-                } catch (_: SecurityException) {
-                    certificateUri = null
-                    showImportResult(R.string.cp_import_read_error)
-                }
-            }.show()
-    }
-
-    private fun identityFileSelected(requestCode: Int, resultCode: Int, data: Intent?) {
-        val certificate = certificateUri
-        certificateUri = null
-        if (resultCode != RESULT_OK || manager.busy || importing || isFinishing) return
-        val uri = data?.data
-        if (uri == null || uri.scheme != ContentResolver.SCHEME_CONTENT || uri.authority.isNullOrEmpty()) {
-            showImportResult(R.string.cp_import_read_error)
-        } else if (requestCode == PICK_CERTIFICATE) {
-            promptForIdentityFile(uri)
-        } else if (certificate == null || certificate == uri) {
-            showImportResult(R.string.cp_import_invalid)
+        val gap = resources.getDimensionPixelSize(R.dimen.scene_gap)
+        val phones = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        phones.addView(page.label(getText(R.string.cp_which), Fonts.SEMIBOLD, R.dimen.scene_title, page.skin().fg))
+        for (address in addresses) {
+            phones.addView(page.choice(IconView.PHONE, paired.label(address), getString(R.string.cp_ends, address.takeLast(5)),
+                address == phone) { keep(); phone = address; wirelessPage() },
+                LinearLayout.LayoutParams(-1, -2).apply { topMargin = gap })
+        }
+        page.hero(null, null, null)
+        page.over(phones)
+        page.main(IconView.WIFI, getText(R.string.connect), null) { connectWireless() }
+        page.compact()
+        page.add(Rows.toggle(this, getText(R.string.cp_hotspot), getText(R.string.cp_hotspot_note), hotspot, null) {
+            keep()
+            hotspot = it == 1
+            page.post { wirelessPage() }
+        }, -2, 0f)
+        // Android 8+ chooses its own local hotspot name and password.
+        if (hotspot && Build.VERSION.SDK_INT >= 26) {
+            networkField = null
+            passwordField = null
         } else {
-            importIdentity(certificate, uri)
+            networkField = page.field(getText(R.string.cp_ssid), network)
+            passwordField = page.field(getText(R.string.cp_password), "").apply {
+                inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
+                typeface = Fonts.get(this@CarPlayActivity, Fonts.MEDIUM)
+                isSaveEnabled = false
+            }
+            if (!hotspot) page.note(getText(R.string.cp_network))
+        }
+        page.space()
+        page.small(R.string.cp_pair_more) { keep(); BluetoothScreen.SETTINGS.open(this) }
+    }
+
+    /** Typed text survives rebuilding the page. */
+    private fun keep() {
+        networkField?.let { network = it.text.toString() }
+    }
+
+    @Suppress("DEPRECATION")
+    private fun currentNetwork(): String {
+        val wifi = applicationContext.getSystemService(WIFI_SERVICE) as? WifiManager
+        val name = runCatching { wifi?.connectionInfo?.ssid?.trim('"') }.getOrNull()
+        return name?.takeUnless { it == "<unknown ssid>" } ?: "OpenAuto"
+    }
+
+    private fun settings() {
+        startActivity(Intent(this, SettingsActivity::class.java)
+            .putExtra(SettingsActivity.EXTRA_CATEGORY, SettingsActivity.CARPLAY))
+    }
+
+    private fun back() {
+        if (wireless && !manager.busy) {
+            wireless = false
+            onCarPlayChanged()
+        } else {
+            manager.stop()
+            finish()
         }
     }
 
-    private fun importIdentity(certificate: Uri, key: Uri) {
-        importing = true
-        onCarPlayChanged()
-        val store = CarPlayIdentityStore(applicationContext)
-        Thread({
-            val result = try {
-                store.importIdentity(certificate, key)
-                R.string.cp_import_success
-            } catch (e: LocalMfiAuthenticator.IdentityException) {
-                when (e.reason) {
-                    LocalMfiAuthenticator.Reason.MISMATCHED -> R.string.cp_import_mismatch
-                    LocalMfiAuthenticator.Reason.LENGTH -> R.string.cp_import_size
-                    else -> R.string.cp_import_invalid
-                }
-            } catch (_: Exception) {
-                // Provider errors can contain private paths or file contents.
-                R.string.cp_import_read_error
-            }
-            runOnUiThread {
-                importing = false
-                showImportResult(result)
-            }
-        }, "carplay-identity-import").start()
+    /** The button over the picture. CarPlay may keep running while the dashboard is open. */
+    private fun leave() {
+        Dialogs.box(this, R.string.cp_title)
+            .button(R.string.cp_stop, Dialogs.PLAIN) { manager.stop(); finish() }
+            .button(R.string.to_dashboard, Dialogs.SAFE) { finish() }
+            .show()
     }
 
-    private fun showImportResult(message: Int) {
-        importResult = message
-        if (!started || isFinishing) return
-        importResult = 0
-        onCarPlayChanged()
-        Dialogs.info(this, getString(R.string.cp_import_identity), getString(message))
-    }
+    // ---- connecting ----------------------------------------------------------------------------
 
     private fun requestConnection(wireless: Boolean) {
-        if (manager.busy || importing) return
+        if (manager.busy) return
         if (!CarPlayIdentityStore(this).provisioned()) {
-            promptForIdentityFile()
+            settings()
             return
         }
         pendingWireless = wireless
         when {
             wireless && !Perms.hasBluetooth(this) -> Perms.requestBluetooth(this)
             Prefs(this).mic() && !Perms.hasMic(this) -> Perms.requestMic(this)
-            wireless -> wirelessOptions()
-            else -> connectWired()
+            else -> permitted()
         }
     }
 
-    @SuppressLint("MissingPermission") // requestConnection checks the paired device permission first.
-    @Suppress("DEPRECATION")
-    private fun wirelessOptions() {
-        val devices = runCatching {
-            BluetoothAdapter.getDefaultAdapter()?.bondedDevices.orEmpty().sortedBy { it.name ?: it.address }
-        }.getOrDefault(emptyList())
-        if (devices.isEmpty()) {
-            Dialogs.info(this, getString(R.string.wireless), getString(R.string.cp_bluetooth))
+    private fun permitted() {
+        wireless = pendingWireless
+        if (wireless) onCarPlayChanged() else connectWired()
+    }
+
+    private fun connectWireless() {
+        val address = phone
+        if (address == null) {
+            Dialogs.info(this, getString(R.string.cp_wifi_title), getString(R.string.cp_pick_first))
             return
         }
-        val form = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), 0, dp(20), dp(10))
+        if (hotspot && !Perms.hasHotspot(this)) {
+            Perms.requestHotspot(this)
+            return
         }
-        val saved = manager.settings.getString("phone", null)
-        val phones = Spinner(this).apply {
-            adapter = ArrayAdapter(this@CarPlayActivity, android.R.layout.simple_spinner_dropdown_item,
-                listOf(getString(R.string.cp_select_phone)) +
-                    devices.map { (it.name ?: "Bluetooth") + " · " + it.address.takeLast(5) })
-            setSelection(devices.indexOfFirst { it.address == saved } + 1)
-        }
-        val hotspot = CheckBox(this).apply {
-            setText(R.string.cp_hotspot)
-            isChecked = manager.settings.getBoolean("hotspot", false)
-        }
-        val wifi = applicationContext.getSystemService(WIFI_SERVICE) as? WifiManager
-        val current = runCatching { wifi?.connectionInfo?.ssid?.trim('"') }.getOrNull()
-        val ssid = EditText(this).apply {
-            setHint(R.string.cp_ssid)
-            isSingleLine = true
-            setText(current?.takeUnless { it == "<unknown ssid>" } ?: "OpenAuto")
-        }
-        val password = EditText(this).apply {
-            setHint(R.string.cp_password)
-            isSingleLine = true
-            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
-            isSaveEnabled = false
-        }
-        fun networkFields() {
-            val show = !hotspot.isChecked || Build.VERSION.SDK_INT < 26
-            ssid.visibility = if (show) View.VISIBLE else View.GONE
-            password.visibility = ssid.visibility
-        }
-        hotspot.setOnCheckedChangeListener { _, _ -> networkFields() }
-        networkFields()
-        for (v in listOf(phones, hotspot, ssid, password)) form.addView(v)
-        form.addView(BarlowText(this).apply { setText(R.string.cp_network) })
-        val dialog = Dialogs.builder(this, R.string.wireless)
-            .setView(ScrollView(this).apply { addView(form) })
-            .setNegativeButton(R.string.cancel, null).setPositiveButton(R.string.connect, null).show()
-        dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener {
-            val phone = devices.getOrNull(phones.selectedItemPosition - 1)
-            if (phone == null) {
-                phones.performClick()
-                return@setOnClickListener
-            }
-            if (hotspot.isChecked && !Perms.hasHotspot(this)) {
-                Perms.requestHotspot(this)
-                return@setOnClickListener
-            }
-            try {
-                manager.startWireless(ssid.text.toString(), password.text.toString(), phone.address,
-                    hotspot.isChecked, stage.width, stage.height)
-                manager.settings.edit().putString("phone", phone.address).putBoolean("hotspot", hotspot.isChecked).apply()
-                password.text.clear()
-                dialog.dismiss()
-            } catch (e: IllegalArgumentException) {
-                Dialogs.info(this, getString(R.string.wireless), e.message)
-            }
+        keep()
+        try {
+            manager.startWireless(network, passwordField?.text?.toString().orEmpty(), address, hotspot, stage.width, stage.height)
+            manager.settings.edit().putString("phone", address).putBoolean("hotspot", hotspot).apply()
+            passwordField?.text?.clear()
+            wireless = false // after a failure the guide says what went wrong
+        } catch (e: IllegalArgumentException) {
+            Dialogs.info(this, getString(R.string.cp_wifi_title), e.message)
         }
     }
 
@@ -350,40 +320,35 @@ class CarPlayActivity : LocalizedActivity(), CarPlayManager.Listener {
         try {
             val consent = VpnService.prepare(this)
             if (consent == null) manager.startWired(stage.width, stage.height)
-            else startActivityForResult(consent, 1002)
+            else startActivityForResult(consent, VPN_CONSENT)
         } catch (_: RuntimeException) {
-            Dialogs.info(this, getString(R.string.cp_usb), getString(R.string.cp_vpn))
+            Dialogs.info(this, getString(R.string.home_cable), getString(R.string.cp_vpn))
         }
     }
 
     @Deprecated("Platform callback retained for API 16")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        when (requestCode) {
-            1002 -> if (resultCode == RESULT_OK) manager.startWired(stage.width, stage.height)
-            PICK_CERTIFICATE, PICK_KEY -> identityFileSelected(requestCode, resultCode, data)
-        }
+        if (requestCode == VPN_CONSENT && resultCode == RESULT_OK) manager.startWired(stage.width, stage.height)
     }
 
     override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, results: IntArray) {
         super.onRequestPermissionsResult(code, permissions, results)
         if (code == Perms.REQ_BT && Perms.hasBluetooth(this)) requestConnection(true)
-        if (code == Perms.REQ_MIC) {
-            // Voice input is optional. Playback still works if the user declines.
-            if (pendingWireless) wirelessOptions() else connectWired()
-        }
+        // Voice input is optional. Playback still works if the user declines.
+        if (code == Perms.REQ_MIC) permitted()
     }
 
     override fun onStart() {
         super.onStart()
         started = true
         manager.addListener(this)
-        if (importResult != 0) showImportResult(importResult)
         output.surface?.let { manager.setSurface(it) }
     }
 
     override fun onStop() {
         started = false
+        keep()
         manager.touch(contacts.release())
         manager.setSurface(null)
         manager.removeListener(this)
@@ -394,23 +359,6 @@ class CarPlayActivity : LocalizedActivity(), CarPlayManager.Listener {
         super.onWindowFocusChanged(hasFocus)
         if (!hasFocus && ::manager.isInitialized) manager.touch(contacts.release())
         if (hasFocus) Insets.systemBars(window)
-    }
-
-    override fun onCarPlayChanged() {
-        val needsIdentity = !manager.busy && !CarPlayIdentityStore(this).provisioned()
-        importRow.visibility = if (needsIdentity) View.VISIBLE else View.GONE
-        modes.visibility = if (needsIdentity) View.GONE else View.VISIBLE
-        status.text = when {
-            importing -> getString(R.string.cp_importing)
-            needsIdentity -> getString(R.string.cp_no_identity)
-            manager.logLines().isEmpty() -> getString(R.string.cp_setup)
-            else -> manager.status
-        }
-        setup.visibility = if (manager.projecting) View.GONE else View.VISIBLE
-        val idle = !manager.busy && !importing
-        idleControls.forEach { it.isEnabled = idle; it.alpha = if (idle) 1f else .45f }
-        disconnect.visibility = if (manager.busy) View.VISIBLE else View.GONE
-        layoutVideo()
     }
 
     private fun layoutVideo() {
@@ -432,6 +380,5 @@ class CarPlayActivity : LocalizedActivity(), CarPlayManager.Listener {
     }
     @Deprecated("Platform callback retained for API 16")
     @SuppressLint("GestureBackNavigation") // API33+ gesture callback registered separately; older radios use Back.
-    override fun onBackPressed(){manager.stop();super.onBackPressed()}
-    private fun dp(value:Int)=(value*resources.displayMetrics.density+0.5f).toInt()
+    override fun onBackPressed() = back()
 }

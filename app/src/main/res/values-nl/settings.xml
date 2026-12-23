@@ -1,0 +1,24 @@
+<resources>
+    <string name="expert_button">Expert</string>
+    <string name="expert_title">Expertinstellingen</string>
+    <string name="expert_lock">Vergrendelen</string>
+    <string name="expert_warning_title">Dit is op eigen risico.</string>
+    <string name="expert_warning">Deze instellingen kunnen beeld, geluid of het koppelen verstoren. Werkt er iets niet meer? Reset dan de expertinstellingen en verbind je telefoon opnieuw.</string>
+    <string name="expert_code">Voer de viercijferige code in</string>
+    <string name="expert_wrong">Dat is niet de code</string>
+    <string name="expert_digits">%1$d van 4 cijfers ingevoerd</string>
+    <string name="expert_notice">Deze instellingen kunnen beeld, geluid of het koppelen verstoren. Verbind je telefoon na een wijziging opnieuw.</string>
+    <string name="expert_defaults">Resetten</string>
+    <string name="expert_defaults_desc">Je opgeslagen telefoons en andere instellingen blijven bewaard.</string>
+    <string name="expert_reset_done">Expertinstellingen gereset. Verbind je telefoon opnieuw.</string>
+    <string name="reset_confirm">Dit verwijdert alle opgeslagen telefoons en zet elke instelling terug op de standaardwaarde. Je kunt dit niet ongedaan maken.</string>
+    <string name="group_start">OpenAuto automatisch openen</string>
+    <string name="group_look">Uiterlijk</string>
+    <string name="group_levels">Volume</string>
+    <string name="group_system">Met de radio</string>
+    <string name="group_buttons">Knoppen</string>
+    <string name="group_gestures">Gebaren</string>
+    <string name="group_wheel">Draaiknop</string>
+    <string name="group_phone">Telefoons</string>
+    <string name="group_wifi">Verbinden via wifi met</string>
+</resources>

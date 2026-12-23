@@ -32,9 +32,12 @@ public class StreamStatsTest {
 
     @Test public void ratesArePerIntervalAndResetAcrossSessions() {
         StreamStats.Meter meter = new StreamStats.Meter();
-        meter.sample(10, 4, 800);
-        assertTrue(meter.sample(1010, 34, 1000800).contains("30.0 fps"));
-        assertTrue(meter.sample(1510, 49, 1500800).contains("8.0 Mbps"));
-        assertTrue(meter.sample(2010, 49, 1500800).contains("0.0 fps"));
+        assertFalse(meter.sample(10, 4, 800));
+        assertTrue(meter.sample(1010, 34, 1000800));
+        assertEquals("30.0", meter.fps());
+        assertTrue(meter.sample(1510, 49, 1500800));
+        assertEquals("8.0", meter.rate());
+        assertTrue(meter.sample(2010, 49, 1500800));
+        assertEquals("0.0", meter.fps());
     }
 }

@@ -1,11 +1,11 @@
 <resources>
-    <string name="wifi_codec">Videocodec für WLAN</string>
-    <string name="wifi_codec_desc">H.265 erfordert ein kompatibles Smartphone und Radio. Bleibt das Bild aus, versucht OpenAuto einmal H.264.</string>
+    <string name="wifi_codec">Codec über WLAN</string>
+    <string name="wifi_codec_desc">H.265 müssen Smartphone und Radio können. OpenAuto wechselt einmal zu H.264 zurück.</string>
     <string name="no_hevc">Kein H.265-Decoder verfügbar</string>
-    <string name="auto_quality">Adaptive WLAN-Qualität</string>
-    <string name="auto_quality_desc">Bei schwachem Empfang oder 2,4 GHz auf 720p mit 30 fps begrenzen und ab Android 5 AAC anfordern. Nach wiederholten Aussetzern sinkt die Qualität bei der nächsten Verbindung.</string>
-    <string name="wifi_report">Letzte WLAN-Sitzung · Zum Teilen antippen</string>
+    <string name="auto_quality">Bildqualität senken</string>
+    <string name="auto_quality_desc">Höchstens 720p und 30 fps</string>
+    <string name="wifi_report">Letzte Fahrt mit WLAN</string>
     <string name="backoff_active">Wiederholte Aussetzer. Die nächste Verbindung nutzt reduzierte Einstellungen. Ein stärkeres 5-GHz-Netz kann helfen.</string>
-    <string name="backoff_hint">Wiederholte Aussetzer. Adaptive WLAN-Qualität ausprobieren.</string>
+    <string name="backoff_hint">Wiederholte Aussetzer. Schalte „Bildqualität senken“ ein.</string>
     <string name="health_stable">Keine wiederholten Tonaussetzer oder Decoder-Neustarts erkannt.</string>
 </resources>

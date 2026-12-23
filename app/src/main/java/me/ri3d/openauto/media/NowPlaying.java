@@ -20,10 +20,21 @@ public final class NowPlaying {
     private final MediaSession session;
     private final HandlerThread worker = new HandlerThread("album-art");
     private final Handler images, ui = new Handler(Looper.getMainLooper());
+    private final Runnable changed;
     private int revision;
     private boolean closed;
+    private String title, artist;
+    private Bitmap art;
+    private boolean playing;
 
-    public NowPlaying(Context app, Controls controls) {
+    /** For the dashboard. All of it is only used on the main thread. */
+    public String title() { return title; }
+    public String artist() { return artist; }
+    public Bitmap art() { return art; }
+    public boolean playing() { return playing; }
+
+    public NowPlaying(Context app, Controls controls, Runnable changed) {
+        this.changed = changed;
         session = new MediaSession(app, "OpenAuto");
         session.setCallback(new MediaSession.Callback() {
             @Override public void onPlay() { controls.send(Wire.BTN_PLAY); }
@@ -46,10 +57,18 @@ public final class NowPlaying {
                         | PlaybackState.ACTION_SKIP_TO_NEXT | PlaybackState.ACTION_SKIP_TO_PREVIOUS)
                 .setState(target, positionMs, state == 2 ? 1f : 0f).build());
         session.setActive(state == 2 || state == 3);
+        if (playing != (state == 2)) {
+            playing = state == 2;
+            changed.run();
+        }
     }
 
     public void track(String title, String artist, String album, byte[] art) {
         int id = ++revision;
+        this.title = title;
+        this.artist = artist;
+        this.art = null;
+        changed.run();
         images.removeCallbacksAndMessages(null);
         MediaMetadata.Builder metadata = new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, title)
                 .putString(MediaMetadata.METADATA_KEY_ARTIST, artist).putString(MediaMetadata.METADATA_KEY_ALBUM, album);
@@ -66,7 +85,10 @@ public final class NowPlaying {
             options.inJustDecodeBounds = false;
             Bitmap bitmap = BitmapFactory.decodeByteArray(art, 0, art.length, options);
             if (bitmap != null) ui.post(() -> {
-                if (!closed && revision == id) session.setMetadata(metadata.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, bitmap).build());
+                if (closed || revision != id) return;
+                session.setMetadata(metadata.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, bitmap).build());
+                this.art = bitmap;
+                changed.run();
             });
         });
     }

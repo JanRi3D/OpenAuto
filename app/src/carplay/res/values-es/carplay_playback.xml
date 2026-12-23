@@ -1,0 +1,9 @@
+<resources>
+    <string name="carplay_trial_title">Toca la imagen</string>
+    <string name="carplay_trial_instructions">Usa uno o dos dedos. Los círculos deben quedar justo debajo.</string>
+    <string name="carplay_trial_frames">Imagen OK, 800 × 480, fotograma %1$d</string>
+    <string name="carplay_trial_failed">El video no se reproduce. Prueba otro decodificador en los ajustes avanzados.</string>
+    <string name="carplay_trial_wait_touch">Aún no hay toques</string>
+    <string name="carplay_trial_reports">Informes HID locales · %1$d\n%2$s</string>
+    <string name="carplay_trial_up">Soltado</string>
+</resources>

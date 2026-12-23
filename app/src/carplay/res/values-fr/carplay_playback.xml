@@ -1,0 +1,9 @@
+<resources>
+    <string name="carplay_trial_title">Touchez l’image</string>
+    <string name="carplay_trial_instructions">Utilisez un ou deux doigts. Les anneaux doivent apparaître juste dessous.</string>
+    <string name="carplay_trial_frames">Image OK, 800 × 480, n° %1$d</string>
+    <string name="carplay_trial_failed">La vidéo ne se lance pas. Essayez un autre décodeur dans les paramètres experts.</string>
+    <string name="carplay_trial_wait_touch">Pas encore d’appui</string>
+    <string name="carplay_trial_reports">Rapports HID locaux · %1$d\n%2$s</string>
+    <string name="carplay_trial_up">Relâché</string>
+</resources>

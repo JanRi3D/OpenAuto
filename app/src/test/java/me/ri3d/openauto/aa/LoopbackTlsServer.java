@@ -11,12 +11,16 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.file.Files;
 import java.nio.file.Paths;
+import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
 import java.security.KeyStore;
 import java.security.PrivateKey;
+import java.security.Provider;
+import java.security.Security;
 import java.security.cert.CertificateFactory;
 import java.security.cert.X509Certificate;
 import java.security.spec.PKCS8EncodedKeySpec;
+import java.util.Arrays;
 
 import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SSLContext;
@@ -38,6 +42,22 @@ final class LoopbackTlsServer {
     private Thread hs;
     volatile Exception hsError;
     volatile boolean hsDone;
+
+    // Robolectric tests in the same JVM put Conscrypt first, and Java's TLS cannot start up with its EC parameters.
+    static {
+        Provider conscrypt = Security.getProvider("Conscrypt");
+        int position = Arrays.asList(Security.getProviders()).indexOf(conscrypt) + 1;
+        if (conscrypt != null) Security.removeProvider(conscrypt.getName());
+        try {
+            SSLContext tls = SSLContext.getInstance("TLS", "SunJSSE");
+            tls.init(null, null, null);
+            tls.createSSLEngine();
+        } catch (GeneralSecurityException e) {
+            throw new ExceptionInInitializerError(e);
+        } finally {
+            if (conscrypt != null) Security.insertProviderAt(conscrypt, position);
+        }
+    }
 
     /** The head unit's credentials (client side) from the app assets. */
     static TlsCredentials testCredentials() throws Exception {
@@ -65,7 +85,8 @@ final class LoopbackTlsServer {
         ks.setKeyEntry("srv", key, new char[0], new X509Certificate[]{cert});
         KeyManagerFactory kmf = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
         kmf.init(ks, new char[0]);
-        SSLContext ctx = SSLContext.getInstance("TLS");
+        // By name: Robolectric tests in the same JVM make Conscrypt the default, which has fewer ciphers.
+        SSLContext ctx = SSLContext.getInstance("TLS", "SunJSSE");
         ctx.init(kmf.getKeyManagers(), new TrustManager[]{new X509TrustManager() {
             public void checkClientTrusted(X509Certificate[] c, String t) { }
             public void checkServerTrusted(X509Certificate[] c, String t) { }

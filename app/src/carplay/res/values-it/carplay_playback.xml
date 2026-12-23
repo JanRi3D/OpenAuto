@@ -1,0 +1,9 @@
+<resources>
+    <string name="carplay_trial_title">Tocca l’immagine</string>
+    <string name="carplay_trial_instructions">Usa un dito o due. I cerchi dovrebbero apparire proprio sotto le dita.</string>
+    <string name="carplay_trial_frames">Immagine OK, 800 × 480, frame %1$d</string>
+    <string name="carplay_trial_failed">Il video non si avvia. Prova un altro decoder nelle impostazioni avanzate.</string>
+    <string name="carplay_trial_wait_touch">Ancora nessun tocco</string>
+    <string name="carplay_trial_reports">Report HID locali · %1$d\n%2$s</string>
+    <string name="carplay_trial_up">Rilasciato</string>
+</resources>

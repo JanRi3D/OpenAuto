@@ -1,0 +1,9 @@
+<resources>
+    <string name="carplay_trial_title">Toque na imagem</string>
+    <string name="carplay_trial_instructions">Use um ou dois dedos. Os anéis devem ficar bem embaixo deles.</string>
+    <string name="carplay_trial_frames">Imagem OK, 800 × 480, quadro %1$d</string>
+    <string name="carplay_trial_failed">O vídeo não roda. Tente outro decodificador nas opções avançadas.</string>
+    <string name="carplay_trial_wait_touch">Nenhum toque ainda</string>
+    <string name="carplay_trial_reports">Relatórios HID locais · %1$d\n%2$s</string>
+    <string name="carplay_trial_up">Sem toque</string>
+</resources>

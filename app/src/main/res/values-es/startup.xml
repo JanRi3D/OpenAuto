@@ -1,0 +1,23 @@
+<resources>
+    <string name="direct_failed">Wi-Fi Direct no está disponible. Revisa el Wi-Fi y la ubicación, o restablece los ajustes avanzados en “General” para usar la zona Wi-Fi.</string>
+    <string name="auto_network">Red</string>
+    <string name="auto_network_desc">Tu teléfono se une a esta red al vincularse. Wi-Fi Direct puede cortar la conexión Wi-Fi de la radio.</string>
+    <string name="hosted_ap">Zona Wi-Fi</string>
+    <string name="direct_unavailable">Esta radio no indica que admita Wi-Fi Direct.</string>
+    <string name="prefer_5">Preferir 5 GHz</string>
+    <string name="prefer_5_desc">Pide primero 5 GHz. Si no funciona, decide Android.</string>
+    <string name="boot_start">Al encender la radio</string>
+    <string name="wake_start">Al encenderse la pantalla</string>
+    <string name="wake_desc">Si OpenAuto sigue abierto</string>
+    <string name="boot_desc">Android puede pedir antes un toque</string>
+    <string name="trigger_bt">Abrir OpenAuto al conectarse este teléfono</string>
+    <string name="trigger_wifi">Al unirse a esta red Wi-Fi</string>
+    <string name="trigger_hint">Guarda la red actual</string>
+    <string name="trigger_unknown">Primero conéctate a una red Wi-Fi y activa la ubicación.</string>
+    <string name="trigger_tap">Toca para abrir OpenAuto</string>
+    <string name="switch_phone">Cambiar de teléfono</string>
+    <string name="forget_all">Olvidar las direcciones</string>
+    <string name="forget_all_desc">Tendrás que escribirlas o buscarlas otra vez. Los teléfonos vinculados se conservan.</string>
+    <string name="start_access">Permitir que se abra solo</string>
+    <string name="start_desc">Si no, Android solo muestra una notificación</string>
+</resources>

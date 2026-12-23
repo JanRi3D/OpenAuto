@@ -1,7 +1,6 @@
 package me.ri3d.openauto.carplay;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Looper;
@@ -17,7 +16,6 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowActivity.IntentForResult;
-import org.robolectric.shadows.ShadowAlertDialog;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
@@ -29,59 +27,57 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 import me.ri3d.openauto.R;
+import me.ri3d.openauto.SettingsActivity;
 
 import static me.ri3d.openauto.carplay.auth.LocalMfiAuthenticatorTest.certificate;
 import static me.ri3d.openauto.carplay.auth.LocalMfiAuthenticatorTest.pkcs7;
 import static org.junit.Assert.*;
 import static org.robolectric.Shadows.shadowOf;
 
-/** Drive the real setup screen with a simulated local picker and freshly generated credentials. */
+/** Drive the real settings page with a simulated local picker and freshly generated credentials. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 28, qualifiers = "land")
 public class CarPlayIdentityImportTest {
     private static final Uri CERT = Uri.parse("content://local.test/document/1");
     private static final Uri KEY = Uri.parse("content://local.test/document/2");
-    private ActivityController<CarPlayActivity> controller;
-    private CarPlayActivity activity;
+    private ActivityController<SettingsActivity> controller;
+    private SettingsActivity activity;
 
     @Before public void open() {
-        controller = Robolectric.buildActivity(CarPlayActivity.class).setup();
+        controller = Robolectric.buildActivity(SettingsActivity.class, new Intent()
+                .putExtra(SettingsActivity.EXTRA_CATEGORY, SettingsActivity.CARPLAY)).setup();
         activity = controller.get();
     }
 
     @After public void close() {
-        AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
-        if (dialog != null && dialog.isShowing()) dialog.dismiss();
         if (controller != null) controller.close();
     }
 
     @Test public void cancellingEitherPickerLeavesNoPartialIdentityAndAllowsRetry() {
-        result(beginImport(), null);
-        assertNull(shadowOf(activity).peekNextStartedActivityForResult());
-        result(beginImport(), CERT);
-        result(confirmPicker(R.string.cp_key_hint), null);
+        result(pick(R.string.cp_pick_certificate), null);
+        result(pick(R.string.cp_pick_certificate), CERT);
+        result(pick(R.string.cp_pick_key), null);
         assertFalse(new File(activity.getFilesDir(), "carplay-identity").exists());
-        assertNotNull(control(R.string.cp_import_identity));
-        assertNull(control(R.string.cp_usb));
-        assertNull(control(R.string.wireless));
+        assertNotNull(control(R.string.cp_pick_key));
+        assertNull(control(R.string.cp_connect));
     }
 
     @Test public void rejectsFilePathsReturnedInsteadOfContentGrants() {
-        result(beginImport(), Uri.parse("file:///data/private/identity.pk8"));
-        assertEquals(activity.getString(R.string.cp_import_read_error), shadowOf(dialog()).getMessage().toString());
-        assertNull(shadowOf(activity).peekNextStartedActivityForResult());
+        result(pick(R.string.cp_pick_certificate), Uri.parse("file:///data/private/identity.pk8"));
+        assertNotNull(control(R.string.cp_import_read_error));
+        assertNotNull(control(R.string.cp_pick_certificate));
         assertFalse(new CarPlayIdentityStore(activity).provisioned());
     }
 
     @Test public void pickingTheSameDocumentTwiceRequestsACorrection() {
-        result(beginImport(), CERT);
-        result(confirmPicker(R.string.cp_key_hint), CERT);
-        assertEquals(activity.getString(R.string.cp_import_invalid), shadowOf(dialog()).getMessage().toString());
+        result(pick(R.string.cp_pick_certificate), CERT);
+        result(pick(R.string.cp_pick_key), CERT);
+        assertNotNull(control(R.string.cp_import_invalid));
+        assertNotNull(control(R.string.cp_pick_key));
         assertFalse(new CarPlayIdentityStore(activity).provisioned());
-        assertTrue(control(R.string.cp_import_identity).isEnabled());
     }
 
-    @Test public void importSurvivesRecreationDuringKeyPickerAndEnablesBothTransports() throws Exception {
+    @Test public void importSurvivesRecreationDuringKeyPickerAndOffersToConnect() throws Exception {
         KeyPairGenerator generator = KeyPairGenerator.getInstance("EC");
         generator.initialize(new ECGenParameterSpec("secp256r1"));
         KeyPair pair = generator.generateKeyPair();
@@ -94,9 +90,9 @@ public class CarPlayIdentityImportTest {
             return new ByteArrayInputStream(pair.getPrivate().getEncoded());
         });
 
-        int certRequest = beginImport();
+        int certRequest = pick(R.string.cp_pick_certificate);
         result(certRequest, CERT);
-        int keyRequest = confirmPicker(R.string.cp_key_hint);
+        int keyRequest = pick(R.string.cp_pick_key);
         assertNotEquals(certRequest, keyRequest);
         activity = controller.recreate().get();
         result(keyRequest, KEY);
@@ -106,11 +102,10 @@ public class CarPlayIdentityImportTest {
         assertFalse("Import worker did not finish", worker.isAlive());
         shadowOf(Looper.getMainLooper()).idle();
 
-        assertEquals(activity.getString(R.string.cp_import_success), shadowOf(dialog()).getMessage().toString());
+        assertNotNull(control(R.string.cp_saved));
         assertArrayEquals(envelope, new CarPlayIdentityStore(activity).accessory().readCertificate(4096));
-        assertNull(control(R.string.cp_import_identity));
-        assertNotNull(control(R.string.cp_usb));
-        assertNotNull(control(R.string.wireless));
+        assertNull(control(R.string.cp_pick_certificate));
+        assertNotNull(control(R.string.cp_connect));
     }
 
     private View control(int id) {
@@ -123,25 +118,10 @@ public class CarPlayIdentityImportTest {
         return null;
     }
 
-    private int beginImport() {
-        View button = control(R.string.cp_import_identity);
+    private int pick(int label) {
+        View button = control(label);
         assertNotNull(button);
         assertTrue(button.performClick());
-        return confirmPicker(R.string.cp_certificate_hint);
-    }
-
-    private AlertDialog dialog() {
-        AlertDialog dialog = ShadowAlertDialog.getLatestAlertDialog();
-        assertNotNull(dialog);
-        assertTrue(dialog.isShowing());
-        return dialog;
-    }
-
-    private int confirmPicker(int hint) {
-        AlertDialog prompt = dialog();
-        assertEquals(activity.getString(hint), shadowOf(prompt).getMessage().toString());
-        assertTrue(prompt.getButton(AlertDialog.BUTTON_POSITIVE).performClick());
-        shadowOf(Looper.getMainLooper()).idle();
         IntentForResult request = shadowOf(activity).getNextStartedActivityForResult();
         assertNotNull(request);
         assertEquals(Intent.ACTION_GET_CONTENT, request.intent.getAction());

@@ -1,54 +1,34 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="find_phone">Find a phone on Wi-Fi</string>
-    <string name="search_radio">On the radio</string>
-    <string name="search_hint">Keep this screen open. Both devices need OpenAuto and the same Wi-Fi network. You can also enter the address manually.</string>
-    <string name="search_phone">On the phone</string>
-    <string name="share_hint">Start the Android Auto head unit server. In OpenAuto, open this same screen and tap Share this phone. Other devices on this network can see its address for one minute.</string>
     <string name="share_phone">Share this phone</string>
     <string name="stop_share">Stop sharing</string>
-    <string name="sharing_wait">Starting sharing…</string>
-    <string name="search_wait">Looking for phones…</string>
-    <string name="type_address">Enter address manually</string>
-    <string name="found_endpoint">%1$s  ·  %2$s</string>
-    <string name="choose_phone">Select the name shown on your phone</string>
-    <string name="sharing_name">Select %1$s on the radio</string>
-    <string name="search_error">Discovery unavailable. Check Wi-Fi or enter the address manually.</string>
-    <string name="search_expired">The one-minute window has ended.</string>
     <string name="video_check">Test video playback</string>
-    <string name="video_check_desc">Play three short clips on this radio to find a suitable resolution.</string>
-    <string name="trial_busy">Disconnect the phone before testing video playback.</string>
+    <string name="video_check_desc">Try 480p, 720p and 1080p on this radio. You don’t need a phone.</string>
+    <string name="trial_busy">Disconnect your phone first.</string>
     <string name="trial_start">Preparing the test…</string>
-    <string name="trial_running">Testing %1$dp…</string>
-    <string name="trial_resolution">%1$dp</string>
-    <string name="trial_rate">%1$d fps</string>
-    <string name="trial_unavailable">No result</string>
-    <string name="trial_failed">No steady 30 fps result</string>
-    <string name="trial_done">We recommend %1$dp</string>
+    <string name="trial_resolution" translatable="false">%1$dp</string>
+    <string name="trial_rate" translatable="false">%1$d fps</string>
+    <string name="trial_unavailable">Too slow</string>
+    <string name="trial_failed">Nothing ran\nsmoothly</string>
     <string name="trial_apply">Use %1$dp at 30 fps</string>
-    <string name="trial_desc">We check which resolutions fit this screen and play at 30 fps. The test runs up to 45 fps without Wi-Fi. Close to keep your current settings.</string>
-    <string name="aac_music">AAC music over Wi-Fi</string>
-    <string name="aac_desc">Experimental. Use less bandwidth for music. If decoding fails, reconnect with uncompressed audio.</string>
-    <string name="adaptive_audio">Adaptive Wi-Fi audio</string>
-    <string name="adaptive_desc">Adjust the music buffer and playback speed slightly when packets arrive late.</string>
-    <string name="resume_music">Resume music after reconnecting</string>
-    <string name="resume_desc">Send Play once if music was streaming before a brief Wi-Fi drop. Use a saved address or a selected Bluetooth phone.</string>
-    <string name="overlay_title">Live playback stats</string>
-    <string name="overlay_desc">Show frame rate, data rate, music buffer and Wi-Fi signal during projection. Touch passes through.</string>
+    <string name="aac_music">Compressed music over Wi-Fi</string>
+    <string name="aac_desc">Uses less data with AAC. Experimental.</string>
+    <string name="adaptive_audio">Smooth out weak Wi-Fi</string>
+    <string name="adaptive_desc">Speeds music up or down a touch</string>
+    <string name="resume_music">Resume the music</string>
+    <string name="resume_desc">Presses play after a short drop</string>
+    <string name="overlay_title">Live stats while driving</string>
+    <string name="overlay_desc">Frame rate, data and signal on the map</string>
     <string name="mixer">Audio mixer</string>
     <string name="mixer_button">Mixer button</string>
-    <string name="mixer_button_desc">Show a speaker button at the edge of the projection screen.</string>
-    <string name="mixer_desc">Adjust music, voice and system sounds without changing the radio volume.</string>
+    <string name="mixer_button_desc">While driving</string>
     <string name="mixer_reset">Reset levels</string>
     <string name="mixer_done">Done</string>
     <string name="mix_music">Music and podcasts</string>
     <string name="mix_speech">Navigation and assistant</string>
     <string name="mix_system">System sounds</string>
     <string name="mix_prompt">Music during prompts</string>
-    <string name="mix_percent">%1$d%%</string>
-    <string name="mix_preview">During prompts, music plays at %1$d%% of its original level.</string>
-    <string name="launch_wifi">Connect on launch</string>
-    <string name="launch_desc">Try %1$s when you open OpenAuto on Wi-Fi. Tap the countdown to cancel.</string>
-    <string name="launch_wait">Waiting for Wi-Fi · Cancel</string>
-    <string name="launch_countdown">Connecting in %1$d s · Cancel</string>
+    <string name="mix_percent" translatable="false">%1$d%%</string>
+    <string name="launch_wifi">When OpenAuto opens</string>
+    <string name="launch_desc">With a short countdown to cancel</string>
 </resources>

@@ -1,9 +1,9 @@
 <resources>
-    <string name="carplay_trial_title">CarPlay · Local test</string>
-    <string name="carplay_trial_instructions">Touch the video with one or two fingers to check their positions.</string>
-    <string name="carplay_trial_frames">H.264 · 800 × 480\nRendered frames · %1$d</string>
-    <string name="carplay_trial_failed">Video playback failed. Check the decoder in Video settings.</string>
-    <string name="carplay_trial_wait_touch">Waiting for touch…</string>
+    <string name="carplay_trial_title">Touch the picture</string>
+    <string name="carplay_trial_instructions">Use one or two fingers. The rings should sit right under them.</string>
+    <string name="carplay_trial_frames">Picture OK, 800 × 480, frame %1$d</string>
+    <string name="carplay_trial_failed">The video doesn’t play. Try another decoder in the expert settings.</string>
+    <string name="carplay_trial_wait_touch">No touch yet</string>
     <string name="carplay_trial_reports">Local HID reports · %1$d\n%2$s</string>
     <string name="carplay_trial_up">Released</string>
 </resources>

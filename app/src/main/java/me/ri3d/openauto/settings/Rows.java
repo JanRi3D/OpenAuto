@@ -1,65 +1,76 @@
 package me.ri3d.openauto.settings;
 
 import android.content.Context;
-import android.content.res.Resources;
-import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import me.ri3d.openauto.R;
 import me.ri3d.openauto.ui.BarlowText;
+import me.ri3d.openauto.ui.Dialogs;
 import me.ri3d.openauto.ui.Fonts;
 import me.ri3d.openauto.ui.IconView;
+import me.ri3d.openauto.ui.Skin;
 import me.ri3d.openauto.ui.Ui;
 
-/** Settings rows share the same label, description and touch target sizes. */
+import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
+import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
+
+/** Settings rows: a label with an optional note on the left and one control on the right. */
 public final class Rows {
     public interface OnChoice { void onChoice(int index); }
     public interface OnStep { void onStep(int value); }
 
     private Rows() {}
 
-    private static int px(Context c, int dimen) {
+    static int px(Context c, int dimen) {
         return c.getResources().getDimensionPixelSize(dimen);
     }
 
-    private static LinearLayout.LayoutParams lp(int w, int h) {
-        return new LinearLayout.LayoutParams(w, h);
-    }
-
-    /** Move wide controls below the description when the two would otherwise crowd each other. */
+    /** Moves a wide control below its label only when the label would become unreadable beside it. */
     private static final class SettingRow extends LinearLayout {
-        SettingRow(Context context) {
-            super(context);
-        }
+        SettingRow(Context context) { super(context); }
 
-        @Override
-        protected void onMeasure(int widthSpec, int heightSpec) {
-            if (getChildCount() == 2 && !(getChildAt(1) instanceof IconView)) {
+        @Override protected void onMeasure(int widthSpec, int heightSpec) {
+            // The icon of a link and the mark in front of a file always fit.
+            if (getChildCount() == 2 && getChildAt(0) instanceof LinearLayout && !(getChildAt(1) instanceof IconView)) {
                 View control = getChildAt(1);
-                int width = MeasureSpec.getSize(widthSpec) - getPaddingLeft() - getPaddingRight();
-                int remaining = width - px(getContext(), R.dimen.gap_v);
-                if (control instanceof Choices) {
-                    remaining -= ((Choices) control).fit(width);
-                } else {
+                int width = MeasureSpec.getSize(widthSpec) - getPaddingLeft() - getPaddingRight(), wide;
+                if (control instanceof Choices) wide = ((Choices) control).fit(width);
+                else {
                     int natural = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
                     control.measure(natural, natural);
-                    remaining -= control.getMeasuredWidth();
+                    wide = control.getMeasuredWidth();
                 }
-                boolean stack = remaining < 10 * px(getContext(), R.dimen.row_title);
+                int gap = px(getContext(), R.dimen.scene_gap);
+                boolean stack = crowded(width - wide - gap);
                 if (stack != (getOrientation() == VERTICAL)) {
                     setOrientation(stack ? VERTICAL : HORIZONTAL);
+                    setGravity(stack ? Gravity.LEFT : Gravity.CENTER_VERTICAL);
                     LayoutParams text = (LayoutParams) getChildAt(0).getLayoutParams();
-                    text.width = stack ? LayoutParams.MATCH_PARENT : 0;
+                    text.width = stack ? MATCH_PARENT : 0;
                     text.weight = stack ? 0 : 1;
-                    text.rightMargin = stack ? 0 : px(getContext(), R.dimen.gap_v);
-                    text.bottomMargin = stack ? px(getContext(), R.dimen.gap_h) : 0;
+                    text.rightMargin = stack ? 0 : gap;
+                    text.bottomMargin = stack ? gap : 0;
                 }
             }
             super.onMeasure(widthSpec, heightSpec);
+        }
+
+        private boolean crowded(int width) {
+            LinearLayout lines = (LinearLayout) getChildAt(0);
+            for (int i = 0; i < lines.getChildCount(); i++) {
+                TextView line = (TextView) lines.getChildAt(i);
+                for (String word : line.getText().toString().split(" ")) {
+                    if (line.getPaint().measureText(word) > width) return true;
+                }
+                line.measure(MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST),
+                        MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+                if (line.getLineCount() > (i == 0 ? 2 : 3)) return true;
+            }
+            return false;
         }
     }
 
@@ -72,76 +83,54 @@ public final class Rows {
 
     static void addLabel(LinearLayout row, CharSequence title, CharSequence desc) {
         Context c = row.getContext();
-        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setTag(title.toString()); // SettingsActivity finds the focused row again after a rebuild
         row.setBaselineAligned(false);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(px(c, R.dimen.settings_row_h));
-        int pv = px(c, R.dimen.settings_row_pad);
-        row.setPadding(0, pv, 0, pv);
+        row.setMinimumHeight(px(c, R.dimen.row_h));
+        int pad = px(c, R.dimen.row_pad);
+        row.setPadding(pad, pad, pad, pad);
 
         LinearLayout text = new LinearLayout(c);
         text.setOrientation(LinearLayout.VERTICAL);
-        LinearLayout.LayoutParams tlp = lp(0, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tlp.weight = 1;
-        tlp.rightMargin = px(c, R.dimen.gap_v);
-        row.addView(text, tlp);
-
-        BarlowText t = text(c, title, Fonts.SEMIBOLD, R.dimen.row_title, R.color.fg);
-        text.addView(t);
-        if (desc != null) {
-            BarlowText d = text(c, desc, Fonts.REGULAR, R.dimen.row_desc, R.color.muted);
-            LinearLayout.LayoutParams dlp = lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            dlp.topMargin = px(c, R.dimen.group_pad);
-            text.addView(d, dlp);
-        }
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, WRAP_CONTENT, 1);
+        lp.rightMargin = px(c, R.dimen.scene_gap);
+        row.addView(text, lp);
+        text.addView(text(c, title, Fonts.SEMIBOLD, R.dimen.row_title, Skin.NIGHT.fg));
+        if (desc != null) note(row, desc, Skin.NIGHT.muted);
     }
 
-    /** Adds a muted note line under the description (e.g. "applies at next connection"). */
+    /** Another line below the label. */
     public static BarlowText note(LinearLayout row, CharSequence note, int color) {
-        Context c = row.getContext();
-        LinearLayout text = (LinearLayout) row.getChildAt(0);
-        BarlowText n = text(c, note, Fonts.REGULAR, R.dimen.row_desc, color);
-        LinearLayout.LayoutParams lp = lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.topMargin = px(c, R.dimen.group_pad);
-        text.addView(n, lp);
-        return n;
+        BarlowText line = text(row.getContext(), note, Fonts.REGULAR, R.dimen.row_note, color);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT);
+        lp.topMargin = Ui.dp(row.getContext(), 2);
+        ((LinearLayout) row.getChildAt(0)).addView(line, lp);
+        return line;
     }
 
-    public static BarlowText text(Context c, CharSequence s, int font, int sizeDimen, int colorRes) {
-        BarlowText t = new BarlowText(c);
-        t.setFont(font);
-        t.setText(s);
-        t.setIncludeFontPadding(false);
-        Resources r = c.getResources();
-        t.setTextSize(TypedValue.COMPLEX_UNIT_PX, r.getDimensionPixelSize(sizeDimen));
-        t.setTextColor(r.getColor(colorRes));
-        return t;
+    public static BarlowText text(Context c, CharSequence s, int font, int size, int color) {
+        BarlowText text = Dialogs.label(c, s, font, size, color);
+        text.setIncludeFontPadding(false);
+        text.setLineSpacing(0, 1.08f);
+        return text;
     }
 
-    public static View divider(Context c) {
-        View v = new View(c);
-        v.setBackgroundColor(c.getResources().getColor(R.color.tile_border));
-        v.setLayoutParams(lp(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Ui.dp(c, 1))));
-        return v;
+    private static LinearLayout group(LinearLayout group) {
+        Context c = group.getContext();
+        group.setGravity(Gravity.CENTER_VERTICAL);
+        group.setBackground(Skin.shape(Skin.NIGHT.ground, Skin.NIGHT.edge, Ui.dp(c, 1.5f), px(c, R.dimen.group_radius)));
+        int pad = Ui.dp(c, 4);
+        group.setPadding(pad, pad, pad, pad);
+        return group;
     }
 
-    private static LinearLayout group(LinearLayout g) {
-        g.setOrientation(LinearLayout.HORIZONTAL);
-        g.setGravity(Gravity.CENTER_VERTICAL);
-        g.setBackgroundResource(R.drawable.bg_segment_group);
-        int p = px(g.getContext(), R.dimen.group_pad);
-        g.setPadding(p, p, p, p);
-        return g;
-    }
-
-    /** A group too wide even below the label becomes a column of full-width buttons. */
+    /** Segments too wide even for a line of their own become a column of full-width buttons. */
     private static final class Choices extends LinearLayout {
         private int horizontalWidth;
 
         Choices(Context c) { super(c); }
 
         int fit(int available) {
-            int gap = px(getContext(), R.dimen.group_pad);
             // Labels are fixed for the lifetime of this row. Remember their original width on resize.
             if (horizontalWidth == 0) {
                 int natural = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED);
@@ -151,15 +140,12 @@ public final class Rows {
             boolean column = horizontalWidth > available;
             if (column != (getOrientation() == VERTICAL)) {
                 setOrientation(column ? VERTICAL : HORIZONTAL);
-                getLayoutParams().width = column ? LayoutParams.MATCH_PARENT : LayoutParams.WRAP_CONTENT;
+                getLayoutParams().width = column ? MATCH_PARENT : WRAP_CONTENT;
                 for (int i = 0; i < getChildCount(); i++) {
-                    LayoutParams p = (LayoutParams) getChildAt(i).getLayoutParams();
-                    p.width = column ? LayoutParams.MATCH_PARENT : LayoutParams.WRAP_CONTENT;
-                    p.leftMargin = !column && i > 0 ? gap : 0;
-                    p.topMargin = column && i > 0 ? gap : 0;
+                    getChildAt(i).getLayoutParams().width = column ? MATCH_PARENT : WRAP_CONTENT;
                 }
             }
-            return horizontalWidth;
+            return column ? available : horizontalWidth;
         }
     }
 
@@ -168,133 +154,111 @@ public final class Rows {
      * as a note when it is tapped.
      */
     public static LinearLayout choice(Context c, CharSequence title, CharSequence desc, CharSequence[] labels,
-                                      int selected, final String[] disabledReason, final OnChoice cb) {
-        final LinearLayout row = row(c, title, desc);
-        final LinearLayout g = group(new Choices(c));
-        final BarlowText[] reason = new BarlowText[1];
+                                      int selected, String[] disabledReason, OnChoice changed) {
+        LinearLayout row = row(c, title, desc), group = group(new Choices(c));
+        BarlowText[] reason = new BarlowText[1];
         for (int i = 0; i < labels.length; i++) {
-            final int idx = i;
-            BarlowText b = text(c, labels[i], Fonts.SEMIBOLD, R.dimen.seg_text, R.color.segment_text);
-            b.setGravity(Gravity.CENTER);
-            b.setMinWidth(px(c, R.dimen.seg_minw));
-            int ph = px(c, R.dimen.seg_pad_h);
-            b.setPadding(ph, 0, ph, 0);
-            b.setMinHeight(px(c, R.dimen.seg_h));
-            b.setFocusable(true);
-            boolean disabled = disabledReason != null && disabledReason[i] != null;
-            if (disabled) b.setAlpha(0.6f);
-            b.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    if (disabledReason != null && disabledReason[idx] != null) {
-                        if (reason[0] == null) reason[0] = note(row, "", R.color.accent);
-                        reason[0].setText(disabledReason[idx]);
-                        return;
-                    }
-                    select(g, idx);
-                    cb.onChoice(idx);
+            int index = i, pad = px(c, R.dimen.seg_pad), height = px(c, R.dimen.seg_h);
+            BarlowText option = text(c, labels[i], Fonts.SEMIBOLD, R.dimen.seg_text, Skin.NIGHT.fg);
+            option.setGravity(Gravity.CENTER);
+            option.setMinWidth(height);
+            option.setMinHeight(height);
+            option.setPadding(pad, 0, pad, 0);
+            option.setFocusable(true);
+            String why = disabledReason == null ? null : disabledReason[i];
+            if (why != null) option.setAlpha(.5f);
+            option.setOnClickListener(v -> {
+                if (why != null) {
+                    if (reason[0] == null) reason[0] = note(row, "", Skin.NIGHT.fg);
+                    reason[0].setText(why);
+                    return;
                 }
+                select(group, index);
+                changed.onChoice(index);
             });
-            LinearLayout.LayoutParams blp = lp(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            if (i > 0) blp.leftMargin = px(c, R.dimen.group_pad);
-            g.addView(b, blp);
+            group.addView(option, new LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT));
         }
-        select(g, selected);
-        row.addView(g);
+        select(group, selected);
+        row.addView(group, new LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT));
         return row;
     }
 
-    public static void select(LinearLayout g, int idx) {
-        Resources r = g.getResources();
-        for (int i = 0; i < g.getChildCount(); i++) {
-            BarlowText b = (BarlowText) g.getChildAt(i);
-            boolean on = i == idx;
-            b.setSelected(on);
-            b.setBackgroundResource(on ? R.drawable.bg_segment_active : R.drawable.bg_segment);
-            b.setTextColor(r.getColor(on ? R.color.on_accent : R.color.segment_text));
+    private static void select(LinearLayout group, int index) {
+        for (int i = 0; i < group.getChildCount(); i++) {
+            BarlowText option = (BarlowText) group.getChildAt(i);
+            boolean on = i == index;
+            option.setSelected(on);
+            option.setBackground(on ? Skin.NIGHT.filled(group.getContext(), R.dimen.seg_radius)
+                    : Skin.NIGHT.bare(group.getContext(), R.dimen.seg_radius));
+            option.setTextColor(on ? Skin.NIGHT.ground : Skin.NIGHT.fg);
         }
     }
 
     public static LinearLayout toggle(Context c, CharSequence title, CharSequence desc, boolean on,
-                                      String disabledReason, final OnChoice cb) {
-        return new SettingSwitch(c, title, desc, on, disabledReason, cb);
+                                      String disabledReason, OnChoice changed) {
+        return new SettingSwitch(c, title, desc, on, false, disabledReason, changed);
     }
 
-    public static LinearLayout stepper(Context c, CharSequence title, CharSequence desc, final int min, final int max,
-                                       final int step, int value, final OnStep cb) {
-        LinearLayout row = row(c, title, desc);
-        LinearLayout g = group(new LinearLayout(c));
-        final BarlowText val = text(c, String.valueOf(value), Fonts.SEMIBOLD, R.dimen.stepper_value_text, R.color.fg);
-        val.setGravity(Gravity.CENTER);
-        val.setMinWidth(px(c, R.dimen.stepper_value_w));
-        final int[] cur = {value};
-        View.OnClickListener l = new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                int n = cur[0] + ((Integer) v.getTag()) * step;
-                n = Math.max(min, Math.min(max, n));
-                if (n == cur[0]) return;
-                cur[0] = n;
-                val.setText(String.valueOf(n));
-                cb.onStep(n);
-            }
-        };
-        g.addView(stepButton(c, IconView.MINUS, -1, l, title));
-        g.addView(val);
-        g.addView(stepButton(c, IconView.PLUS, 1, l, title));
-        row.addView(g);
+    /** One of several rows of which exactly one is on. The caller rebuilds the page after a change. */
+    public static LinearLayout radio(Context c, CharSequence title, CharSequence desc, boolean on, Runnable picked) {
+        return new SettingSwitch(c, title, desc, on, true, null, i -> picked.run());
+    }
+
+    public static LinearLayout stepper(Context c, CharSequence title, CharSequence desc, int min, int max,
+                                       int step, int value, OnStep changed) {
+        LinearLayout row = row(c, title, desc), group = group(new LinearLayout(c));
+        BarlowText number = text(c, String.valueOf(value), Fonts.SEMIBOLD, R.dimen.seg_text, Skin.NIGHT.fg);
+        number.setGravity(Gravity.CENTER);
+        number.setMinWidth(px(c, R.dimen.step_w));
+        int[] current = {value};
+        for (int direction = -1; direction <= 1; direction += 2) {
+            int by = direction * step;
+            FrameLayout button = new FrameLayout(c);
+            button.setBackground(Skin.NIGHT.key(c, R.dimen.seg_radius));
+            int side = px(c, R.dimen.scene_button_icon);
+            button.addView(new IconView(c, by < 0 ? IconView.MINUS : IconView.PLUS, Skin.NIGHT.fg, 2.4f),
+                    new FrameLayout.LayoutParams(side, side, Gravity.CENTER));
+            button.setFocusable(true);
+            button.setContentDescription(title + (by < 0 ? " −" : " +"));
+            button.setOnClickListener(v -> {
+                int next = Math.max(min, Math.min(max, current[0] + by));
+                if (next == current[0]) return;
+                current[0] = next;
+                number.setText(String.valueOf(next));
+                changed.onStep(next);
+            });
+            if (by > 0) group.addView(number);
+            group.addView(button, px(c, R.dimen.step_w), px(c, R.dimen.seg_h));
+        }
+        row.addView(group, new LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT));
         return row;
     }
 
-    private static View stepButton(Context c, int icon, int dir, View.OnClickListener l, CharSequence title) {
-        FrameLayout f = new FrameLayout(c);
-        f.setBackgroundResource(R.drawable.bg_stepper);
-        f.setLayoutParams(lp(px(c, R.dimen.stepper_w), px(c, R.dimen.seg_h)));
-        IconView iv = new IconView(c, null);
-        iv.setIcon(icon);
-        iv.setColor(c.getResources().getColor(R.color.fg));
-        int s = px(c, R.dimen.nav_icon);
-        FrameLayout.LayoutParams ilp = new FrameLayout.LayoutParams(s, s, Gravity.CENTER);
-        f.addView(iv, ilp);
-        f.setTag(dir);
-        f.setFocusable(true);
-        f.setContentDescription(title + (dir > 0 ? " +" : " −"));
-        f.setOnClickListener(l);
-        f.setClickable(true);
-        return f;
+    /** Opens something: the whole row is the button. */
+    public static LinearLayout action(Context c, CharSequence title, CharSequence desc, View.OnClickListener tap) {
+        return action(c, title, desc, IconView.CHEVRON, tap);
     }
 
-    /** Whole-row action with a trailing arrow. */
-    public static LinearLayout action(Context c, CharSequence title, CharSequence desc, View.OnClickListener l) {
+    public static LinearLayout action(Context c, CharSequence title, CharSequence desc, int icon, View.OnClickListener tap) {
         LinearLayout row = row(c, title, desc);
-        row.setBackgroundResource(R.drawable.bg_row_action);
-        row.setClickable(true);
+        row.setBackground(Skin.NIGHT.bare(c, R.dimen.nav_radius));
         row.setFocusable(true);
-        row.setOnClickListener(l);
-        IconView iv = new IconView(c, null);
-        iv.setIcon(IconView.CHEVRON);
-        iv.setColor(c.getResources().getColor(R.color.muted));
-        int s = px(c, R.dimen.nav_icon);
-        row.addView(iv, lp(s, s));
+        row.setOnClickListener(tap);
+        int side = px(c, R.dimen.nav_icon);
+        row.addView(new IconView(c, icon, Skin.NIGHT.muted, 2.2f), side, side);
         return row;
     }
 
-    /** Read-only label/value row used by Diagnostics. */
+    /** Read-only line of the Diagnostics table. */
     public static LinearLayout info(Context c, CharSequence label, CharSequence value) {
         LinearLayout row = new LinearLayout(c);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        int pv = px(c, R.dimen.settings_row_pad);
-        row.setPadding(0, pv, 0, pv);
-        BarlowText l = text(c, label, Fonts.SEMIBOLD, R.dimen.diag_text, R.color.fg);
-        LinearLayout.LayoutParams llp = lp(0, ViewGroup.LayoutParams.WRAP_CONTENT);
-        llp.weight = 0.42f;
-        row.addView(l, llp);
-        BarlowText v = text(c, value, Fonts.MEDIUM, R.dimen.diag_text, R.color.segment_text);
-        v.setGravity(Gravity.RIGHT);
-        LinearLayout.LayoutParams vlp = lp(0, ViewGroup.LayoutParams.WRAP_CONTENT);
-        vlp.weight = 0.58f;
-        row.addView(v, vlp);
+        row.setBaselineAligned(false);
+        int pad = px(c, R.dimen.row_pad);
+        row.setPadding(pad, pad * 3 / 4, pad, pad * 3 / 4);
+        LinearLayout.LayoutParams name = new LinearLayout.LayoutParams(0, WRAP_CONTENT, 38);
+        name.rightMargin = pad;
+        row.addView(text(c, label, Fonts.MEDIUM, R.dimen.info_text, Skin.NIGHT.muted), name);
+        row.addView(text(c, value, Fonts.SEMIBOLD, R.dimen.info_text, Skin.NIGHT.fg), new LinearLayout.LayoutParams(0, WRAP_CONTENT, 62));
         return row;
     }
 }

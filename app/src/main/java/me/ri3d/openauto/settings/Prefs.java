@@ -20,6 +20,7 @@ public final class Prefs {
     public static final String DECODER = "video_decoder";    // hw | sw
     public static final String VIDEO_OUT = "video_out";      // auto | direct | stream | gpu
     public static final String NIGHT = "night_mode";         // day | night | auto | system
+    public static final String THEME = "theme";              // auto (follows NIGHT) | light | dark
     public static final String KEEP_ON = "keep_screen_on";
     public static final String RADIO_GPS = "radio_gps";
     public static final String SYSTEM_BARS = "system_bars"; // notch | status | full | normal
@@ -69,6 +70,7 @@ public final class Prefs {
     public String decoder() { return sp.getString(DECODER, "hw"); }
     public String videoOut() { return sp.getString(VIDEO_OUT, "auto"); }
     public String night() { return sp.getString(NIGHT, "auto"); }
+    public String theme() { return sp.getString(THEME, "auto"); }
     public boolean keepScreenOn() { return sp.getBoolean(KEEP_ON, true); }
     public boolean radioGps() { return sp.getBoolean(RADIO_GPS, false); }
     public String systemBars() { return sp.getString(SYSTEM_BARS, "notch"); }
@@ -156,8 +158,20 @@ public final class Prefs {
     }
 
     public void forgetManual() {
-        sp.edit().remove(RECENT).remove(MANUAL_IP).remove(MANUAL_PORT)
-                .remove(CONNECT_ON_LAUNCH).remove(RETRY_QUALITY).apply();
+        SharedPreferences.Editor change = sp.edit().remove(RECENT).remove(MANUAL_IP).remove(MANUAL_PORT)
+                .remove(CONNECT_ON_LAUNCH).remove(RETRY_QUALITY);
+        for (String key : sp.getAll().keySet()) if (key.startsWith(NAME) && !key.equals(NAME + AUTOMATIC)) change.remove(key);
+        change.apply();
+    }
+
+    private static final String NAME = "name/";
+    /** Stands for "whichever paired phone comes first" where an address is expected. */
+    public static final String AUTOMATIC = "automatic";
+
+    /** What the phone at this address called itself the last time it connected, or null. */
+    public String phoneName(String address) { return sp.getString(NAME + address, null); }
+    public void rememberName(String address, String name) {
+        if (!name.isEmpty() && !name.equals(phoneName(address))) sp.edit().putString(NAME + address, name).apply();
     }
     public boolean connectOnLaunch() { return sp.getBoolean(CONNECT_ON_LAUNCH, false); }
 

@@ -1,0 +1,27 @@
+<resources>
+    <string name="music_output">Música</string>
+    <string name="voice_output">Indicaciones y asistente</string>
+    <string name="alert_output">Sonidos del sistema</string>
+    <string name="stream_music">Música</string>
+    <string name="stream_call">Llamada</string>
+    <string name="stream_alert">Avisos</string>
+    <string name="system_focus">Pausar otros sonidos</string>
+    <string name="system_focus_desc">Pide a Android que silencie otras apps. En algunas radios también silencia la radio FM.</string>
+    <string name="now_playing">Mostrar canción en la radio</string>
+    <string name="now_playing_desc">Título, artista y portada</string>
+    <string name="call_audio">Silenciar en llamadas</string>
+    <string name="call_audio_desc">También cede el micrófono</string>
+    <string name="call_screen">Mantener el mapa en llamadas</string>
+    <string name="call_screen_desc">Aun así, algunas radios abren su app de llamadas</string>
+    <string name="speed_level">Volumen según velocidad</string>
+    <string name="speed_level_desc">Usa el GPS de la radio</string>
+    <string name="mic_source">Fuente</string>
+    <string name="mic_source_desc">Prueba otra si el asistente no te oye.</string>
+    <string name="source_speech">Voz</string>
+    <string name="source_mic">Micro</string>
+    <string name="source_voice">Chat de voz</string>
+    <string name="echo_cancel">Eliminar eco</string>
+    <string name="noise_suppress">Reducir ruido</string>
+    <string name="auto_gain">Ajustar nivel</string>
+    <string name="mic_effect_desc">Usan el procesador de sonido de la radio, si lo tiene. Desactívalos si tu voz suena distorsionada.</string>
+</resources>

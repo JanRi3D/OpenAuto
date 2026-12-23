@@ -77,7 +77,7 @@ public final class StartupReceiver extends BroadcastReceiver {
         nm.notify(2, new Notification.Builder(context, "startup")
                 .setSmallIcon(R.drawable.ic_stat_openauto)
                 .setContentTitle(context.getString(R.string.app_name))
-                .setContentText(context.getString(R.string.trigger_tap))
+                .setContentText(LocalizedActivity.strings(context).getString(R.string.trigger_tap))
                 .setContentIntent(PendingIntent.getActivity(context, 2, launch, PendingIntent.FLAG_IMMUTABLE))
                 .setAutoCancel(true).setTimeoutAfter(60000).build());
     }

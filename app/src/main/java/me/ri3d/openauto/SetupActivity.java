@@ -10,76 +10,78 @@ import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.provider.Settings;
-import android.text.Editable;
-import android.text.TextWatcher;
+import android.text.InputType;
+import android.util.TypedValue;
 import android.view.Gravity;
-import android.view.View;
-import android.view.inputmethod.InputMethodManager;
+import android.view.KeyEvent;
+import android.view.WindowManager;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 import me.ri3d.openauto.carplay.CarPlayActivity;
+import me.ri3d.openauto.carplay.CarPlayIdentityStore;
 import me.ri3d.openauto.settings.PairedPhones;
 import me.ri3d.openauto.settings.Prefs;
-import me.ri3d.openauto.settings.Rows;
 import me.ri3d.openauto.transport.UsbKinds;
 import me.ri3d.openauto.ui.BackGesture;
 import me.ri3d.openauto.ui.Dialogs;
 import me.ri3d.openauto.ui.Fonts;
 import me.ri3d.openauto.ui.IconView;
 import me.ri3d.openauto.ui.Insets;
-import me.ri3d.openauto.ui.Ui;
+import me.ri3d.openauto.ui.ScenePage;
+import me.ri3d.openauto.ui.Skin;
 import me.ri3d.openauto.wireless.AutomaticSetup;
 import me.ri3d.openauto.wireless.ManualAddress;
 import me.ri3d.openauto.wireless.PhoneSearch;
 
-import static android.view.ViewGroup.LayoutParams.MATCH_PARENT;
-import static android.view.ViewGroup.LayoutParams.WRAP_CONTENT;
-
-/** Shared first-run and connection guide. Changes stay local until Save or Connect. */
+/** Shared first-run and connection guide. The coloured button is always the next step. */
 public class SetupActivity extends LocalizedActivity {
-    enum Page { WELCOME, WIRELESS, MANUAL, FIND, AUTOMATIC, WIRED, SELF }
-    private PhoneSearch search;
+    enum Page { WELCOME, WIRELESS, MANUAL, FIND, SHARE, AUTOMATIC, WIRED, SELF }
 
     static void open(Activity from, Page page) {
         from.startActivity(new Intent(from, SetupActivity.class).putExtra("page", page.name()));
     }
 
+    private static final int LONGEST = 253; // characters of a host name
+
     private Prefs prefs;
     private ConnectionManager cm;
-    private LinearLayout intro, actions;
+    private ScenePage view;
     private ArrayList<String> history;
     private Page page;
     private String host, port, phone;
-    private EditText hostField, portField;
-    private boolean denied;
+    private boolean onPort, wrong, denied;
+
+    private PhoneSearch search;
+    private final Map<String, String[]> found = new LinkedHashMap<>(); // name to address and port
+    private String shared;        // name other devices see
+    private boolean over, failed; // the last search
+    private final Runnable watchUsb = this::wired;
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        setContentView(R.layout.activity_setup);
-        Insets.systemBars(getWindow());
-        Insets.fit(findViewById(R.id.root));
+        view = ScenePage.create(this);
         prefs = new Prefs(this);
         cm = ConnectionManager.get(this);
-        intro = (LinearLayout) findViewById(R.id.intro);
-        actions = (LinearLayout) findViewById(R.id.actions);
-        findViewById(R.id.back).setOnClickListener(v -> back());
-        findViewById(R.id.close).setOnClickListener(v -> closeGuide());
         BackGesture.register(this, this::back);
         history = state == null ? new ArrayList<>() : state.getStringArrayList("history");
         host = state == null ? prefs.manualIp() : state.getString("host");
         port = state == null ? String.valueOf(prefs.manualPort()) : state.getString("port");
         phone = state == null ? prefs.btPhone() : state.getString("phone");
         denied = state != null && state.getBoolean("denied");
-        display(Page.valueOf(state == null ? getIntent().getStringExtra("page") : state.getString("page")));
+        page = Page.valueOf(state == null ? getIntent().getStringExtra("page") : state.getString("page"));
     }
 
+    @Override protected boolean followsSize() { return true; }
+
     @Override protected void onSaveInstanceState(Bundle state) {
-        readFields();
         state.putStringArrayList("history", history);
         state.putString("page", page.name());
         state.putString("host", host);
@@ -89,12 +91,15 @@ public class SetupActivity extends LocalizedActivity {
         super.onSaveInstanceState(state);
     }
 
+    /** Also checks the system settings again after pairing, granting access or joining Wi-Fi. */
     @Override protected void onResume() {
         super.onResume();
-        // Re-evaluate the system settings after pairing, granting access or joining Wi-Fi.
-        if (page == Page.AUTOMATIC) automatic();
-        if (page == Page.MANUAL) refreshGateway();
-        if (page == Page.FIND && search == null) findPhone(false);
+        display();
+    }
+
+    @Override protected void onPause() {
+        view.removeCallbacks(watchUsb);
+        super.onPause();
     }
 
     @Override protected void onStop() {
@@ -122,203 +127,333 @@ public class SetupActivity extends LocalizedActivity {
 
     private void back() {
         if (history.isEmpty()) closeGuide();
-        else display(Page.valueOf(history.remove(history.size() - 1)));
+        else show(Page.valueOf(history.remove(history.size() - 1)));
     }
 
     private void go(Page next) {
         history.add(page.name());
-        display(next);
+        show(next);
     }
 
-    private void display(Page next) {
+    private void show(Page next) {
         stopSearch();
-        readFields();
-        if (hostField != null) {
-            InputMethodManager keyboard = (InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
-            if (keyboard != null) keyboard.hideSoftInputFromWindow(hostField.getWindowToken(), 0);
-            hostField = portField = null;
-        }
         page = next;
-        boolean root = history.isEmpty();
-        findViewById(R.id.brand).setVisibility(root ? View.VISIBLE : View.GONE);
-        findViewById(R.id.back).setVisibility(root ? View.GONE : View.VISIBLE);
-        ((TextView) findViewById(R.id.close)).setText(page == Page.WELCOME && prefs.shouldShowSetup()
-                ? R.string.setup_skip : R.string.setup_close);
-        intro.removeAllViews();
-        actions.removeAllViews();
-        findViewById(R.id.intro_scroll).scrollTo(0, 0);
-        findViewById(R.id.actions_scroll).scrollTo(0, 0);
+        onPort = wrong = false;
+        view.forget();
+        display();
+    }
+
+    private void display() {
+        view.removeCallbacks(watchUsb);
+        Skin now = Skin.current(this);
+        now = now.light ? Skin.DAWN : now;
+        if (view.skin() != now) view.setSkin(now);
         switch (page) {
-            case WELCOME:
-                heading(R.string.app_name);
-                introduction(R.string.setup_welcome, R.string.setup_welcome_desc);
-                add(intro, button(R.string.video_check, false, v -> VideoCheckActivity.open(this)));
-                option(IconView.WIFI, R.string.wireless, getString(R.string.setup_wireless_hint),
-                        true, v -> go(Page.WIRELESS));
-                option(IconView.USB, R.string.wired, getString(cm.usbHostAvailable()
-                        ? R.string.setup_usb_hint : R.string.wired_no_host), false, v -> go(Page.WIRED));
-                option(IconView.DASHBOARD, R.string.cp_title, getString(R.string.cp_hint), false, v -> {
-                    if (CarPlayActivity.open(this, null)) closeGuide();
-                });
-                if (Build.VERSION.SDK_INT >= SelfMode.MIN_SDK_FOR_AA) {
-                    option(IconView.SELF, R.string.self_mode, getString(R.string.setup_self_hint), false, v -> go(Page.SELF));
-                }
-                break;
-            case WIRELESS:
-                heading(R.string.setup_title);
-                introduction(R.string.setup_wireless_title, R.string.setup_wireless_desc);
-                boolean auto = prefs.wirelessAuto() && cm.wirelessCapable();
-                option(IconView.WIFI, R.string.setup_manual, getString(R.string.setup_manual_desc),
-                        !auto, v -> go(Page.MANUAL));
-                AutomaticSetup check = AutomaticSetup.check(this);
-                option(IconView.BLUETOOTH, R.string.setup_automatic, getString(
-                        check == AutomaticSetup.NO_BLUETOOTH ? R.string.wireless_auto_needs_bt :
-                        check == AutomaticSetup.NO_HOTSPOT ? R.string.wireless_auto_needs_ap :
-                        R.string.setup_automatic_desc), auto, v -> go(Page.AUTOMATIC));
-                break;
-            case MANUAL:
-                manual();
-                break;
+            case WELCOME: welcome(); break;
+            case WIRELESS: wireless(); break;
+            case MANUAL: manual(); break;
             case FIND:
-                findPhone(false);
+                if (search == null && !over) lookAround();
+                findPhone();
                 break;
-            case AUTOMATIC:
-                heading(R.string.setup_automatic);
-                automatic();
+            case SHARE:
+                if (search == null) shareAddress();
+                sharePhone();
                 break;
-            case WIRED:
-                wired();
-                break;
-            case SELF:
-                selfMode();
-                break;
+            case AUTOMATIC: automatic(); break;
+            case WIRED: wired(); break;
+            case SELF: selfMode(); break;
         }
+    }
+
+    // ---- building blocks -------------------------------------------------------------------------
+
+    /** Returns false if this page is on screen already. */
+    private boolean begin(int title, int headline, CharSequence below, Object... state) {
+        return begin(title, getText(headline), below, state);
+    }
+
+    private boolean begin(int title, CharSequence headline, CharSequence below, Object... state) {
+        Object[] key = new Object[state.length + 3];
+        System.arraycopy(state, 0, key, 0, state.length);
+        key[state.length] = page;
+        key[state.length + 1] = headline;
+        key[state.length + 2] = below;
+        if (!view.begin(key)) return false;
+        view.heroInMiddle(true);
+        view.header(getText(title), page == Page.WELCOME ? null : v -> back());
+        view.hero(null, headline, below);
+        view.rise(ScenePage.LOW);
+        if (page != Page.WELCOME) view.button(-1, R.string.setup_close, v -> closeGuide());
+        return true;
+    }
+
+    private void address(boolean main) {
+        if (main) view.main(IconView.PEN, getText(R.string.guide_address), getText(R.string.guide_address_note), v -> go(Page.MANUAL));
+        else view.option(IconView.PEN, getText(R.string.guide_address), getText(R.string.guide_address_note), v -> go(Page.MANUAL));
+    }
+
+    private void lookUp() {
+        view.option(IconView.SEARCH, getText(R.string.guide_search), getText(R.string.guide_search_note), v -> go(Page.FIND));
+    }
+
+    private void pairing() {
+        AutomaticSetup check = AutomaticSetup.check(this);
+        view.option(IconView.BLUETOOTH, getText(R.string.setup_automatic), getText(
+                check == AutomaticSetup.NO_BLUETOOTH ? R.string.wireless_auto_needs_bt :
+                check == AutomaticSetup.NO_HOTSPOT ? R.string.wireless_auto_needs_ap : R.string.guide_auto_note), v -> go(Page.AUTOMATIC));
+    }
+
+    private void cable() {
+        view.option(IconView.USB, getText(R.string.home_cable), getText(cm.usbHostAvailable()
+                ? R.string.guide_usb_note : R.string.wired_no_host), v -> go(Page.WIRED));
+    }
+
+    // ---- pages -----------------------------------------------------------------------------------
+
+    private void welcome() {
+        if (!begin(R.string.app_name, R.string.guide_welcome, null)) return;
+        view.button(-1, R.string.settings, v -> startActivity(new Intent(this, SettingsActivity.class)));
+        view.button(-1, prefs.shouldShowSetup() ? R.string.setup_skip : R.string.setup_close, v -> closeGuide());
+        view.main(IconView.WIFI, getText(R.string.guide_android), getText(R.string.guide_android_note), v -> go(Page.WIRELESS));
+        view.heading(getText(R.string.guide_other));
+        cable();
+        if (Build.VERSION.SDK_INT >= SelfMode.MIN_SDK_FOR_AA) {
+            view.option(IconView.SELF, getText(R.string.home_self), getText(R.string.guide_self_note), v -> go(Page.SELF));
+        }
+        view.option(IconView.PLAY, getText(R.string.guide_test), getText(R.string.guide_test_note), v -> VideoCheckActivity.open(this));
+    }
+
+    private void wireless() {
+        if (!begin(R.string.guide_android, R.string.guide_wifi, null)) return;
+        address(true);
+        view.heading(getText(R.string.guide_find_heading));
+        lookUp();
+        pairing();
+        cable();
     }
 
     private void manual() {
-        heading(R.string.setup_manual);
-        step(R.string.setup_network_step, R.string.setup_network_help);
-        add(intro, button(R.string.setup_wifi_settings, false,
-                v -> openSystem(new Intent(Settings.ACTION_WIFI_SETTINGS))));
-        step(R.string.setup_server_step, R.string.setup_server_help);
-        add(actions, button(R.string.find_phone, false, v -> go(Page.FIND)));
-        add(actions, getLayoutInflater().inflate(R.layout.setup_manual, actions, false));
-        hostField = field(R.id.manual_host, host);
-        portField = field(R.id.manual_port, port);
-        refreshGateway();
-        saveButtons(R.string.connect, this::saveManual);
-    }
-
-    private void findPhone(boolean share) {
-        stopSearch();
-        heading(R.string.find_phone);
-        intro.removeAllViews();
-        actions.removeAllViews();
-        step(R.string.search_radio, R.string.search_hint);
-        step(R.string.search_phone, R.string.share_hint);
-        TextView shareButton = button(share ? R.string.stop_share : R.string.share_phone, false, v -> findPhone(!share));
-        add(intro, shareButton);
-        TextView status = Rows.text(this, getString(share ? R.string.sharing_wait : R.string.search_wait),
-                Fonts.SEMIBOLD, R.dimen.row_title, R.color.accent);
-        add(actions, status);
-        LinearLayout results = new LinearLayout(this);
-        results.setOrientation(LinearLayout.VERTICAL);
-        add(actions, results);
-        add(actions, button(R.string.type_address, false, v -> back()));
-        search = new PhoneSearch(this, new PhoneSearch.Listener() {
-            @Override public void found(String name, String address, int number) {
-                if (results.findViewWithTag(name) != null) return;
-                TextView pick = button(R.string.connect, true, v -> {
-                    host = address;
-                    port = String.valueOf(number);
-                    back();
-                });
-                pick.setTag(name);
-                pick.setText(getString(R.string.found_endpoint, name, ManualAddress.endpoint(address, number)));
-                add(results, pick);
-                status.setText(R.string.choose_phone);
-            }
-            @Override public void lost(String name) {
-                View row = results.findViewWithTag(name);
-                if (row != null) results.removeView(row);
-                if (results.getChildCount() == 0) status.setText(R.string.search_wait);
-            }
-            @Override public void advertised(String name) {
-                status.setText(getString(R.string.sharing_name, name));
-            }
-            @Override public void ended(boolean error) {
-                if (share) shareButton.setText(R.string.find_phone);
-                status.setText(error ? R.string.search_error : R.string.search_expired);
-                results.removeAllViews();
-                add(results, button(R.string.setup_retry, true, v -> findPhone(share)));
+        String gateway = gateway();
+        if (!view.begin(page, onPort, gateway)) return;
+        view.header(getText(R.string.setup_manual), v -> back());
+        LinearLayout steps = new LinearLayout(this);
+        steps.setOrientation(LinearLayout.VERTICAL);
+        for (int text : new int[]{R.string.guide_step_wifi, R.string.guide_step_server}) {
+            TextView step = view.label(getText(text), Fonts.MEDIUM, R.dimen.scene_option_title, view.skin().fg);
+            step.setPadding(0, getResources().getDimensionPixelSize(R.dimen.scene_gap) / 2, 0, 0);
+            steps.addView(step);
+        }
+        view.over(steps);
+        view.heroInMiddle(false);
+        view.typing(onPort ? null : v -> typeName());
+        view.shortcuts(new CharSequence[]{getText(R.string.guide_search_short),
+                getText(gateway == null ? R.string.guide_wifi_settings : R.string.guide_gateway),
+                onPort ? getText(R.string.guide_port_back) : getString(R.string.guide_port_button, port)}, i -> {
+            if (i == 0) go(Page.FIND);
+            else if (i == 2) {
+                onPort = !onPort;
+                wrong = false;
+                manual();
+            } else if (gateway == null) openSystem(new Intent(Settings.ACTION_WIFI_SETTINGS));
+            else {
+                host = gateway;
+                onPort = wrong = false;
+                view.forget();
+                manual();
             }
         });
-        int number = ManualAddress.port(port);
-        search.start(share, number < 1 ? Prefs.DEFAULT_PORT : number);
+        view.main(-1, getText(R.string.connect), null, v -> connectManual());
+        view.keypad(".", this::type);
+        typed();
     }
 
-    private EditText field(int id, String value) {
-        EditText field = (EditText) findViewById(id);
+    /** Only the typed line changes, so a rotary dial keeps its place on the keypad. */
+    private void typed() {
+        view.hero(getText(wrong ? onPort ? R.string.guide_bad_port : R.string.guide_bad_ip
+                : onPort ? R.string.guide_port : R.string.guide_ip), onPort ? port : host, null);
+        view.wrong(wrong);
+    }
+
+    private void type(int key) {
+        String text = onPort ? port : host;
+        if (key == ScenePage.ERASE) text = text.isEmpty() ? text : text.substring(0, text.length() - 1);
+        else if (key == ScenePage.SPECIAL) text = onPort || text.length() >= LONGEST ? text : text + ".";
+        else if (text.length() < (onPort ? 5 : LONGEST)) text += key;
+        if (onPort) port = text;
+        else host = text;
+        wrong = false;
+        typed();
+    }
+
+    /** Names and IPv6 addresses need the system keyboard. */
+    private void typeName() {
+        EditText field = new EditText(this);
         field.setTypeface(Fonts.get(this, Fonts.MEDIUM));
-        field.setText(value);
+        field.setTextSize(TypedValue.COMPLEX_UNIT_PX, getResources().getDimension(R.dimen.box_button_text));
+        field.setTextColor(Skin.NIGHT.fg);
+        field.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
+        field.setText(host);
         field.setSelectAllOnFocus(true);
-        field.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {}
-            @Override public void afterTextChanged(Editable s) { message(R.string.setup_ip_help, R.color.muted); }
-        });
-        return field;
+        field.setGravity(Gravity.CENTER_VERTICAL);
+        field.setMinHeight(getResources().getDimensionPixelSize(R.dimen.box_button_h));
+        int pad = getResources().getDimensionPixelSize(R.dimen.scene_option_pad);
+        field.setPadding(pad, 0, pad, 0);
+        field.setBackgroundDrawable(Skin.NIGHT.card(this, R.dimen.scene_option_radius));
+        Dialogs.Box box = Dialogs.box(this, R.string.guide_ip_type).view(field)
+                .button(R.string.cancel, Dialogs.PLAIN, null)
+                .button(R.string.ok, Dialogs.SAFE, () -> {
+                    host = field.getText().toString().trim();
+                    wrong = false;
+                    typed();
+                });
+        box.show();
+        box.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        field.requestFocus();
     }
 
-    private void readFields() {
-        if (hostField == null) return;
-        host = hostField.getText().toString().trim();
-        port = portField.getText().toString().trim();
+    @Override public boolean onKeyDown(int code, KeyEvent event) {
+        if (page == Page.MANUAL) {
+            char typed = event.getNumber();
+            if (code == KeyEvent.KEYCODE_DEL) type(ScenePage.ERASE);
+            else if (code == KeyEvent.KEYCODE_PERIOD || code == KeyEvent.KEYCODE_NUMPAD_DOT) type(ScenePage.SPECIAL);
+            else if (typed >= '0' && typed <= '9') type(typed - '0');
+            else return super.onKeyDown(code, event);
+            return true;
+        }
+        return super.onKeyDown(code, event);
     }
 
     @SuppressWarnings("deprecation") // Also available on API 16. The gateway is an optional shortcut.
-    private void refreshGateway() {
-        TextView hint = (TextView) findViewById(R.id.gateway);
-        hint.setVisibility(View.GONE);
+    private String gateway() {
         try {
             WifiManager wifi = (WifiManager) getApplicationContext().getSystemService(WIFI_SERVICE);
             DhcpInfo dhcp = wifi == null ? null : wifi.getDhcpInfo();
-            String gateway = dhcp == null ? null : ManualAddress.gateway(dhcp.gateway);
-            if (gateway == null) return;
-            hint.setText(getString(R.string.setup_gateway, gateway));
-            hint.setVisibility(View.VISIBLE);
-            hint.setOnClickListener(v -> {
-                hostField.setText(gateway);
-                hostField.setSelection(gateway.length());
-            });
-        } catch (RuntimeException ignored) {
-            // Wi-Fi service or DHCP details may be unavailable on this radio.
+            return dhcp == null ? null : ManualAddress.gateway(dhcp.gateway);
+        } catch (RuntimeException unavailable) {
+            return null; // Wi-Fi service or DHCP details may be missing on this radio
         }
     }
 
-    private void message(int text, int color) {
-        TextView hint = (TextView) findViewById(R.id.field_message);
-        hint.setText(text);
-        hint.setTextColor(getResources().getColor(color));
-    }
-
-    private void saveManual(boolean connect) {
-        readFields();
+    private void connectManual() {
         int number = ManualAddress.port(port);
-        if (!ManualAddress.validHost(host)) {
-            message(R.string.setup_bad_ip, R.color.danger);
-            hostField.requestFocus();
+        boolean badHost = !ManualAddress.validHost(host);
+        if (badHost || number < 0) {
+            wrong = true;
+            if (onPort == badHost) { // show the field that needs correcting
+                onPort = !badHost;
+                manual();
+            }
+            typed();
             return;
         }
-        if (number < 0) {
-            message(R.string.setup_bad_port, R.color.danger);
-            portField.requestFocus();
-            return;
-        }
-        prefs.saveManual(host, number);
-        if (connect) project(() -> cm.connectTcp(host, number));
-        else saved();
+        connectTo(host, number);
     }
+
+    private void connectTo(String address, int number) {
+        prefs.saveManual(address, number);
+        project(() -> cm.connectTcp(address, number));
+    }
+
+    // ---- search on this Wi-Fi --------------------------------------------------------------------
+
+    private void lookAround() {
+        found.clear();
+        over = failed = false;
+        search = new PhoneSearch(this, new PhoneSearch.Listener() {
+            @Override public void found(String name, String address, int number) {
+                found.put(name, new String[]{address, String.valueOf(number)});
+                findPhone();
+            }
+            @Override public void lost(String name) {
+                found.remove(name);
+                findPhone();
+            }
+            @Override public void advertised(String name) {}
+            @Override public void ended(boolean error) {
+                search = null;
+                over = true;
+                failed = error;
+                if (page == Page.FIND) findPhone();
+            }
+        });
+        search.start(false, 0);
+    }
+
+    private void searchAgain() {
+        stopSearch();
+        over = false;
+        display();
+    }
+
+    private void findPhone() {
+        List<String> names = new ArrayList<>(found.keySet());
+        if (names.isEmpty()) {
+            if (!begin(R.string.guide_find_title, over ? R.string.guide_find_none : R.string.guide_find,
+                    !over ? null : getText(failed ? R.string.guide_find_error : R.string.guide_find_over))) return;
+            if (over) view.main(IconView.RETRY, getText(R.string.guide_find_again), null, v -> searchAgain());
+            else view.waiting(getText(R.string.guide_find_wait), null);
+            view.heading(getText(R.string.guide_find_heading_phone));
+            view.steps(0, getText(R.string.guide_find_1), getText(R.string.guide_find_2), getText(R.string.guide_find_3));
+            view.space();
+            view.small(R.string.share_phone, v -> go(Page.SHARE));
+            view.small(R.string.guide_address, v -> typeInstead());
+            return;
+        }
+        String[] first = found.get(names.get(0));
+        if (!begin(R.string.guide_find_title, getString(R.string.guide_found, names.get(0)), first[0], names)) return;
+        view.rise(ScenePage.HIGH / 2f);
+        view.main(IconView.WIFI, getText(R.string.connect), null, v -> connectTo(first[0], Integer.parseInt(first[1])));
+        view.compact();
+        if (names.size() > 1) view.heading(getText(R.string.guide_found_more));
+        for (String name : names.subList(1, names.size())) {
+            String[] other = found.get(name);
+            view.option(IconView.PHONE, name, other[0], v -> connectTo(other[0], Integer.parseInt(other[1])));
+        }
+        view.space();
+        view.small(R.string.guide_find_again, v -> searchAgain());
+        view.small(R.string.guide_address, v -> typeInstead());
+    }
+
+    /** Back to the keypad if the search was opened from there. */
+    private void typeInstead() {
+        if (!history.isEmpty() && Page.MANUAL.name().equals(history.get(history.size() - 1))) back();
+        else go(Page.MANUAL);
+    }
+
+    private void shareAddress() {
+        shared = null;
+        search = new PhoneSearch(this, new PhoneSearch.Listener() {
+            @Override public void found(String name, String address, int number) {}
+            @Override public void lost(String name) {}
+            @Override public void advertised(String name) {
+                shared = name;
+                sharePhone();
+            }
+            @Override public void ended(boolean error) {
+                search = null;
+                found.clear();
+                over = true; // the search page then offers to look again instead of starting by itself
+                failed = error;
+                if (page == Page.SHARE) back();
+            }
+        });
+        int number = ManualAddress.port(port);
+        search.start(true, number < 1 ? Prefs.DEFAULT_PORT : number);
+    }
+
+    private void sharePhone() {
+        if (page != Page.SHARE) return;
+        if (!begin(R.string.share_phone, shared == null ? getText(R.string.guide_share_start)
+                : getString(R.string.guide_share, shared), shared == null ? null : getText(R.string.guide_share_below))) return;
+        view.quiet(getText(R.string.stop_share), getText(R.string.guide_share_end), v -> back());
+        view.heading(getText(R.string.guide_share_heading));
+        view.steps(0, getText(R.string.guide_share_1), getText(R.string.guide_share_2), getText(R.string.guide_share_3));
+        view.space();
+        view.note(getText(R.string.guide_share_note));
+    }
+
+    // ---- automatic pairing -----------------------------------------------------------------------
 
     @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] grants) {
         super.onRequestPermissionsResult(code, permissions, grants);
@@ -329,119 +464,180 @@ public class SetupActivity extends LocalizedActivity {
     }
 
     private void automatic() {
-        intro.removeAllViews();
-        actions.removeAllViews();
         AutomaticSetup check = AutomaticSetup.check(this);
         if (check == AutomaticSetup.NO_BLUETOOTH || check == AutomaticSetup.NO_HOTSPOT) {
-            introduction(R.string.setup_auto_unavailable, check == AutomaticSetup.NO_BLUETOOTH
-                    ? R.string.err_bt_none : R.string.err_hotspot_unsupported);
-            add(actions, button(R.string.setup_fallback, true, v -> go(Page.MANUAL)));
-            add(actions, button(R.string.setup_done, false, v -> closeGuide()));
+            if (!begin(R.string.setup_automatic, R.string.guide_no_pair, getText(check == AutomaticSetup.NO_BLUETOOTH
+                    ? R.string.wireless_auto_needs_bt : R.string.wireless_auto_needs_ap))) return;
+            address(true);
+            view.heading(getText(R.string.guide_try));
+            lookUp();
+            cable();
             return;
         }
-        introduction(R.string.setup_auto_title, R.string.setup_experimental);
-        add(intro, button(R.string.setup_fallback, false, v -> go(Page.MANUAL)));
-        boolean nearby = Build.VERSION.SDK_INT >= 33;
+        PairedPhones paired = new PairedPhones(this);
+        if (check == AutomaticSetup.READY && !paired.isEmpty()) {
+            choosePhone(paired);
+            return;
+        }
+        if (!begin(R.string.setup_automatic, R.string.guide_pair, null, check, denied)) return;
         switch (check) {
             case ALLOW_BLUETOOTH:
-                option(IconView.BLUETOOTH, nearby ? R.string.setup_nearby : R.string.bt_permission,
-                        getString(nearby ? R.string.setup_nearby_help : R.string.setup_bt_help),
-                        true, v -> Perms.requestPairing(this));
-                permissionHelp();
+                step(IconView.BLUETOOTH, R.string.setup_nearby, () -> Perms.requestPairing(this));
                 break;
             case ENABLE_BLUETOOTH:
-                option(IconView.BLUETOOTH, R.string.setup_enable_bt, getString(R.string.setup_enable_bt_help),
-                        true, v -> BluetoothScreen.ENABLE.open(this));
-                add(actions, button(R.string.setup_pair, false,
-                        v -> BluetoothScreen.SETTINGS.open(this)));
+                step(IconView.BLUETOOTH, R.string.setup_enable_bt, () -> BluetoothScreen.ENABLE.open(this));
                 break;
             case ALLOW_HOTSPOT:
-                option(IconView.WIFI, nearby ? R.string.setup_allow_wifi : R.string.setup_allow_location,
-                        getString(nearby ? R.string.setup_allow_wifi_help : R.string.setup_location_help),
-                        true, v -> Perms.requestHotspot(this));
-                permissionHelp();
+                step(IconView.WIFI, Build.VERSION.SDK_INT >= 33 ? R.string.setup_nearby : R.string.setup_allow_location,
+                        () -> Perms.requestHotspot(this));
                 break;
             case ENABLE_LOCATION:
-                option(IconView.GEAR, R.string.setup_enable_location, getString(R.string.setup_enable_location_help),
-                        true, v -> openSystem(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)));
+                step(IconView.GEAR, R.string.setup_enable_location,
+                        () -> openSystem(new Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)));
                 break;
-            case READY:
-                PairedPhones paired = new PairedPhones(this);
-                boolean missing = phone != null && !paired.contains(phone);
-                option(IconView.BLUETOOTH, R.string.setup_pair, getString(R.string.setup_pair_help),
-                        paired.isEmpty(), v -> BluetoothScreen.SETTINGS.open(this));
-                if (missing) note(R.string.setup_pair_missing);
-                if (!paired.isEmpty() || missing) {
-                    option(IconView.SELF, R.string.set_bt_phone, paired.label(phone), false,
-                            v -> paired.choose(this, address -> {
-                                phone = address;
-                                automatic();
-                            }));
-                }
-                if (!missing) {
-                    if (paired.isEmpty()) note(R.string.setup_wait_desc);
-                    saveButtons(paired.isEmpty() ? R.string.setup_wait : R.string.connect, this::saveAutomatic);
-                }
-                break;
+            default:
+                step(IconView.BLUETOOTH, R.string.guide_pair_open, () -> BluetoothScreen.SETTINGS.open(this));
         }
+        needs(check);
+        view.space();
+        boolean permission = check == AutomaticSetup.ALLOW_BLUETOOTH || check == AutomaticSetup.ALLOW_HOTSPOT;
+        if (denied && permission) {
+            view.note(getText(R.string.setup_denied));
+            view.small(R.string.setup_permissions, v -> openSystem(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getPackageName()))));
+        }
+        if (check == AutomaticSetup.READY) view.small(R.string.guide_pair_wait, v -> connectAutomatic());
+        view.small(R.string.guide_pair_type, v -> go(Page.MANUAL));
     }
 
-    private void permissionHelp() {
-        if (!denied) return;
-        note(R.string.setup_denied);
-        add(actions, button(R.string.setup_permissions, false, v -> openSystem(new Intent(
-                Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())))));
+    private void step(int icon, int label, Runnable tap) {
+        view.main(icon, getText(label), null, v -> tap.run());
     }
 
-    private void saveAutomatic(boolean connect) {
+    /** Which of these this Android version asks for differs. The order is the one of {@link AutomaticSetup}. */
+    private void needs(AutomaticSetup check) {
+        int sdk = Build.VERSION.SDK_INT;
+        List<CharSequence> steps = new ArrayList<>();
+        int done = 0;
+        if (sdk >= 31) steps.add(getText(R.string.guide_pair_nearby));
+        boolean granted = check != AutomaticSetup.ALLOW_BLUETOOTH && !(sdk >= 33 && check == AutomaticSetup.ALLOW_HOTSPOT);
+        if (granted) done = steps.size();
+        steps.add(getText(R.string.guide_pair_bluetooth));
+        if (granted && check != AutomaticSetup.ENABLE_BLUETOOTH) done = steps.size();
+        if (sdk >= (prefs.direct() ? 23 : 26) && sdk < 33) {
+            steps.add(getText(R.string.guide_pair_place));
+            if (check == AutomaticSetup.ENABLE_LOCATION || check == AutomaticSetup.READY) done = steps.size();
+            steps.add(getText(R.string.guide_pair_location));
+            if (check == AutomaticSetup.READY) done = steps.size();
+        }
+        steps.add(getText(R.string.guide_pair_phone));
+        view.heading(getText(R.string.guide_pair_needs));
+        view.steps(done, steps.toArray(new CharSequence[0]));
+    }
+
+    private void choosePhone(PairedPhones paired) {
+        boolean missing = phone != null && !paired.contains(phone);
+        if (missing) phone = null;
+        if (!begin(R.string.setup_automatic, R.string.guide_choose, missing ? getText(R.string.setup_pair_missing) : null,
+                phone, paired.names())) return;
+        view.rise(ScenePage.HIGH / 3f);
+        view.main(IconView.BLUETOOTH, phone == null ? getText(R.string.guide_pair_wait)
+                : getString(R.string.guide_choose_main, paired.label(phone)), null, v -> connectAutomatic());
+        view.heading(getText(R.string.guide_choose_heading));
+        view.compact();
+        view.radio(getText(R.string.phone_any), null, phone == null, v -> choose(null));
+        for (String address : paired.addresses()) {
+            view.radio(paired.label(address), null, address.equals(phone), v -> choose(address));
+        }
+        view.space();
+        view.small(R.string.guide_pair_more, v -> BluetoothScreen.SETTINGS.open(this));
+    }
+
+    private void choose(String address) {
+        phone = address;
+        automatic();
+    }
+
+    private void connectAutomatic() {
         if (AutomaticSetup.check(this) != AutomaticSetup.READY) {
             automatic();
             return;
         }
         prefs.saveAutomatic(phone);
-        if (connect) project(cm::startWireless);
-        else saved();
+        project(cm::startWireless);
     }
 
-    private void saved() {
-        Toast.makeText(this, R.string.setup_saved, Toast.LENGTH_SHORT).show();
-        finish();
-    }
+    // ---- cable and this device -------------------------------------------------------------------
 
     private void wired() {
-        heading(R.string.wired);
-        if (cm.usbHostAvailable()) {
-            introduction(R.string.setup_usb_title, R.string.setup_usb_desc);
-            note(cm.findWiredPhone() == null ? R.string.setup_usb_wait : R.string.setup_usb_ready);
-            add(actions, button(R.string.connect, true, v -> {
-                UsbDevice phone = cm.findWiredPhone();
-                if (phone != null && UsbKinds.isCarPlayPhone(phone)) {
-                    if (CarPlayActivity.open(this, phone)) closeGuide();
-                } else {
-                    project(() -> cm.connectUsb(phone));
-                }
-            }));
-        } else {
-            introduction(R.string.wired_no_host, R.string.wired_no_host_help);
-            add(actions, button(R.string.setup_wireless, true, v -> go(Page.WIRELESS)));
+        view.removeCallbacks(watchUsb);
+        if (page != Page.WIRED) return;
+        if (!cm.usbHostAvailable()) {
+            if (!begin(R.string.home_cable, R.string.guide_no_usb, getText(R.string.guide_no_usb_below))) return;
+            view.main(IconView.WIFI, getText(R.string.link_use_wifi), null, v -> go(Page.WIRELESS));
+            view.heading(getText(R.string.guide_no_usb_heading));
+            address(false);
+            lookUp();
+            pairing();
+            return;
         }
-        add(actions, button(R.string.setup_done, false, v -> closeGuide()));
+        view.postDelayed(watchUsb, 1000); // not every phone sends an attach event to a chosen app
+        UsbDevice device = cm.findWiredPhone();
+        boolean iPhone = device != null && UsbKinds.isCarPlayPhone(device);
+        if (iPhone && !new CarPlayIdentityStore(this).provisioned()) {
+            if (!begin(R.string.home_cable, R.string.guide_iphone, null, true)) return;
+            view.main(-1, getText(R.string.guide_iphone_main), null, v -> {
+                closeGuide();
+                startActivity(new Intent(this, SettingsActivity.class)
+                        .putExtra(SettingsActivity.EXTRA_CATEGORY, SettingsActivity.CARPLAY));
+            });
+            view.text(getText(R.string.guide_iphone_text));
+        } else if (device != null) {
+            if (!begin(R.string.home_cable, R.string.guide_ready, null, iPhone)) return;
+            view.rise(ScenePage.HIGH / 2f);
+            view.main(IconView.USB, getText(R.string.connect), getText(iPhone ? R.string.cp_title : R.string.guide_ready_usb), v -> connectWired());
+            view.heading(getText(R.string.guide_ready_heading));
+            view.steps(2, getText(R.string.guide_check_unlock), getText(R.string.guide_check_cable));
+        } else {
+            if (!begin(R.string.home_cable, R.string.guide_usb, null)) return;
+            view.waiting(getText(R.string.guide_usb_wait), null);
+            view.heading(getText(R.string.guide_check));
+            view.steps(0, getText(R.string.guide_check_unlock), getText(R.string.guide_check_cable), getText(R.string.guide_check_ok));
+        }
+        view.space();
+        view.small(R.string.link_use_wifi, v -> go(Page.WIRELESS));
+    }
+
+    private void connectWired() {
+        UsbDevice device = cm.findWiredPhone();
+        if (device != null && UsbKinds.isCarPlayPhone(device)) {
+            if (CarPlayActivity.open(this, device)) closeGuide();
+        } else if (device != null) {
+            project(() -> cm.connectUsb(device));
+        } else {
+            wired();
+        }
     }
 
     private void selfMode() {
-        heading(R.string.self_mode);
-        introduction(R.string.setup_self_title, R.string.setup_self_hint);
         String reason = SelfMode.unavailableReason(this);
         if (reason != null) {
-            add(actions, Rows.text(this, reason, Fonts.MEDIUM, R.dimen.nav_text, R.color.fg));
-        } else {
-            note(R.string.setup_self_desc);
-            Intent aa = SelfMode.openAndroidAuto(this);
-            if (aa != null) add(actions, button(R.string.self_open_aa, false, v -> openSystem(aa)));
-            add(actions, button(R.string.connect, true,
-                    v -> project(() -> cm.connectTcp("127.0.0.1", SelfMode.HEAD_UNIT_SERVER_PORT))));
+            if (!begin(R.string.home_self, R.string.guide_no_self, reason)) return;
+            view.main(IconView.PHONE, getText(R.string.guide_connect_phone), null, v -> go(Page.WIRELESS));
+            view.heading(getText(R.string.guide_works));
+            address(false);
+            lookUp();
+            cable();
+            return;
         }
-        add(actions, button(R.string.setup_done, false, v -> closeGuide()));
+        if (!begin(R.string.home_self, R.string.guide_self, getText(R.string.guide_self_below))) return;
+        view.main(IconView.SELF, getText(R.string.guide_start), null,
+                v -> project(() -> cm.connectTcp("127.0.0.1", SelfMode.HEAD_UNIT_SERVER_PORT)));
+        view.heading(getText(R.string.guide_once));
+        view.steps(0, getText(R.string.guide_self_1), getText(R.string.guide_self_2), getText(R.string.guide_self_3));
+        view.space();
+        Intent androidAuto = SelfMode.openAndroidAuto(this);
+        if (androidAuto != null) view.small(R.string.self_open_aa, v -> openSystem(androidAuto));
     }
 
     private void project(Runnable start) {
@@ -463,74 +659,5 @@ public class SetupActivity extends LocalizedActivity {
         } catch (RuntimeException e) {
             Toast.makeText(this, R.string.setup_settings_missing, Toast.LENGTH_LONG).show();
         }
-    }
-
-    private void heading(int text) {
-        ((TextView) findViewById(R.id.setup_heading)).setText(text);
-    }
-
-    private void introduction(int title, int desc) {
-        add(intro, Rows.text(this, getString(title), Fonts.SEMIBOLD, R.dimen.tile_title, R.color.fg));
-        add(intro, Rows.text(this, getString(desc), Fonts.REGULAR, R.dimen.nav_text, R.color.muted));
-    }
-
-    private void step(int title, int desc) {
-        add(intro, Rows.text(this, getString(title), Fonts.SEMIBOLD, R.dimen.row_title, R.color.accent));
-        intro.addView(Rows.text(this, getString(desc), Fonts.MEDIUM, R.dimen.status_text, R.color.segment_text));
-    }
-
-    private void note(int text) {
-        add(actions, Rows.text(this, getString(text), Fonts.MEDIUM, R.dimen.nav_text, R.color.fg));
-    }
-
-    private void add(LinearLayout parent, View child) {
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(MATCH_PARENT, WRAP_CONTENT);
-        if (parent.getChildCount() != 0) lp.topMargin = getResources().getDimensionPixelSize(R.dimen.gap_v);
-        parent.addView(child, lp);
-    }
-
-    private void option(int icon, int title, String detail, boolean primary, View.OnClickListener tap) {
-        View card = getLayoutInflater().inflate(R.layout.setup_option, actions, false);
-        IconView symbol = (IconView) card.findViewById(R.id.icon);
-        TextView label = (TextView) card.findViewById(R.id.title);
-        TextView status = (TextView) card.findViewById(R.id.status);
-        symbol.setIcon(icon);
-        label.setText(title);
-        status.setText(detail);
-        if (primary) {
-            card.setBackgroundResource(R.drawable.bg_tile_accent);
-            int color = getResources().getColor(R.color.on_accent);
-            symbol.setColor(color);
-            ((IconView) card.findViewById(R.id.arrow)).setColor(color);
-            label.setTextColor(color);
-            status.setTextColor(getResources().getColor(R.color.on_accent_sub));
-        }
-        card.setOnClickListener(tap);
-        add(actions, card);
-    }
-
-    private TextView button(int label, boolean primary, View.OnClickListener tap) {
-        TextView view = Rows.text(this, getString(label), Fonts.SEMIBOLD, R.dimen.seg_text,
-                primary ? R.color.on_accent : R.color.fg);
-        view.setBackgroundResource(primary ? R.drawable.bg_segment_active : R.drawable.bg_stepper);
-        int pad = Ui.dp(this, 8);
-        view.setPadding(pad, pad, pad, pad);
-        view.setGravity(Gravity.CENTER);
-        view.setMinHeight(getResources().getDimensionPixelSize(R.dimen.seg_h));
-        view.setFocusable(true);
-        view.setOnClickListener(tap);
-        return view;
-    }
-
-    private interface Save { void apply(boolean connect); }
-
-    private void saveButtons(int connectLabel, Save save) {
-        LinearLayout row = new LinearLayout(this);
-        row.addView(button(R.string.setup_save, false, v -> save.apply(false)),
-                new LinearLayout.LayoutParams(0, MATCH_PARENT, 1));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, MATCH_PARENT, 2);
-        lp.leftMargin = getResources().getDimensionPixelSize(R.dimen.gap_h);
-        row.addView(button(connectLabel, true, v -> save.apply(true)), lp);
-        add(actions, row);
     }
 }

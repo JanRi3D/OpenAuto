@@ -9,6 +9,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import java.util.UUID;
+import me.ri3d.openauto.LocalizedActivity;
 import me.ri3d.openauto.R;
 
 /** Temporary group owned by this radio. All callbacks run on the main looper. */
@@ -107,7 +108,7 @@ public final class DirectGroup {
     }
 
     private void fail() {
-        if (!stopped) callback.onFailed(app.getString(R.string.direct_failed));
+        if (!stopped) callback.onFailed(LocalizedActivity.strings(app).getString(R.string.direct_failed));
     }
 
     void stop() {

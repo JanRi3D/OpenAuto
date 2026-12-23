@@ -1,11 +1,11 @@
 <resources>
-    <string name="wifi_codec">Wi-Fi video codec</string>
-    <string name="wifi_codec_desc">H.265 requires a compatible phone and radio. If no picture appears, OpenAuto tries H.264 once.</string>
+    <string name="wifi_codec">Codec over Wi-Fi</string>
+    <string name="wifi_codec_desc">H.265 needs a phone and radio that both support it. OpenAuto falls back to H.264 once.</string>
     <string name="no_hevc">No H.265 decoder available</string>
-    <string name="auto_quality">Adaptive Wi-Fi quality</string>
-    <string name="auto_quality_desc">Limit weak or 2.4 GHz links to 720p at 30 fps and request AAC on Android 5+. Repeated stalls lower quality on the next connection.</string>
-    <string name="wifi_report">Last Wi-Fi session · Tap to share</string>
+    <string name="auto_quality">Lower the picture quality</string>
+    <string name="auto_quality_desc">At most 720p and 30 fps</string>
+    <string name="wifi_report">Last Wi-Fi drive</string>
     <string name="backoff_active">Repeated interruptions. The next connection will use reduced settings. Try a stronger 5 GHz network.</string>
-    <string name="backoff_hint">Repeated interruptions. Try adaptive Wi-Fi quality.</string>
+    <string name="backoff_hint">Repeated interruptions. Turn on “Lower the picture quality”.</string>
     <string name="health_stable">No repeated audio gaps or decoder restarts detected.</string>
 </resources>

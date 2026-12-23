@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="group_driving">While driving</string>
+    <string name="group_radio">This radio</string>
+    <string name="bars_full_desc">Swipe from the edge to show the bars</string>
+    <string name="bars_notch_desc">Same, but nothing behind the cutout</string>
+    <string name="bars_status_desc">The only choice on Android 4.1 to 4.3</string>
+    <string name="bars_normal_desc">Android’s normal layout</string>
+    <string name="group_reset">Start over</string>
+    <string name="reset_title">Reset settings?</string>
+    <string name="reset_keep">Keep my settings</string>
+    <string name="reset_all">Reset everything</string>
+    <string name="group_apps">In other apps</string>
+    <string name="video_now">%1$d × %2$d at %3$d fps</string>
+    <string name="video_unsure">Not sure what fits?</string>
+    <string name="mixer_reset_desc">Your radio’s own volume stays as it is</string>
+    <string name="group_phone_sound">From your phone</string>
+    <string name="group_own">Your own buttons</string>
+    <string name="track_hint">Park first and disconnect your phone. Then press Next and Previous once each on the steering wheel.</string>
+    <string name="track_android_note">What apps normally get</string>
+    <string name="track_adayo_note">The radio’s own service</string>
+    <string name="track_count_next">Next   %1$d</string>
+    <string name="track_count_previous">Previous   %1$d</string>
+    <string name="bt_own_app">Phone not in the list? Pair it in the radio’s own Bluetooth app instead. Typing the address over Wi-Fi works without Bluetooth.</string>
+    <string name="wifi_add">Add a phone</string>
+    <string name="wifi_add_desc">Type its address or search for it</string>
+    <string name="wifi_nothing">No phone saved yet</string>
+    <string name="forget_note">Removes every saved phone</string>
+    <string name="forget_title">Forget all addresses?</string>
+    <string name="forget_keep">Keep them</string>
+    <string name="forget_yes">Forget all</string>
+    <string name="group_itself">Connect by itself</string>
+    <string name="group_weak">When Wi-Fi is weak</string>
+    <string name="report_share">Share</string>
+    <string name="cat_carplay" translatable="false">CarPlay</string>
+    <string name="expert_left_4">Four digits to go</string>
+    <string name="expert_left_3">Three digits to go</string>
+    <string name="expert_left_2">Two digits to go</string>
+    <string name="expert_left_1">One digit to go</string>
+    <string name="expert_defaults_title">Restore the expert defaults?</string>
+    <string name="expert_changed">Expert settings are changed</string>
+    <string name="expert_changed_desc">Restore them if something doesn’t work</string>
+    <string name="expert_sound">Sound</string>
+    <string name="expert_pairing">Pairing</string>
+    <string name="expert_sound_note">Choose which of the radio’s volume controls each sound follows. Some radios combine them.</string>
+</resources>

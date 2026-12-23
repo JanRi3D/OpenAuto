@@ -37,7 +37,7 @@ import java.util.Vector;
  * The head unit does not verify the phone (as every open implementation does); the phone verifies us.
  */
 public final class TlsEngine implements Tls {
-    private final BcTlsCrypto crypto = new BcTlsCrypto(new SecureRandom());
+    private final BcTlsCrypto crypto = new AesTlsCrypto(new SecureRandom());
     private final TlsClientProtocol protocol = new TlsClientProtocol();
     private final Object lock = new Object();
     private volatile boolean handshakeDone;

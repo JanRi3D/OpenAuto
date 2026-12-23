@@ -1,0 +1,23 @@
+<resources>
+    <string name="direct_failed">Wi-Fi Direct jest niedostępne. Sprawdź Wi-Fi i lokalizację albo przywróć domyślne ustawienia zaawansowane w sekcji „Ogólne”, aby użyć hotspotu.</string>
+    <string name="auto_network">Sieć</string>
+    <string name="auto_network_desc">Telefon łączy się z nią podczas parowania. Wi-Fi Direct może przerwać połączenie Wi-Fi radia.</string>
+    <string name="hosted_ap">Hotspot</string>
+    <string name="direct_unavailable">To radio nie zgłasza obsługi Wi-Fi Direct.</string>
+    <string name="prefer_5">Preferuj 5 GHz</string>
+    <string name="prefer_5_desc">Najpierw prosi o 5 GHz. Gdy się nie uda, decyduje Android.</string>
+    <string name="boot_start">Po uruchomieniu radia</string>
+    <string name="wake_start">Po włączeniu ekranu</string>
+    <string name="wake_desc">Jeśli OpenAuto nadal działa</string>
+    <string name="boot_desc">Android może najpierw wymagać kliknięcia</string>
+    <string name="trigger_bt">Otwieraj OpenAuto po połączeniu z telefonem</string>
+    <string name="trigger_wifi">Po połączeniu z tą siecią Wi-Fi</string>
+    <string name="trigger_hint">Zapamiętuje obecną sieć</string>
+    <string name="trigger_unknown">Najpierw połącz się z siecią Wi-Fi i włącz lokalizację.</string>
+    <string name="trigger_tap">Kliknij, aby otworzyć OpenAuto</string>
+    <string name="switch_phone">Zmień telefon</string>
+    <string name="forget_all">Usuń wszystkie adresy</string>
+    <string name="forget_all_desc">Trzeba będzie je ponownie wpisać lub wyszukać. Telefony sparowane przez Bluetooth zostaną.</string>
+    <string name="start_access">Zezwól na otwieranie</string>
+    <string name="start_desc">Bez tego Android pokaże tylko powiadomienie</string>
+</resources>

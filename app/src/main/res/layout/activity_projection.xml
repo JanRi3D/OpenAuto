@@ -1,104 +1,100 @@
 <?xml version="1.0" encoding="utf-8"?>
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@android:color/black">
 
-    <!-- The stage is the display area for video. ProjectionActivity adds the video view (a SurfaceView,
-         or a TextureView when the frame's black margins have to be cropped away) in code. -->
     <FrameLayout
-        android:id="@+id/stage"
+        android:id="@+id/projection"
         android:layout_width="match_parent"
-        android:layout_height="match_parent" />
+        android:layout_height="match_parent">
 
-    <me.ri3d.openauto.ui.BarlowText
-        android:id="@+id/status"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="bottom|left"
-        android:layout_margin="@dimen/page_pad"
-        android:background="@drawable/bg_panel"
-        android:paddingLeft="18dp"
-        android:paddingTop="12dp"
-        android:paddingRight="18dp"
-        android:paddingBottom="12dp"
-        android:textColor="@color/fg"
-        android:textSize="@dimen/status_text"
-        app:font="medium" />
+        <!-- The stage is the display area for video. ProjectionActivity adds the video view (a SurfaceView,
+             or a TextureView when the frame's black margins have to be cropped away) in code. -->
+        <FrameLayout
+            android:id="@+id/stage"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
 
-    <include layout="@layout/wireless_status" />
+        <!-- None of the controls over the video takes the focus: a focusable one consumes the first
+             direction key after every tap on Android. -->
+        <me.ri3d.openauto.ui.BarlowText
+            android:id="@+id/stalled"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|center_horizontal"
+            android:layout_margin="12dp"
+            android:background="@drawable/bg_glass"
+            android:includeFontPadding="false"
+            android:padding="14dp"
+            android:text="@string/phase_waiting_video"
+            android:textColor="@color/fg"
+            android:textSize="@dimen/row_note"
+            android:visibility="gone"
+            app:font="medium" />
 
-    <FrameLayout
-        android:id="@+id/quick_button"
-        android:layout_width="@dimen/back_h"
-        android:layout_height="@dimen/back_h"
-        android:layout_gravity="bottom|left"
-        android:layout_margin="8dp"
-        android:background="@drawable/bg_back"
-        android:contentDescription="@string/quick_title"
-        android:focusable="false"
-        android:visibility="gone">
+        <LinearLayout
+            android:id="@+id/stats_overlay"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="top|right"
+            android:layout_margin="12dp"
+            android:background="@drawable/bg_glass"
+            android:orientation="horizontal"
+            android:paddingLeft="16dp"
+            android:paddingTop="12dp"
+            android:paddingRight="16dp"
+            android:paddingBottom="12dp"
+            android:visibility="gone">
 
-        <me.ri3d.openauto.ui.IconView
-            android:layout_width="@dimen/back_icon"
-            android:layout_height="@dimen/back_icon"
-            android:layout_gravity="center"
-            app:icon="sliders"
-            app:iconColor="@color/fg" />
+            <me.ri3d.openauto.ui.BarlowText
+                android:id="@+id/stats_names"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginRight="20dp"
+                android:textColor="@color/soft"
+                android:textSize="@dimen/info_text"
+                app:font="medium" />
+
+            <me.ri3d.openauto.ui.BarlowText
+                android:id="@+id/stats_values"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="right"
+                android:textColor="@color/fg"
+                android:textSize="@dimen/info_text"
+                app:font="semibold" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:id="@+id/mixer_button"
+            android:layout_width="@dimen/tab_w"
+            android:layout_height="@dimen/tab_h"
+            android:layout_gravity="center_vertical|right"
+            android:contentDescription="@string/mixer"
+            android:focusable="false"
+            android:visibility="gone">
+
+            <me.ri3d.openauto.ui.IconView
+                android:layout_width="@dimen/scene_option_icon"
+                android:layout_height="@dimen/scene_option_icon"
+                android:layout_gravity="center"
+                app:icon="speaker"
+                app:iconColor="@color/fg" />
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/quick_corner"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|left"
+            android:layout_marginLeft="@dimen/scene_left"
+            android:visibility="gone" />
     </FrameLayout>
 
-    <TextView
-        android:id="@+id/stats_overlay"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_gravity="top|right"
-        android:layout_margin="6dp"
-        android:background="#CC0D1923"
-        android:fontFamily="monospace"
-        android:padding="6dp"
-        android:textColor="#F4FFFF"
-        android:textSize="12sp"
+    <include
+        android:id="@+id/page"
+        layout="@layout/scene_page"
         android:visibility="gone" />
-
-    <!-- A focusable overlay consumes the first direction key after every tap on Android. -->
-    <FrameLayout
-        android:id="@+id/mixer_button"
-        android:layout_width="@dimen/back_h"
-        android:layout_height="@dimen/back_h"
-        android:layout_gravity="center_vertical|right"
-        android:layout_margin="6dp"
-        android:background="@drawable/bg_back"
-        android:contentDescription="@string/mixer"
-        android:focusable="false"
-        android:visibility="gone">
-
-        <me.ri3d.openauto.ui.IconView
-            android:layout_width="@dimen/back_icon"
-            android:layout_height="@dimen/back_icon"
-            android:layout_gravity="center"
-            app:icon="speaker"
-            app:iconColor="@color/fg" />
-    </FrameLayout>
-
-    <FrameLayout
-        android:id="@+id/close"
-        android:layout_width="@dimen/back_h"
-        android:layout_height="@dimen/back_h"
-        android:layout_gravity="top|right"
-        android:layout_margin="@dimen/gap_h"
-        android:background="@drawable/bg_back"
-        android:clickable="true"
-        android:contentDescription="@string/back"
-        android:focusable="true">
-
-        <me.ri3d.openauto.ui.IconView
-            android:layout_width="@dimen/back_icon"
-            android:layout_height="@dimen/back_icon"
-            android:layout_gravity="center"
-            app:icon="close"
-            app:iconColor="@color/fg"
-            app:iconStroke="2.25" />
-    </FrameLayout>
 </FrameLayout>

@@ -24,6 +24,11 @@ public class BarlowText extends TextView {
         setFont(font);
     }
 
+    /** With a hyphen that no line can end on, so that "Wi-Fi" stays in one piece. */
+    @Override public void setText(CharSequence text, BufferType type) {
+        super.setText(text instanceof String ? ((String) text).replace("Wi-Fi", "Wi\u2011Fi") : text, type);
+    }
+
     public void setFont(int which) {
         if (!isInEditMode()) setTypeface(Fonts.get(getContext(), which));
     }

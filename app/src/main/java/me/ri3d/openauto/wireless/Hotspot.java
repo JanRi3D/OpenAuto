@@ -20,6 +20,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import me.ri3d.openauto.LocalizedActivity;
 import me.ri3d.openauto.R;
 import me.ri3d.openauto.diag.DeviceInfo;
 
@@ -65,9 +66,12 @@ public final class Hotspot {
         return DeviceInfo.wifiApApi(ctx);
     }
 
+    /** In the language chosen in OpenAuto, which the application context does not know. */
+    private String text(int id) { return LocalizedActivity.strings(ctx).getString(id); }
+
     public void start(final String ssid, final String passphrase, final Callback cb) {
         if (wm == null) {
-            cb.onFailed(ctx.getString(R.string.err_hotspot_unsupported));
+            cb.onFailed(text(R.string.err_hotspot_unsupported));
             return;
         }
         if (Build.VERSION.SDK_INT >= 26) startLocalOnly(cb);
@@ -96,7 +100,7 @@ public final class Hotspot {
                         pass = c == null ? null : c.preSharedKey;
                     }
                     if (ssid == null || pass == null) {
-                        cb.onFailed(ctx.getString(R.string.hotspot_failed));
+                        cb.onFailed(text(R.string.hotspot_failed));
                         return;
                     }
                     waitForAddress(r, ssid, pass, cb, 20);
@@ -112,7 +116,7 @@ public final class Hotspot {
                         case ERROR_TETHERING_DISALLOWED: message = R.string.hotspot_restricted; break;
                         default: message = R.string.hotspot_failed;
                     }
-                    cb.onFailed(ctx.getString(message));
+                    cb.onFailed(text(message));
                 }
 
                 @Override
@@ -120,12 +124,12 @@ public final class Hotspot {
                     // The system withdrew it (tethering, Wi-Fi switched off). After our own stop() it is already null.
                     if (reservation == null) return;
                     reservation = null;
-                    cb.onFailed(ctx.getString(R.string.hotspot_stopped));
+                    cb.onFailed(text(R.string.hotspot_stopped));
                 }
             }, main);
         } catch (RuntimeException e) {
             Log.w(TAG, "Hotspot start failed", e);
-            cb.onFailed(ctx.getString(e instanceof SecurityException
+            cb.onFailed(text(e instanceof SecurityException
                     ? R.string.err_location_permission : R.string.hotspot_failed));
         }
     }
@@ -140,7 +144,7 @@ public final class Hotspot {
         } else if (remaining > 0) {
             main.postDelayed(() -> waitForAddress(owner, ssid, pass, cb, remaining - 1), 250);
         } else {
-            cb.onFailed(ctx.getString(R.string.hotspot_failed));
+            cb.onFailed(text(R.string.hotspot_failed));
         }
     }
 
@@ -179,7 +183,7 @@ public final class Hotspot {
                 main.post(() -> cb.onStarted(ssid, passphrase, macOf(ipFinal), ipFinal));
             } catch (final Exception e) {
                 Log.w(TAG, "legacy hotspot failed", e);
-                main.post(() -> cb.onFailed(ctx.getString(R.string.hotspot_failed)));
+                main.post(() -> cb.onFailed(text(R.string.hotspot_failed)));
             }
         }, "hotspot").start();
     }

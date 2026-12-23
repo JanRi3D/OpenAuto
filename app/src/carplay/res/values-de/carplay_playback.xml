@@ -1,9 +1,9 @@
 <resources>
-    <string name="carplay_trial_title">CarPlay · Lokaler Test</string>
-    <string name="carplay_trial_instructions">Berühre das Video mit einem oder zwei Fingern, um die Positionen zu prüfen.</string>
-    <string name="carplay_trial_frames">H.264 · 800 × 480\nAngezeigte Bilder · %1$d</string>
-    <string name="carplay_trial_failed">Videowiedergabe fehlgeschlagen. Prüfe den Decoder in den Videoeinstellungen.</string>
-    <string name="carplay_trial_wait_touch">Warte auf Berührung…</string>
+    <string name="carplay_trial_title">Berühre das Bild</string>
+    <string name="carplay_trial_instructions">Nimm einen oder zwei Finger. Die Ringe sollten genau darunter sein.</string>
+    <string name="carplay_trial_frames">Bild OK, 800 × 480, Bild Nr. %1$d</string>
+    <string name="carplay_trial_failed">Das Video läuft nicht. Probiere in den Experteneinstellungen einen anderen Decoder.</string>
+    <string name="carplay_trial_wait_touch">Noch keine Berührung</string>
     <string name="carplay_trial_reports">Lokale HID-Berichte · %1$d\n%2$s</string>
     <string name="carplay_trial_up">Losgelassen</string>
 </resources>

@@ -5,3 +5,12 @@
 -dontwarn java.sql.**
 -dontwarn org.bouncycastle.**
 -dontnote org.bouncycastle.**
+
+# Shorter class names: one package for everything that may be renamed.
+-repackageclasses
+
+# Kotlin's checks for null arguments that Java code might pass in. Real "!!" checks stay.
+-assumenosideeffects class kotlin.jvm.internal.Intrinsics {
+    public static void checkNotNullParameter(java.lang.Object, java.lang.String);
+    public static void checkNotNullExpressionValue(java.lang.Object, java.lang.String);
+}

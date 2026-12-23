@@ -1,0 +1,30 @@
+<resources>
+    <string name="share_phone">Deze telefoon delen</string>
+    <string name="stop_share">Stoppen met delen</string>
+    <string name="video_check">Videoweergave testen</string>
+    <string name="video_check_desc">Probeer 480p, 720p en 1080p op deze radio. Je hebt geen telefoon nodig.</string>
+    <string name="trial_busy">Koppel eerst je telefoon los.</string>
+    <string name="trial_start">Test voorbereiden…</string>
+    <string name="trial_unavailable">Te traag</string>
+    <string name="trial_failed">Niets speelde\nvloeiend af</string>
+    <string name="trial_apply">%1$dp met 30 fps gebruiken</string>
+    <string name="aac_music">Gecomprimeerde muziek via wifi</string>
+    <string name="aac_desc">Bespaart data met AAC. Experimenteel.</string>
+    <string name="adaptive_audio">Zwakke wifi opvangen</string>
+    <string name="adaptive_desc">Speelt muziek iets sneller of langzamer af</string>
+    <string name="resume_music">Muziek hervatten</string>
+    <string name="resume_desc">Drukt op afspelen na een korte onderbreking</string>
+    <string name="overlay_title">Live gegevens onderweg</string>
+    <string name="overlay_desc">Framerate, data en signaal op de kaart</string>
+    <string name="mixer">Audiomixer</string>
+    <string name="mixer_button">Mixerknop</string>
+    <string name="mixer_button_desc">Onderweg in beeld</string>
+    <string name="mixer_reset">Volume resetten</string>
+    <string name="mixer_done">Klaar</string>
+    <string name="mix_music">Muziek en podcasts</string>
+    <string name="mix_speech">Navigatie en assistent</string>
+    <string name="mix_system">Systeemgeluiden</string>
+    <string name="mix_prompt">Muziek bij aanwijzingen</string>
+    <string name="launch_wifi">Als OpenAuto opent</string>
+    <string name="launch_desc">Telt kort af, zodat je kunt annuleren</string>
+</resources>

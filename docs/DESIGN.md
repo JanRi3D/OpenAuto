@@ -41,7 +41,7 @@ be confirmed on hardware).
   `AudioTrack`, `AudioRecord`, Bluetooth RFCOMM server sockets.
 - **Fact.** Avoided: AndroidX (needs minSdk 21+), font resources, `TextClock`,
   `MediaCodec.Callback`, `VideoCapabilities`. The UI is plain activities, XML layouts, shape
-  drawables, a Canvas-drawn icon view and four Barlow TTFs loaded from assets. The one vector
+  drawables, a Canvas-drawn icon view and three Barlow TTFs loaded from assets. The one vector
   drawable, `ic_mark`, is also packaged as PNGs for Android before 5.0.
 - **Fact.** Lint's `NewApi` check is fatal in the build; every newer API sits behind a version check.
 
@@ -53,15 +53,15 @@ be confirmed on hardware).
   requests, `START` (53); the phone re-enumerates as 18D1:2D00/2D01 with two bulk endpoints.
 - **Fact.** OpenAuto checks USB interfaces to distinguish an Android phone from devices
   such as the test radio's DAB tuner. Apple devices with a USBMUX interface go to CarPlay.
-  When both kinds of phone are attached, **Wired** selects the Android phone. The
-  **CarPlay** tile opens the iPhone controls.
+  When both kinds of phone are attached, the dashboard’s main button selects the Android
+  phone. **iPhone** opens CarPlay.
 - **Fact.** After the switch to accessory mode Android itself asks whether to open the app for the
   device (manifest device filter) and grants permission with the answer.
 
 ## 5. Wireless
 
 - The [experimental CarPlay receiver](GUIDE.md#carplay-experimental) uses Bluetooth to
-  request a Wi-Fi connection from the iPhone selected under **CarPlay › Wireless**.
+  request a Wi-Fi connection from the iPhone selected under **iPhone › Wireless**.
   The Android Auto connection modes below have their own settings.
 - **Fact.** By IP address: the phone's "Start head unit server" developer setting listens on TCP
   5277 and the head unit connects to it. Both only need to share a network.
@@ -73,7 +73,7 @@ be confirmed on hardware).
   The radio resolves names one at a time. Selecting a result fills the form for review.
   Leaving the screen or reaching 60 seconds ends each operation. Android Auto’s head unit
   server still needs to be started independently on the phone.
-- Opting into **Connect on launch** arms a single timer on an explicit launcher start.
+- Opting into **When OpenAuto opens** arms a single timer on an explicit launcher start.
   The dashboard checks Wi-Fi association while visible and gives the user three seconds to
   cancel. Losing Wi-Fi restarts the countdown within a 15-second wait budget. A USB phone
   takes precedence. Entering setup, leaving the dashboard or starting a session cancels the timer.

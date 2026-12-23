@@ -48,17 +48,24 @@ public final class StreamStats {
     /** Owned by the display. Sampling must never reset protocol counters. */
     public static final class Meter {
         private long at = -1, oldFrames, oldBytes;
-        private String line = "";
+        private String fps = "", rate = "";
 
-        public String sample(long now, long frames, long bytes) {
+        /** False until two samples are at least 450 ms apart. */
+        public boolean sample(long now, long frames, long bytes) {
             long dt = now - at;
-            if (at >= 0 && dt < 450) return line;
-            if (at >= 0) line = String.format(Locale.US, "%.1f fps   %.1f Mbps",
-                    (frames - oldFrames) * 1000.0 / dt, (bytes - oldBytes) * .008 / dt);
+            if (at >= 0 && dt < 450) return !fps.isEmpty();
+            if (at >= 0) {
+                fps = String.format(Locale.US, "%.1f", (frames - oldFrames) * 1000.0 / dt);
+                rate = String.format(Locale.US, "%.1f", (bytes - oldBytes) * .008 / dt);
+            }
             at = now;
             oldFrames = frames;
             oldBytes = bytes;
-            return line;
+            return !fps.isEmpty();
         }
+
+        public String fps() { return fps; }
+        /** Mbit/s */
+        public String rate() { return rate; }
     }
 }

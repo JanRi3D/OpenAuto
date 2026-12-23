@@ -17,8 +17,8 @@ android {
         applicationId = "me.ri3d.openauto"
         minSdk = 16
         targetSdk = 36
-        versionCode = 18
-        versionName = "0.16.0"
+        versionCode = 19
+        versionName = "0.17.0"
         ndk {
             abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
         }
@@ -47,7 +47,7 @@ android {
         }
     }
 
-    bundle.language.enableSplit = false // both in-app languages must be available offline
+    bundle.language.enableSplit = false // every in-app language must be available offline
 
     buildTypes {
         release {
@@ -76,6 +76,8 @@ android {
     sourceSets.getByName("test").java.directories.add("src/carplayTest/java")
     sourceSets.getByName("test").kotlin.directories.add("src/carplayTest/java")
     buildTypes.all { proguardFile("src/carplay/proguard-rules.pro") }
+    // Messages of an unused certificate reviewer, and tables that only Kotlin reflection reads.
+    packaging.resources.excludes += listOf("org/bouncycastle/**", "kotlin/**", "**/*.kotlin_builtins")
     testOptions.unitTests.isReturnDefaultValues = true
     testOptions.unitTests.isIncludeAndroidResources = true
     lint {
@@ -83,9 +85,8 @@ android {
         // NewApi and MissingPermission stay fatal: they guard the API 16 baseline and runtime permissions.
         disable += listOf(
             "SpUsage",               // text sizes are dp on purpose: head units have no font scaling and fixed layouts
-            "RtlHardcoded",          // landscape head-unit UI, English/German, left-to-right only
+            "RtlHardcoded",          // landscape head-unit UI, left-to-right languages only
             "UnusedResources",       // strings are added one stage ahead of the code that uses them
-            "DuplicateIncludedIds",  // tile_main and shortcut children are looked up via their parent
             "NestedWeights", "UselessParent", "RelativeOverlap",
             "DiscouragedApi",        // fixed landscape orientation is the point of a head-unit app
             "OldTargetApi", "AndroidGradlePluginVersion", "GradleDependency", "DataExtractionRules"

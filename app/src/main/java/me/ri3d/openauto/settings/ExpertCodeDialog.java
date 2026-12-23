@@ -3,25 +3,28 @@ package me.ri3d.openauto.settings;
 import android.app.Dialog;
 import android.content.Context;
 import android.os.Bundle;
-import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.KeyEvent;
+import android.view.LayoutInflater;
 import android.view.View;
-import android.view.ViewGroup;
 import android.view.Window;
-import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import me.ri3d.openauto.R;
+import me.ri3d.openauto.ui.Dialogs;
 import me.ri3d.openauto.ui.Fonts;
-import me.ri3d.openauto.ui.IconView;
+import me.ri3d.openauto.ui.Insets;
+import me.ri3d.openauto.ui.ScenePage;
+import me.ri3d.openauto.ui.Skin;
 import me.ri3d.openauto.ui.Ui;
 
-/** A local confirmation step for head units without a usable software keyboard. */
+/** A deliberate step before the expert settings, with its own keypad: many radios have no usable keyboard. */
 public final class ExpertCodeDialog extends Dialog {
+    private static final int[] LEFT = {R.string.expert_left_4, R.string.expert_left_3, R.string.expert_left_2, R.string.expert_left_1};
     private final Runnable onAccepted;
     private final StringBuilder digits = new StringBuilder(4);
+    private ScenePage page;
     private LinearLayout dots;
     private TextView prompt;
 
@@ -34,59 +37,41 @@ public final class ExpertCodeDialog extends Dialog {
         super.onCreate(state);
         Context c = getContext();
         requestWindowFeature(Window.FEATURE_NO_TITLE);
-        getWindow().setBackgroundDrawableResource(android.R.color.transparent);
-        setContentView(R.layout.expert_code);
         setTitle(R.string.expert_title);
-        setCanceledOnTouchOutside(true);
-        DisplayMetrics display = c.getResources().getDisplayMetrics();
-        getWindow().setLayout(Math.min(Ui.dp(c, 690), display.widthPixels - Ui.dp(c, 24)),
-                ViewGroup.LayoutParams.WRAP_CONTENT);
-        prompt = (TextView) findViewById(R.id.code_prompt);
-        dots = (LinearLayout) findViewById(R.id.code_dots);
+        page = (ScenePage) LayoutInflater.from(c).inflate(R.layout.scene_page, null);
+        setContentView(page);
+        getWindow().setLayout(-1, -1);
+        Insets.systemBars(getWindow());
+        Insets.fit(page);
+        page.setSkin(Skin.NIGHT);
+
+        LinearLayout text = new LinearLayout(c);
+        text.setOrientation(LinearLayout.VERTICAL);
+        text.setGravity(Gravity.CENTER_VERTICAL);
+        text.addView(Dialogs.label(c, c.getText(R.string.expert_warning_title), Fonts.SEMIBOLD, R.dimen.box_title, Skin.NIGHT.fg));
+        text.addView(Dialogs.label(c, c.getText(R.string.expert_warning), Fonts.MEDIUM, R.dimen.box_text, c.getResources().getColor(R.color.soft)));
+        prompt = Dialogs.label(c, "", Fonts.MEDIUM, R.dimen.box_text, Skin.NIGHT.muted);
+        int gap = c.getResources().getDimensionPixelSize(R.dimen.scene_gap);
+        prompt.setPadding(0, gap * 2, 0, gap);
+        text.addView(prompt);
+        dots = new LinearLayout(c);
+        int side = c.getResources().getDimensionPixelSize(R.dimen.scene_mark) * 3 / 4;
         for (int i = 0; i < 4; i++) {
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(Ui.dp(c, 14), Ui.dp(c, 14));
-            lp.rightMargin = Ui.dp(c, 12);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(side, side);
+            lp.rightMargin = gap * 3 / 2;
             dots.addView(new View(c), lp);
         }
+        text.addView(dots);
+        page.hero(null, null, null);
+        page.begin();
+        page.header(c.getText(R.string.expert_title), v -> cancel());
+        page.over(text);
+        page.keypad(c.getText(R.string.cancel), key -> {
+            if (key == ScenePage.SPECIAL) cancel();
+            else if (key == ScenePage.ERASE) erase();
+            else enter(key);
+        });
         render(false);
-        LinearLayout keypad = (LinearLayout) findViewById(R.id.keypad);
-        for (int i = 0; i < 4; i++) {
-            LinearLayout row = new LinearLayout(c);
-            row.setBaselineAligned(false);
-            keypad.addView(row);
-            for (int j = 0; j < 3; j++) {
-                int number = i * 3 + j + 1;
-                View key;
-                if (number == 10 || number == 12) {
-                    boolean erase = number == 12;
-                    IconView icon = new IconView(c, null);
-                    icon.setIcon(erase ? IconView.ERASE : IconView.CLOSE);
-                    icon.setColor(c.getResources().getColor(R.color.muted));
-                    FrameLayout button = new FrameLayout(c);
-                    int size = Ui.dp(c, 24);
-                    button.addView(icon, new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
-                    button.setContentDescription(c.getText(erase ? R.string.expert_delete : R.string.cancel));
-                    button.setOnClickListener(v -> {
-                        if (erase) backspace();
-                        else cancel();
-                    });
-                    key = button;
-                } else {
-                    int digit = number == 11 ? 0 : number;
-                    TextView text = Rows.text(c, String.valueOf(digit), Fonts.SEMIBOLD, R.dimen.row_title, R.color.fg);
-                    text.setGravity(Gravity.CENTER);
-                    text.setOnClickListener(v -> enter(digit));
-                    key = text;
-                }
-                key.setFocusable(true);
-                key.setBackgroundResource(R.drawable.bg_expert_button);
-                int height = c.getResources().getDimensionPixelSize(R.dimen.seg_h);
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, height, 1);
-                int gap = Ui.dp(c, 4);
-                lp.setMargins(gap, gap, gap, gap);
-                row.addView(key, lp);
-            }
-        }
     }
 
     private void enter(int digit) {
@@ -103,24 +88,27 @@ public final class ExpertCodeDialog extends Dialog {
         }
     }
 
-    private void backspace() {
+    private void erase() {
         if (digits.length() > 0) digits.setLength(digits.length() - 1);
         render(false);
     }
 
-    private void render(boolean error) {
-        int color = getContext().getResources().getColor(error ? R.color.danger : R.color.accent);
-        prompt.setTextColor(color);
-        prompt.setText(error ? R.string.expert_wrong : R.string.expert_code);
-        dots.setContentDescription(getContext().getString(R.string.expert_digits, digits.length()));
+    private void render(boolean wrong) {
+        Context c = getContext();
+        prompt.setText(wrong ? R.string.expert_wrong : R.string.expert_code);
+        prompt.setTextColor(wrong ? c.getResources().getColor(R.color.danger) : Skin.NIGHT.muted);
+        dots.setContentDescription(c.getString(R.string.expert_digits, digits.length()));
         for (int i = 0; i < dots.getChildCount(); i++) {
-            Ui.dot(dots.getChildAt(i), color, i < digits.length() ? color : 0);
+            boolean typed = i < digits.length();
+            dots.getChildAt(i).setBackground(Skin.shape(typed ? Skin.NIGHT.fg : 0, typed ? Skin.NIGHT.fg
+                    : c.getResources().getColor(R.color.rim), Ui.dp(c, 2), dots.getChildAt(i).getLayoutParams().height / 2f));
         }
+        page.status(c.getText(LEFT[digits.length()]));
     }
 
     @Override public boolean onKeyDown(int code, KeyEvent event) {
         if (code == KeyEvent.KEYCODE_DEL) {
-            backspace();
+            erase();
             return true;
         }
         char number = event.getNumber();

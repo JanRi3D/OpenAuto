@@ -26,6 +26,7 @@ import me.ri3d.openauto.carplay.media.CarPlayDeviceMedia
 import me.ri3d.openauto.carplay.media.TouchContacts
 import me.ri3d.openauto.settings.Prefs
 import me.ri3d.openauto.ui.Insets
+import me.ri3d.openauto.ui.Skin
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
@@ -50,7 +51,10 @@ class CarPlayPlaybackActivity : LocalizedActivity() {
         setContentView(R.layout.activity_carplay_playback)
         Insets.systemBars(window)
         Insets.fit(findViewById(R.id.root))
-        findViewById<View>(R.id.close).setOnClickListener { finish() }
+        findViewById<View>(R.id.close).apply {
+            background = Skin.NIGHT.card(context, R.dimen.scene_button_radius)
+            setOnClickListener { finish() }
+        }
         videoStatus = findViewById(R.id.carplay_trial_video)
         touchStatus = findViewById(R.id.carplay_trial_touch)
 

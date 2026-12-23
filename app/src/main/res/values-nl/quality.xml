@@ -1,0 +1,11 @@
+<resources>
+    <string name="wifi_codec">Codec via wifi</string>
+    <string name="wifi_codec_desc">Telefoon en radio moeten H.265 allebei ondersteunen. OpenAuto valt één keer terug op H.264.</string>
+    <string name="no_hevc">Geen H.265-decoder beschikbaar</string>
+    <string name="auto_quality">Beeldkwaliteit verlagen</string>
+    <string name="auto_quality_desc">Maximaal 720p en 30 fps</string>
+    <string name="wifi_report">Laatste rit met wifi</string>
+    <string name="backoff_active">Er waren steeds onderbrekingen. De volgende verbinding krijgt een lagere kwaliteit. Een sterker 5 GHz-netwerk kan helpen.</string>
+    <string name="backoff_hint">Er waren steeds onderbrekingen. Zet “Beeldkwaliteit verlagen” aan.</string>
+    <string name="health_stable">Geen herhaalde haperingen in het geluid of herstarts van de decoder.</string>
+</resources>

@@ -5,15 +5,13 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.util.Log;
-import android.view.Gravity;
 import android.view.Surface;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
-import android.view.View;
-import android.widget.LinearLayout;
-import android.widget.TextView;
+import android.widget.FrameLayout;
 
 import java.io.InputStream;
+import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
@@ -23,24 +21,24 @@ import me.ri3d.openauto.aa.Media;
 import me.ri3d.openauto.diag.VideoTrial;
 import me.ri3d.openauto.media.VideoDecoder;
 import me.ri3d.openauto.settings.Prefs;
-import me.ri3d.openauto.settings.Rows;
 import me.ri3d.openauto.ui.Dialogs;
-import me.ri3d.openauto.ui.Fonts;
-import me.ri3d.openauto.ui.Insets;
-import me.ri3d.openauto.ui.Ui;
+import me.ri3d.openauto.ui.IconView;
+import me.ri3d.openauto.ui.ScenePage;
+import me.ri3d.openauto.ui.Skin;
 
 /** A disposable decoder and Surface, independent of the phone's projection session. */
 public final class VideoCheckActivity extends LocalizedActivity implements SurfaceHolder.Callback {
+    private static final int UNTESTED = -1;
     private Thread worker;
-    private TextView progress, apply;
-    private LinearLayout results;
-    private SurfaceView preview;
+    private ScenePage page;
     private Prefs prefs;
+    private int[] rates;
+    private int running = -1; // index of the clip that plays
     private volatile boolean cancelled;
 
     static void open(Activity from) {
         if (ConnectionManager.get(from).isBusy() || ProjectionOwner.blocksAndroidAuto()) {
-            Dialogs.info(from, from.getString(R.string.video_check), from.getString(R.string.trial_busy));
+            Dialogs.info(from, from.getString(R.string.trial_title), from.getString(R.string.trial_busy));
             return;
         }
         from.startActivity(new Intent(from, VideoCheckActivity.class));
@@ -48,45 +46,90 @@ public final class VideoCheckActivity extends LocalizedActivity implements Surfa
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
-        setContentView(R.layout.activity_setup);
-        Insets.systemBars(getWindow());
-        Insets.fit(findViewById(R.id.root));
+        page = ScenePage.create(this);
         prefs = new Prefs(this);
-        findViewById(R.id.back).setVisibility(View.GONE);
-        findViewById(R.id.brand).setVisibility(View.VISIBLE);
-        ((TextView) findViewById(R.id.setup_heading)).setText(R.string.video_check);
-        TextView close = (TextView) findViewById(R.id.close);
-        close.setText(R.string.setup_close);
-        close.setOnClickListener(v -> finish());
-        LinearLayout intro = (LinearLayout) findViewById(R.id.intro);
-        LinearLayout actions = (LinearLayout) findViewById(R.id.actions);
-        progress = Rows.text(this, getString(R.string.trial_start), Fonts.SEMIBOLD, R.dimen.wordmark, R.color.fg);
-        int pad = Ui.dp(this, 12);
-        progress.setPadding(0, 0, 0, pad);
-        intro.addView(progress);
-        intro.addView(Rows.text(this, getString(R.string.trial_desc), Fonts.MEDIUM, R.dimen.row_desc, R.color.muted));
-        preview = new SurfaceView(this);
+        Skin now = Skin.current(this);
+        page.setSkin(now.light ? Skin.DAWN : now);
+        reset();
+        show(getText(R.string.trial_idle));
+        page.main(IconView.PLAY, getText(R.string.trial_go), getText(R.string.trial_go_note), v -> start());
+        clips(0, R.string.trial_note_idle);
+    }
+
+    @Override protected boolean followsSize() {
+        for (int rate : rates) if (rate != UNTESTED) return false; // keeps results
+        return running < 0;
+    }
+
+    private void reset() {
+        rates = new int[VideoTrial.HEIGHTS.length];
+        Arrays.fill(rates, UNTESTED);
+        running = -1;
+    }
+
+    private void show(CharSequence headline) {
+        page.forget();
+        page.begin();
+        page.header(getText(R.string.trial_title), v -> finish());
+        page.button(-1, R.string.setup_close, v -> finish());
+        page.heroInMiddle(true);
+        page.hero(null, headline, null);
+    }
+
+    private void clips(int best, int note) {
+        page.heading(getText(R.string.trial_heading));
+        page.compact();
+        for (int i = 0; i < rates.length; i++) {
+            CharSequence value = i == running ? getText(R.string.trial_playing) : rates[i] == UNTESTED ? ""
+                    : rates[i] == 0 ? getText(R.string.trial_unavailable) : getString(R.string.trial_rate, rates[i]);
+            page.result(getString(R.string.trial_resolution, VideoTrial.HEIGHTS[i]), value, VideoTrial.HEIGHTS[i] == best);
+        }
+        page.note(getText(note));
+        page.space();
+    }
+
+    /** The clip plays in place of the landscape. */
+    private void start() {
+        reset();
+        running = 0;
+        SurfaceView preview = new SurfaceView(this);
+        // Without a measured size here, old radios would create the surface twice.
+        FrameLayout box = new FrameLayout(this) {
+            @Override protected void onMeasure(int widthSpec, int heightSpec) {
+                int width = MeasureSpec.getSize(widthSpec), height = MeasureSpec.getSize(heightSpec);
+                int fit = height == 0 ? width : Math.min(width, height * 16 / 9);
+                super.onMeasure(MeasureSpec.makeMeasureSpec(fit, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(fit * 9 / 16, MeasureSpec.EXACTLY));
+            }
+        };
+        box.addView(preview);
+        show(null);
+        page.stage(box);
+        progress();
         preview.getHolder().addCallback(this);
-        int h = Math.min(Ui.dp(this, 248), getResources().getDisplayMetrics().heightPixels / 3);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(h * 16 / 9, h);
-        lp.gravity = Gravity.CENTER_HORIZONTAL;
-        lp.bottomMargin = pad;
-        actions.addView(preview, lp);
-        results = new LinearLayout(this);
-        results.setOrientation(LinearLayout.VERTICAL);
-        results.setBackgroundResource(R.drawable.bg_panel);
-        results.setPadding(2 * pad, pad, 2 * pad, pad);
-        results.setVisibility(View.GONE);
-        LinearLayout.LayoutParams panel = new LinearLayout.LayoutParams(-1, -2);
-        panel.bottomMargin = pad;
-        actions.addView(results, panel);
-        apply = Rows.text(this, "", Fonts.SEMIBOLD, R.dimen.seg_text, R.color.on_accent);
-        apply.setGravity(Gravity.CENTER);
-        apply.setMinHeight(getResources().getDimensionPixelSize(R.dimen.seg_h));
-        apply.setBackgroundResource(R.drawable.bg_segment_active);
-        apply.setFocusable(true);
-        apply.setVisibility(View.GONE);
-        actions.addView(apply, new LinearLayout.LayoutParams(-1, -2));
+    }
+
+    private void progress() {
+        page.refill();
+        page.progress(running, rates.length, getText(R.string.trial_clips));
+        page.button(-1, R.string.setup_close, v -> finish());
+        clips(0, R.string.trial_note_idle);
+    }
+
+    private void finished(int best) {
+        running = -1;
+        show(best == 0 ? getText(R.string.trial_failed) : getString(R.string.trial_fits, best));
+        if (best == 0) {
+            page.main(IconView.RETRY, getText(R.string.setup_retry), null, v -> start());
+        } else {
+            page.main(-1, getString(R.string.trial_apply, best), null, v -> {
+                prefs.applyVideoTrial(best);
+                finish();
+            });
+        }
+        clips(best, best == 0 ? R.string.trial_note_bad : R.string.trial_note_good);
+        if (best == 0) page.small(R.string.cat_diagnostics, v -> startActivity(new Intent(this, SettingsActivity.class)
+                .putExtra(SettingsActivity.EXTRA_CATEGORY, SettingsActivity.DIAGNOSTICS)));
+        else page.small(R.string.trial_again, v -> start());
     }
 
     @Override public void surfaceCreated(SurfaceHolder holder) {
@@ -95,45 +138,27 @@ public final class VideoCheckActivity extends LocalizedActivity implements Surfa
         int width = getResources().getDisplayMetrics().widthPixels;
         int height = getResources().getDisplayMetrics().heightPixels;
         boolean software = "sw".equals(prefs.decoder());
+        int[] results = new int[VideoTrial.HEIGHTS.length];
         worker = new Thread(() -> {
-            int[] rates = new int[VideoTrial.HEIGHTS.length];
-            for (int i = 0; i < rates.length && !cancelled; i++) {
-                int res = VideoTrial.HEIGHTS[i];
-                runOnUiThread(() -> progress.setText(getString(R.string.trial_running, res)));
-                rates[i] = test(surface, res, software);
+            for (int i = 0; i < results.length && !cancelled; i++) {
+                int clip = i;
+                runOnUiThread(() -> {
+                    if (cancelled) return;
+                    if (clip > 0) rates[clip - 1] = results[clip - 1];
+                    running = clip;
+                    progress();
+                });
+                results[i] = test(surface, VideoTrial.HEIGHTS[i], software);
             }
-            int best = VideoTrial.recommend(width, height, rates);
+            int best = VideoTrial.recommend(width, height, results);
             runOnUiThread(() -> {
                 if (cancelled) return;
-                preview.setVisibility(View.GONE);
-                for (int i = 0; i < rates.length; i++) {
-                    int res = VideoTrial.HEIGHTS[i];
-                    addResult(res, rates[i], res == best);
-                }
-                results.setVisibility(View.VISIBLE);
-                progress.setText(best == 0 ? getString(R.string.trial_failed) : getString(R.string.trial_done, best));
-                if (best == 0) return;
-                apply.setText(getString(R.string.trial_apply, best));
-                apply.setVisibility(View.VISIBLE);
-                apply.setOnClickListener(v -> {
-                    prefs.applyVideoTrial(best);
-                    finish();
-                });
+                worker = null;
+                rates = results;
+                finished(best);
             });
         }, "video-check");
         worker.start();
-    }
-
-    private void addResult(int height, int fps, boolean recommended) {
-        int color = recommended ? R.color.accent : R.color.fg;
-        LinearLayout row = new LinearLayout(this);
-        row.setMinimumHeight(getResources().getDimensionPixelSize(R.dimen.seg_h));
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.addView(Rows.text(this, getString(R.string.trial_resolution, height), Fonts.SEMIBOLD,
-                R.dimen.row_title, color), new LinearLayout.LayoutParams(0, -2, 1));
-        String rate = fps > 0 ? getString(R.string.trial_rate, fps) : getString(R.string.trial_unavailable);
-        row.addView(Rows.text(this, rate, Fonts.MEDIUM, R.dimen.seg_text, color));
-        results.addView(row, new LinearLayout.LayoutParams(-1, -2));
     }
 
     private int test(Surface surface, int height, boolean software) {
@@ -176,7 +201,9 @@ public final class VideoCheckActivity extends LocalizedActivity implements Surfa
     }
 
     @Override public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {}
-    @Override public void surfaceDestroyed(SurfaceHolder holder) { cancel(); }
+    @Override public void surfaceDestroyed(SurfaceHolder holder) {
+        if (worker != null) cancel(); // not after the last clip, when the results replace the picture
+    }
 
     private void cancel() {
         cancelled = true;
@@ -186,6 +213,6 @@ public final class VideoCheckActivity extends LocalizedActivity implements Surfa
     @Override protected void onStop() {
         cancel();
         super.onStop();
-        finish();
+        if (!isChangingConfigurations()) finish();
     }
 }

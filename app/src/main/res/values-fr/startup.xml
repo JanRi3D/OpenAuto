@@ -1,0 +1,23 @@
+<resources>
+    <string name="direct_failed">Wi-Fi Direct indisponible. Vérifiez le Wi-Fi et la localisation, ou réinitialisez le mode expert dans « Général » pour utiliser le point d’accès.</string>
+    <string name="auto_network">Réseau</string>
+    <string name="auto_network_desc">Votre téléphone le rejoint pendant l’association. Wi-Fi Direct peut couper la connexion Wi-Fi de l’autoradio.</string>
+    <string name="hosted_ap">Point d’accès</string>
+    <string name="direct_unavailable">Cet autoradio n’indique pas prendre en charge Wi-Fi Direct.</string>
+    <string name="prefer_5">Préférer le 5 GHz</string>
+    <string name="prefer_5_desc">Demande d’abord le 5 GHz. En cas d’échec, Android décide.</string>
+    <string name="boot_start">Quand l’autoradio démarre</string>
+    <string name="wake_start">Quand l’écran s’allume</string>
+    <string name="wake_desc">Si OpenAuto tourne encore</string>
+    <string name="boot_desc">Android peut demander d’abord un appui</string>
+    <string name="trigger_bt">Ouvrir OpenAuto quand ce téléphone se connecte</string>
+    <string name="trigger_wifi">En rejoignant ce Wi-Fi</string>
+    <string name="trigger_hint">Mémorise le réseau actuel</string>
+    <string name="trigger_unknown">Rejoignez d’abord un Wi-Fi et activez la localisation.</string>
+    <string name="trigger_tap">Appuyez pour ouvrir OpenAuto</string>
+    <string name="switch_phone">Changer de téléphone</string>
+    <string name="forget_all">Oublier les adresses</string>
+    <string name="forget_all_desc">Vous devrez les ressaisir ou les rechercher. Les téléphones associés en Bluetooth restent.</string>
+    <string name="start_access">Autoriser l’ouverture</string>
+    <string name="start_desc">Sinon, Android affiche juste une notification</string>
+</resources>

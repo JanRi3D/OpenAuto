@@ -65,7 +65,15 @@ the combined APK.
   APK grew from 0.47 MiB to 0.94 MiB when BouncyCastle was added. The estimated heap cost
   for the TLS session and loaded classes was a few hundred KiB.
 - **Shrinking.** Both debug and release builds use R8 because unshrunk BouncyCastle exceeds
-  the single-dex method limit and API 16 has no native multidex.
+  the single-dex method limit and API 16 has no native multidex. The
+  [CarPlay rules](../app/src/carplay/proguard-rules.pro) keep only the algorithms that the USB Lockdown
+  client offers. In December 2026 the TLS client hello and every cipher suite, key exchange group and
+  RSA signature gave the same results with and without this limit on Android 4.1 and 17. Compare them
+  again after a BouncyCastle update, then run **Settings › CarPlay › Receiver check** in a release build.
+  Only release builds rename classes, so a missing name rule does not show in tests or debug builds.
+  For Android Auto,
+  [AesTlsCrypto](../app/src/main/java/me/ri3d/openauto/aa/AesTlsCrypto.java) leaves out ciphers that
+  the client never offers.
 - **Alternative rejected.** Keeping the platform `SSLSocket` adapter as default with BouncyCastle as a
   fallback would have doubled the TLS code paths for a path known to crash on the primary target.
 - **Role since the native shim exists.** For Android Auto, BouncyCastle is the engine on Android 6 and
@@ -83,8 +91,11 @@ released under the MIT License. The protocol knowledge comes from [aasdk](https:
 
 - [Bouncy Castle](https://github.com/bcgit/bc-java) supplies `bcprov`, `bctls` and `bcutil`
   under the MIT-style Bouncy Castle License from Legion of the Bouncy Castle Inc.
-- The [Barlow Project Authors](https://github.com/jpt/barlow) provide Barlow and Barlow Semi
-  Condensed under the [SIL Open Font License 1.1](../app/src/main/assets/fonts/OFL.txt).
+- The [Barlow Project Authors](https://github.com/jpt/barlow) provide Barlow under the
+  [SIL Open Font License 1.1](../app/src/main/assets/fonts/OFL.txt). The bundled files keep every
+  character but drop hinting and unused features such as small capitals. Their hyphen also serves as the
+  non-breaking one (U+2011), which keeps "Wi-Fi" on one line. They were made with
+  `pyftsubset <font>.ttf --unicodes="*" --no-hinting --layout-features=kern,mark,mkmk,ccmp,locl,liga --name-IDs=0,1,2,3,4,5,6,13,14`.
 - The Android Auto head-unit TLS certificate and key come from aasdk. The
   [design notes](DESIGN.md#1-protocol-and-authentication) document their provenance.
 

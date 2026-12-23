@@ -1,0 +1,27 @@
+<resources>
+    <string name="music_output">Musica</string>
+    <string name="voice_output">Indicazioni e assistente</string>
+    <string name="alert_output">Suoni di sistema</string>
+    <string name="stream_music">Musica</string>
+    <string name="stream_call">Chiamata</string>
+    <string name="stream_alert">Avvisi</string>
+    <string name="system_focus">Metti in pausa gli altri audio</string>
+    <string name="system_focus_desc">Chiede ad Android di silenziare le altre app. Su alcune autoradio silenzia anche la radio FM.</string>
+    <string name="now_playing">Mostra il brano sull’autoradio</string>
+    <string name="now_playing_desc">Titolo, artista e copertina</string>
+    <string name="call_audio">Muto durante le chiamate</string>
+    <string name="call_audio_desc">Libera anche il microfono</string>
+    <string name="call_screen">Mantieni la mappa in chiamata</string>
+    <string name="call_screen_desc">Alcune autoradio aprono comunque l’app Telefono</string>
+    <string name="speed_level">Più volume in velocità</string>
+    <string name="speed_level_desc">Usa il GPS dell’autoradio</string>
+    <string name="mic_source">Sorgente</string>
+    <string name="mic_source_desc">Provane un’altra se l’assistente non ti sente.</string>
+    <string name="source_speech">Voce</string>
+    <string name="source_mic">Mic</string>
+    <string name="source_voice">Chat vocale</string>
+    <string name="echo_cancel">Rimuovi l’eco</string>
+    <string name="noise_suppress">Riduci il rumore</string>
+    <string name="auto_gain">Regola il livello</string>
+    <string name="mic_effect_desc">Usano il processore audio dell’autoradio, se presente. Disattivali se la tua voce suona distorta.</string>
+</resources>

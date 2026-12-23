@@ -1,0 +1,27 @@
+<resources>
+    <string name="music_output">Musique</string>
+    <string name="voice_output">Guidage et assistant</string>
+    <string name="alert_output">Sons du système</string>
+    <string name="stream_music">Musique</string>
+    <string name="stream_call">Appel</string>
+    <string name="stream_alert">Alertes</string>
+    <string name="system_focus">Suspendre les autres sons</string>
+    <string name="system_focus_desc">Demande à Android de couper les autres applis. Certains autoradios coupent aussi la radio FM.</string>
+    <string name="now_playing">Titre affiché sur l’autoradio</string>
+    <string name="now_playing_desc">Titre, artiste et pochette</string>
+    <string name="call_audio">Silence en appel</string>
+    <string name="call_audio_desc">Libère aussi le micro</string>
+    <string name="call_screen">Garder la carte en appel</string>
+    <string name="call_screen_desc">Certains autoradios affichent quand même l’appel</string>
+    <string name="speed_level">Volume selon la vitesse</string>
+    <string name="speed_level_desc">Via le GPS de l’autoradio</string>
+    <string name="mic_source">Source</string>
+    <string name="mic_source_desc">Essayez-en une autre si l’assistant ne vous entend pas.</string>
+    <string name="source_speech">Voix</string>
+    <string name="source_mic">Micro</string>
+    <string name="source_voice">Chat vocal</string>
+    <string name="echo_cancel">Supprimer l’écho</string>
+    <string name="noise_suppress">Réduire le bruit</string>
+    <string name="auto_gain">Ajuster le niveau</string>
+    <string name="mic_effect_desc">Ces options utilisent le processeur audio de l’autoradio, s’il en a un. Désactivez-les si votre voix semble déformée.</string>
+</resources>

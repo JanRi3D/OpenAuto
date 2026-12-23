@@ -1,0 +1,24 @@
+<resources>
+    <string name="expert_button">Zaawansowane</string>
+    <string name="expert_title">Ustawienia zaawansowane</string>
+    <string name="expert_lock">Zablokuj</string>
+    <string name="expert_warning_title">Na własne ryzyko.</string>
+    <string name="expert_warning">Te ustawienia mogą zakłócić obraz, dźwięk lub parowanie. Jeśli coś przestanie działać, przywróć wartości domyślne i połącz telefon ponownie.</string>
+    <string name="expert_code">Wpisz czterocyfrowy kod</string>
+    <string name="expert_wrong">To nie ten kod</string>
+    <string name="expert_digits">Wpisane cyfry: %1$d z 4</string>
+    <string name="expert_notice">Te ustawienia mogą zakłócić obraz, dźwięk lub parowanie. Po zmianie połącz telefon ponownie.</string>
+    <string name="expert_defaults">Przywróć domyślne</string>
+    <string name="expert_defaults_desc">Zapisane telefony i inne ustawienia zostaną.</string>
+    <string name="expert_reset_done">Przywrócono wartości domyślne. Połącz telefon ponownie.</string>
+    <string name="reset_confirm">To usunie wszystkie zapisane telefony i przywróci wszystkie ustawienia domyślne. Nie można tego cofnąć.</string>
+    <string name="group_start">Otwieraj OpenAuto automatycznie</string>
+    <string name="group_look">Wygląd</string>
+    <string name="group_levels">Głośność</string>
+    <string name="group_system">Współpraca z radiem</string>
+    <string name="group_buttons">Przyciski</string>
+    <string name="group_gestures">Dotyk</string>
+    <string name="group_wheel">Pokrętło</string>
+    <string name="group_phone">Telefony</string>
+    <string name="group_wifi">Łącz przez Wi-Fi z telefonem</string>
+</resources>

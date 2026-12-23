@@ -1,0 +1,24 @@
+<resources>
+    <string name="expert_button">Expert</string>
+    <string name="expert_title">Paramètres experts</string>
+    <string name="expert_lock">Verrouiller</string>
+    <string name="expert_warning_title">À vos risques et périls.</string>
+    <string name="expert_warning">Ces paramètres peuvent perturber l’image, le son ou l’association. En cas de problème, réinitialisez le mode expert et reconnectez votre téléphone.</string>
+    <string name="expert_code">Saisissez le code à 4 chiffres</string>
+    <string name="expert_wrong">Ce n’est pas le bon code</string>
+    <string name="expert_digits">%1$d sur 4 chiffres saisis</string>
+    <string name="expert_notice">Ces paramètres peuvent perturber l’image, le son ou l’association. Reconnectez votre téléphone après un changement.</string>
+    <string name="expert_defaults">Réinitialiser</string>
+    <string name="expert_defaults_desc">Vos téléphones enregistrés et autres paramètres sont conservés.</string>
+    <string name="expert_reset_done">Mode expert réinitialisé. Reconnectez votre téléphone.</string>
+    <string name="reset_confirm">Cette action supprime tous les téléphones enregistrés et réinitialise tous les paramètres. Elle est irréversible.</string>
+    <string name="group_start">Ouverture automatique</string>
+    <string name="group_look">Apparence</string>
+    <string name="group_levels">Volume</string>
+    <string name="group_system">Avec l’autoradio</string>
+    <string name="group_buttons">Boutons</string>
+    <string name="group_gestures">Tactile</string>
+    <string name="group_wheel">Molette</string>
+    <string name="group_phone">Téléphones</string>
+    <string name="group_wifi">Connexion Wi-Fi avec</string>
+</resources>

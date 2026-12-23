@@ -45,6 +45,7 @@ import me.ri3d.openauto.media.VideoDecoder;
 import me.ri3d.openauto.media.RadioAudio;
 import me.ri3d.openauto.media.NowPlaying;
 import me.ri3d.openauto.media.AudioMix;
+import me.ri3d.openauto.settings.PairedPhones;
 import me.ri3d.openauto.settings.Prefs;
 import me.ri3d.openauto.settings.NightMode;
 import me.ri3d.openauto.transport.Aoa;
@@ -83,6 +84,7 @@ public final class ConnectionManager implements Session.Listener {
     public interface Listener {
         void onConnectionChanged(ConnectionManager m);
         default void onProjectionVisibilityChanged(ConnectionManager m) { }
+        default void onTrackChanged(ConnectionManager m) { }
     }
 
     private static ConnectionManager instance;
@@ -189,6 +191,8 @@ public final class ConnectionManager implements Session.Listener {
     }
     public boolean isBusy() { return phase != Phase.IDLE && phase != Phase.ERROR; }
     public boolean isUsb() { return usbMode; }
+    /** After a drop, until the phone is back or the attempts are used up. */
+    boolean isReconnecting() { return reconnecting && !isConnected(); }
     public boolean isSelfMode() { return !usbMode && !wirelessMode && "127.0.0.1".equals(manualHost); }
 
     public synchronized List<String> logLines() {
@@ -502,7 +506,7 @@ public final class ConnectionManager implements Session.Listener {
                     if (phase != Phase.CONNECTING || attempt != tcpAttempt) return;
                     addLog("TCP " + endpoint + ": " + e);
                     String reason = isSelfMode() ? LocalizedActivity.strings(app).getString(R.string.err_self_tcp)
-                            : LocalizedActivity.strings(app).getString(R.string.err_tcp, endpoint);
+                            : LocalizedActivity.strings(app).getString(R.string.err_tcp);
                     if (!reconnecting || !retryDropped(reason, false)) setPhase(Phase.ERROR, reason);
                 });
             }
@@ -734,6 +738,8 @@ public final class ConnectionManager implements Session.Listener {
             Session current = session;
             try { nowPlaying = new NowPlaying(app, code -> {
                 if (current == session && !current.isClosed() && prefs.mediaKeys()) click(code);
+            }, () -> {
+                for (Listener listener : new ArrayList<>(listeners)) listener.onTrackChanged(this);
             }); } catch (RuntimeException unavailable) { addLog("System media controls unavailable"); }
         }
         publishNav(navOff()); // clears a route left behind by a session that died with the process
@@ -801,6 +807,7 @@ public final class ConnectionManager implements Session.Listener {
                     if (s.config().hevc) checkFirstFrame(s);
                     break;
                 case PROJECTING:
+                    if (!usbMode && !isSelfMode()) prefs.rememberName(target(), s.phoneLabel());
                     setPhase(Phase.PROJECTING, s.phoneLabel());
                     if (reconnecting) {
                         reconnecting = false;
@@ -1057,6 +1064,38 @@ public final class ConnectionManager implements Session.Listener {
             if (isBusy()) stop();
             connectSelected();
         }
+    }
+
+    /** What the phone plays, while Settings › Audio shares it with the radio. Null before Android 5. */
+    NowPlaying nowPlaying() { return nowPlaying; }
+
+    /** The address this connection uses, as {@link Prefs#phoneName} knows it. */
+    private String target() {
+        if (!wirelessMode) return ManualAddress.endpoint(manualHost, manualPort);
+        return prefs.btPhone() == null ? Prefs.AUTOMATIC : prefs.btPhone();
+    }
+
+    /** Name of the phone at the other end, or the best guess before it has introduced itself. */
+    String phoneTitle(Context c) {
+        Session current = session;
+        if (isSelfMode()) return c.getString(R.string.home_self);
+        if (current != null && !current.phoneLabel().isEmpty()) return current.phoneLabel();
+        if (usbMode || (!wirelessMode && manualHost == null)) return c.getString(R.string.home_android);
+        return wirelessMode ? savedTitle(c) : name(manualHost, manualPort);
+    }
+
+    /** Name of the phone the main button connects to over Wi-Fi. */
+    String savedTitle(Context c) {
+        if (!prefs.wirelessAuto()) return name(prefs.manualIp(), prefs.manualPort());
+        String phone = prefs.btPhone();
+        String name = phone == null ? prefs.phoneName(Prefs.AUTOMATIC) : new PairedPhones(c).label(phone);
+        return name == null ? c.getString(R.string.home_any) : name;
+    }
+
+    /** The phone's name if it ever connected, otherwise its address. */
+    String name(String host, int port) {
+        String name = prefs.phoneName(ManualAddress.endpoint(host, port));
+        return name != null ? name : port == Prefs.DEFAULT_PORT ? host : ManualAddress.endpoint(host, port);
     }
 
     /** User-initiated stop: polite shutdown request, then close. */

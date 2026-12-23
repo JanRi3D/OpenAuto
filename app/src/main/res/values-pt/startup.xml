@@ -1,0 +1,23 @@
+<resources>
+    <string name="direct_failed">Wi-Fi Direct indisponível. Verifique o Wi-Fi e a localização, ou redefina as opções avançadas em “Geral” para usar o ponto de acesso.</string>
+    <string name="auto_network">Rede</string>
+    <string name="auto_network_desc">O celular entra nesta rede ao parear. O Wi-Fi Direct pode encerrar a conexão Wi-Fi do próprio rádio.</string>
+    <string name="hosted_ap">Ponto de acesso</string>
+    <string name="direct_unavailable">Este rádio não informa suporte a Wi-Fi Direct.</string>
+    <string name="prefer_5">Preferir 5 GHz</string>
+    <string name="prefer_5_desc">Tenta 5 GHz primeiro. Se falhar, o Android decide.</string>
+    <string name="boot_start">Quando o rádio liga</string>
+    <string name="wake_start">Quando a tela acende</string>
+    <string name="wake_desc">Se o OpenAuto continuar ativo</string>
+    <string name="boot_desc">O Android pode pedir um toque antes</string>
+    <string name="trigger_bt">Abrir o OpenAuto quando este celular se conectar</string>
+    <string name="trigger_wifi">Ao entrar neste Wi-Fi</string>
+    <string name="trigger_hint">Memoriza a rede atual</string>
+    <string name="trigger_unknown">Primeiro, conecte-se a um Wi-Fi e ative a localização.</string>
+    <string name="trigger_tap">Toque para abrir o OpenAuto</string>
+    <string name="switch_phone">Trocar de celular</string>
+    <string name="forget_all">Esquecer os endereços</string>
+    <string name="forget_all_desc">Será preciso digitar ou procurar de novo. Os celulares pareados por Bluetooth continuam.</string>
+    <string name="start_access">Permitir abertura automática</string>
+    <string name="start_desc">Sem isso, o Android só mostra uma notificação</string>
+</resources>

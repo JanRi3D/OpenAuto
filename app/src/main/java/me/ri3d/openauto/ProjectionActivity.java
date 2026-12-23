@@ -2,10 +2,12 @@ package me.ri3d.openauto;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.app.Dialog;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Matrix;
 import android.graphics.SurfaceTexture;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
@@ -33,6 +35,8 @@ import me.ri3d.openauto.input.EdgeGesture;
 import me.ri3d.openauto.settings.DisplayOptions;
 import me.ri3d.openauto.settings.Prefs;
 import me.ri3d.openauto.ui.Dialogs;
+import me.ri3d.openauto.ui.ScenePage;
+import me.ri3d.openauto.ui.Skin;
 import me.ri3d.openauto.media.VideoDecoder;
 import me.ri3d.openauto.media.UsbVideoStartup;
 import me.ri3d.openauto.ui.IconView;
@@ -41,7 +45,7 @@ import me.ri3d.openauto.ui.BackGesture;
 import me.ri3d.openauto.ui.Insets;
 
 /**
- * Full-screen stage for the phone's video plus a small status line while connecting. The video
+ * Full-screen stage for the phone's video, behind a landscape page while there is no picture. The video
  * keeps its aspect ratio: the phone is told to render a content area shaped like this stage
  * (video margins), and the video view shows exactly that area. Touch is converted to content
  * coordinates. The optional performance overlay leaves touch handling to the projection.
@@ -54,27 +58,28 @@ public class ProjectionActivity extends LocalizedActivity implements ConnectionM
     private int decoderCrop;     // VideoDecoder.CROP_*: how the decoder removes the margins for a SurfaceView
     private boolean started;
     private boolean resumed;
-    private TextView status;
+    private ScenePage page;
     private boolean askedForMic;
     private final Handler ui = new Handler();
     private final UsbVideoStartup usbVideo = new UsbVideoStartup();
     private VideoDecoder usbDecoder;
     private boolean usbHelp;
+    private int noPicture; // advice while usbHelp is set
     private final Runnable statsTick = this::updateStatus;
     private StreamStats measured;
     private StreamStats.Meter meter;
     private long nextSignal, lastCpu, cpuAt;
-    private String signal = "";
+    private String signal = "", cpu = "";
     private final int[] point = new int[2];
     private Controls.Wheel wheel = new Controls.Wheel();
     private AdayoKeys adayo;
     private Session gestureSession;
-    private MixerDialog mixer;
+    private Dialog mixer;
     private View mixerButton;
     private boolean showMixerButton, gestures, small, enteringPip, systemPip;
     private Boolean dimOverride;
     private final EdgeGesture edge = new EdgeGesture();
-    private android.app.AlertDialog quick;
+    private QuickSheet quick;
     private String bars;
 
     @Override
@@ -84,50 +89,18 @@ public class ProjectionActivity extends LocalizedActivity implements ConnectionM
         if (cm.prefs().keepScreenOn()) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         setContentView(R.layout.activity_projection);
         Insets.systemBars(getWindow());
-        Insets.fit(findViewById(R.id.root)); // keeps video and controls clear of visible bars and, by default, a camera cutout
+        Insets.fit(findViewById(R.id.projection)); // keeps video and controls clear of visible bars and, by default, a camera cutout
+        page = (ScenePage) findViewById(R.id.page);
+        Insets.fit(page);
         stage = (FrameLayout) findViewById(R.id.stage);
         mixerButton = findViewById(R.id.mixer_button);
         mixerButton.setOnClickListener(v -> openMixer());
         mixerButton.setOnLongClickListener(v -> { quickSettings(); return true; });
-        findViewById(R.id.quick_button).setOnClickListener(v -> quickSettings());
-        status = (TextView) findViewById(R.id.status);
         stage.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             if (r - l != or - ol || b - t != ob - ot) ui.post(this::onStageSized); // adds a view: not during layout
         });
-        findViewById(R.id.close).setOnClickListener(v -> {
-            cm.stop();
-            finish();
-        });
-        findViewById(R.id.fix_wireless).setOnClickListener(v -> {
-            if (cm.isUsb()) {
-                startActivity(new Intent(this, SettingsActivity.class)
-                        .putExtra(SettingsActivity.EXTRA_CATEGORY, SettingsActivity.DIAGNOSTICS));
-                return;
-            }
-            cm.stop();
-            SetupActivity.open(this, SetupActivity.Page.WIRELESS);
-            finish();
-        });
-        findViewById(R.id.wireless_action).setOnClickListener(v -> {
-            if (cm.isUsb()) {
-                usbVideo.reset();
-                if (shown == null || !shown.isValid()) {
-                    videoView = null;
-                    layoutVideo();
-                } else {
-                    cm.retryUsbVideo(usbDecoder != null && usbDecoder.error() != null);
-                }
-                updateStatus();
-            } else if (cm.phase() == ConnectionManager.Phase.WIRELESS_WAITING) {
-                BluetoothScreen.SETTINGS.open(this);
-            } else if (cm.isWireless()) {
-                cm.stop();
-                SetupActivity.open(this, SetupActivity.Page.MANUAL);
-                finish();
-            } else {
-                cm.retryManual();
-            }
-        });
+        // The arrow comes from another font. Its height must not push the values below their names.
+        if (Build.VERSION.SDK_INT >= 28) ((TextView) findViewById(R.id.stats_values)).setFallbackLineSpacing(false);
         BackGesture.register(this, this::onBack);
         askedForMic = savedInstanceState != null && savedInstanceState.getBoolean("askedForMic");
     }
@@ -156,9 +129,20 @@ public class ProjectionActivity extends LocalizedActivity implements ConnectionM
         gestures = cm.prefs().raw().getBoolean(Prefs.GESTURES, false);
         String edge = cm.prefs().mixerButton();
         showMixerButton = !"off".equals(edge);
+        boolean left = "left".equals(edge);
         FrameLayout.LayoutParams button = (FrameLayout.LayoutParams) mixerButton.getLayoutParams();
-        button.gravity = Gravity.CENTER_VERTICAL | ("left".equals(edge) ? Gravity.LEFT : Gravity.RIGHT);
+        button.gravity = Gravity.CENTER_VERTICAL | (left ? Gravity.LEFT : Gravity.RIGHT);
         mixerButton.setLayoutParams(button);
+        float round = getResources().getDimension(R.dimen.scene_option_radius);
+        GradientDrawable tab = new GradientDrawable();
+        tab.setColor(getResources().getColor(R.color.glass));
+        tab.setCornerRadii(left ? new float[]{0, 0, round, round, round, round, 0, 0}
+                : new float[]{round, round, 0, 0, 0, 0, round, round});
+        mixerButton.setBackground(tab);
+        FrameLayout corner = (FrameLayout) findViewById(R.id.quick_corner);
+        corner.removeAllViews(); // the handle has the user's colour
+        View handle = Dialogs.handle(this, IconView.SLIDERS, R.string.quick_title, v -> quickSettings());
+        corner.addView(handle, handle.getLayoutParams().width, handle.getLayoutParams().height);
         if (shown != null) cm.setSurface(shown, decoderCrop); // a TextureView keeps its surface while stopped
         cm.addListener(this);
         cm.setLeaveProjectionHandler(this::finish);
@@ -410,7 +394,12 @@ public class ProjectionActivity extends LocalizedActivity implements ConnectionM
                 && cm.prefs().raw().getBoolean(Prefs.AUTO_PIP, false) && supportsPip(this)) showPip();
     }
 
-    private boolean dimmed() {
+    boolean barsHidden() {
+        String mode = bars == null ? cm.prefs().systemBars() : bars;
+        return "full".equals(mode) || "notch".equals(mode);
+    }
+
+    boolean dimmed() {
         return dimOverride != null ? dimOverride : cm.prefs().raw().getBoolean(Prefs.DIM, false) && cm.isNight();
     }
 
@@ -425,51 +414,37 @@ public class ProjectionActivity extends LocalizedActivity implements ConnectionM
     static final int[] SHORTCUTS = {R.string.quick_title, R.string.mixer, R.string.dim_screen,
             R.string.toggle_full, R.string.quick_stats, R.string.pip_label};
 
-    private void runShortcut(int choice) {
+    static final int MIXER = 1, DIM = 2, FULL = 3, STATS = 4, PIP = 5; // positions in SHORTCUTS, saved in the settings
+
+    void runShortcut(int choice) {
         switch (choice) {
-            case 1: openMixer(); break;
-            case 2: dimOverride = !dimmed(); updateBrightness(); break;
-            case 3:
-                String previous = bars == null ? cm.prefs().systemBars() : bars;
-                bars = "full".equals(previous) || "notch".equals(previous) ? "normal" : "notch";
+            case MIXER: openMixer(); break;
+            case DIM: dimOverride = !dimmed(); updateBrightness(); break;
+            case FULL:
+                bars = barsHidden() ? "normal" : "notch";
                 Insets.systemBars(getWindow(), bars);
                 break;
-            case 4: cm.prefs().put(Prefs.OVERLAY, !cm.prefs().overlay()); updateStatus(); break;
-            case 5: showPip(); break;
+            case STATS: cm.prefs().put(Prefs.OVERLAY, !cm.prefs().overlay()); updateStatus(); break;
+            case PIP: showPip(); break;
             default: quickSettings();
         }
     }
 
     private void quickSettings() {
         if (small || !cm.isConnected() || (quick != null && quick.isShowing())) return;
-        java.util.ArrayList<String> labels = new java.util.ArrayList<>();
-        java.util.ArrayList<Runnable> actions = new java.util.ArrayList<>();
-        for (int i = 1; i < SHORTCUTS.length; i++) {
-            if (i == 5 && !supportsPip(this)) continue;
-            int option = i;
-            labels.add(getString(i == 2 && dimmed() ? R.string.restore_screen : SHORTCUTS[i]));
-            actions.add(() -> runShortcut(option));
-        }
-        labels.add(getString(R.string.switch_phone));
-        actions.add(() -> PhonePicker.show(this, true));
-        labels.add(getString(R.string.to_dashboard));
-        actions.add(this::finish);
-        labels.add(getString(R.string.disconnect_aa));
-        actions.add(() -> { cm.stop(); finish(); });
-        quick = Dialogs.builder(this, R.string.quick_title).setItems(labels.toArray(new String[0]),
-                (dialog, i) -> actions.get(i).run()).show();
+        quick = new QuickSheet(this);
+        quick.show();
     }
 
     private void openMixer() {
         if (mixer != null && mixer.isShowing()) return;
-        mixer = new MixerDialog(this);
+        mixer = new MixerDialog(this).show();
         mixer.setOnKeyListener((dialog, key, event) -> {
             int id = Controls.identity(key, event.getScanCode());
             if (id == 0 || cm.prefs().mapping(id) != Controls.MIXER) return false;
             if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0) dialog.dismiss();
             return true;
         });
-        mixer.show();
     }
 
     private boolean acceptsInput() {
@@ -599,62 +574,157 @@ public class ProjectionActivity extends LocalizedActivity implements ConnectionM
             cm.addLog("USB video: no picture · surface=" + surfaceReady + " · " + decoder.stats()
                     + (decoder.error() == null ? "" : " · " + decoder.error()));
         }
-        int help = !surfaceReady ? R.string.usb_video_no_surface : hasInput || decoder.error() != null
-                ? R.string.usb_video_no_output : R.string.usb_video_no_data;
-        showConnectionHelp(true, R.string.usb_video_missing, getString(help), R.string.usb_video_retry, true);
+        // The phone sends nothing: 0. Otherwise the radio is at fault and has its own advice.
+        noPicture = !surfaceReady ? R.string.usb_video_no_surface : hasInput || decoder.error() != null
+                ? R.string.usb_video_no_output : 0;
         return true;
     }
 
-    private boolean wirelessStatus(ConnectionManager.Phase phase) {
-        if (cm.isUsb() || cm.isSelfMode()) return false;
-        int title;
-        String help;
+    // ---- pages while there is no picture -----------------------------------------------------------
+
+    private static final int[] USB_STAGES = {R.string.link_usb_access, R.string.link_usb_switch, R.string.link_secure, R.string.link_video};
+    private static final int[] HOTSPOT_STAGES = {R.string.link_hotspot, R.string.link_bluetooth, R.string.link_move, R.string.link_video};
+    private static final int[] WIFI_STAGES = {R.string.link_reach, R.string.link_secure, R.string.link_features, R.string.link_video};
+    private static final int[] SELF_STAGES = {R.string.link_reach_self, R.string.link_secure, R.string.link_features, R.string.link_video};
+
+    private int stage(ConnectionManager.Phase phase) {
         switch (phase) {
-            case ERROR:
-                title = R.string.status_error;
-                help = cm.detail();
-                break;
-            case WIRELESS_WAITING:
-                title = R.string.wireless_waiting;
-                help = getString(R.string.setup_waiting_help);
-                break;
-            case HOTSPOT:
-                title = R.string.phase_hotspot;
-                help = null;
-                break;
-            case CONNECTING:
-                title = R.string.status_connecting;
-                help = cm.detail();
-                break;
-            default:
-                return false;
+            case USB_PERMISSION: case HOTSPOT: case RECONNECTING: return 0;
+            case USB_SWITCHING: case WIRELESS_WAITING: return 1;
+            case CONNECTING: return cm.isUsb() || cm.isWireless() ? 2 : 0;
+            case VERSION: case HANDSHAKE: return cm.isUsb() || cm.isWireless() ? 2 : 1;
+            case DISCOVERY: return 2;
+            default: return 3;
         }
-        boolean waiting = phase == ConnectionManager.Phase.WIRELESS_WAITING;
-        int label = waiting ? R.string.setup_pair : cm.isWireless() ? R.string.setup_fallback : R.string.setup_retry;
-        showConnectionHelp(false, title, help, label, phase == ConnectionManager.Phase.ERROR || waiting);
-        return true;
     }
 
-    private void showConnectionHelp(boolean usb, int title, String help, int actionLabel, boolean actions) {
-        ((IconView) findViewById(R.id.connection_icon)).setIcon(usb ? IconView.USB : IconView.WIFI);
-        ((TextView) findViewById(R.id.wireless_state)).setText(title);
-        TextView detail = (TextView) findViewById(R.id.wireless_help);
-        detail.setText(help);
-        detail.setVisibility(help == null ? View.GONE : View.VISIBLE);
-        TextView action = (TextView) findViewById(R.id.wireless_action);
-        action.setText(actionLabel);
-        TextView secondary = (TextView) findViewById(R.id.fix_wireless);
-        secondary.setText(usb ? R.string.cat_diagnostics : R.string.setup_wireless);
-        action.setVisibility(actions ? View.VISIBLE : View.GONE);
-        secondary.setVisibility(actions ? View.VISIBLE : View.GONE);
+    private void showPage(ConnectionManager.Phase phase, VideoDecoder decoder) {
+        if (page.getVisibility() != View.VISIBLE) {
+            page.setSkin(Skin.current(this));
+            page.forget();
+            page.setVisibility(View.VISIBLE);
+        }
+        if (phase == ConnectionManager.Phase.ERROR) failed();
+        else if (usbHelp) noPicture();
+        else connecting(phase, decoder);
+    }
+
+    private void connecting(ConnectionManager.Phase phase, VideoDecoder decoder) {
+        int stage = stage(phase);
+        boolean again = cm.isReconnecting(), waiting = cm.isWireless() && stage < 2;
+        String below = null;
+        int hint = R.string.link_hint;
+        if (again) {
+            below = getString(cm.isUsb() ? R.string.link_cable_dropped : R.string.link_dropped);
+            hint = R.string.link_hint_drop;
+        } else if (waiting) {
+            below = getString(R.string.link_both_on);
+            hint = R.string.link_hint_wait;
+        } else if (cm.isUsb() && stage == 0) hint = R.string.link_hint_usb;
+        else if (cm.isSelfMode()) hint = R.string.link_hint_self;
+        else if (cm.isUsb() && usbVideo.retrying()) hint = R.string.link_hint_picture;
+        String progress = decoder != null && decoder.error() != null
+                ? getString(R.string.phase_decoder_error, decoder.error()) : getString(hint);
+        page.hero(getString(again ? R.string.link_reconnecting : waiting ? R.string.link_waiting : R.string.link_to),
+                cm.phoneTitle(this), below);
+        page.rise(30 + 30 * stage);
+        if (!page.begin("link", stage, waiting, progress)) return;
+        page.header(null, null);
+        page.progress(stage, 4, progress);
+        int[] names = cm.isUsb() ? USB_STAGES : cm.isWireless() ? HOTSPOT_STAGES : cm.isSelfMode() ? SELF_STAGES : WIFI_STAGES;
+        CharSequence[] stages = new CharSequence[names.length];
+        for (int i = 0; i < stages.length; i++) stages[i] = getString(names[i]);
+        page.stages(stage, stages);
+        page.space();
+        if (waiting) page.option(IconView.BLUETOOTH, getString(R.string.link_pair), getString(R.string.link_pair_note),
+                v -> BluetoothScreen.SETTINGS.open(this));
+        page.small(R.string.cancel, v -> disconnect());
+    }
+
+    private void failed() {
+        String detail = cm.detail();
+        boolean brief = detail == null || detail.length() <= 60;
+        page.hero(getString(R.string.link_failed), cm.phoneTitle(this), brief ? detail : null);
+        page.rise(ScenePage.LOW);
+        if (!page.begin("failed", detail, cm.isUsb(), cm.isWireless())) return;
+        page.header(null, null);
+        page.main(IconView.RETRY, getString(R.string.link_retry), null, v -> {
+            if (cm.isUsb()) cm.connectUsb(null);
+            else if (cm.isWireless()) cm.startWireless();
+            else cm.retryManual();
+        });
+        page.heading(getString(cm.isSelfMode() ? R.string.link_check_self : R.string.link_check));
+        if (!brief) page.text(detail);
+        if (cm.isUsb()) {
+            if (brief) page.steps(0, getString(R.string.link_check_unlocked), getString(R.string.link_check_cable), getString(R.string.link_check_plug));
+        } else if (cm.isSelfMode()) {
+            page.steps(0, getString(R.string.link_check_server));
+        } else if (!cm.isWireless()) {
+            page.steps(0, getString(R.string.link_check_wifi), getString(R.string.link_check_server));
+        }
+        page.space();
+        if (cm.isUsb()) {
+            page.option(IconView.WIFI, getString(R.string.link_use_wifi), getString(R.string.link_use_wifi_note), v -> setup(SetupActivity.Page.WIRELESS));
+        } else if (cm.isSelfMode()) {
+            Intent app = SelfMode.openAndroidAuto(this);
+            if (app != null) page.option(IconView.ARROW_UP_RIGHT, getString(R.string.self_open_aa), null, v -> startActivity(app));
+        } else if (cm.isWireless()) {
+            page.option(IconView.BLUETOOTH, getString(R.string.link_pair_help), getString(R.string.link_pair_help_note), v -> setup(SetupActivity.Page.AUTOMATIC));
+            page.option(IconView.PEN, getString(R.string.link_type_address), getString(R.string.link_type_address_note), v -> setup(SetupActivity.Page.MANUAL));
+        } else {
+            page.option(IconView.PEN, getString(R.string.link_address), cm.prefs().manualIp(), v -> setup(SetupActivity.Page.MANUAL));
+            page.option(IconView.USB, getString(R.string.link_use_cable), getString(R.string.home_cable_note), v -> setup(SetupActivity.Page.WIRED));
+        }
+        page.small(R.string.back, v -> disconnect());
+    }
+
+    /** Only USB gives up waiting. Over Wi-Fi a phone without a picture ends the connection by itself. */
+    private void noPicture() {
+        page.hero(getString(R.string.link_no_picture), cm.phoneTitle(this), null);
+        page.rise(90);
+        if (!page.begin("no picture", noPicture)) return;
+        page.header(null, null);
+        page.main(IconView.RETRY, getString(R.string.link_restart_video), null, v -> {
+            usbVideo.reset();
+            if (shown == null || !shown.isValid()) {
+                videoView = null;
+                layoutVideo();
+            } else {
+                cm.retryUsbVideo(usbDecoder != null && usbDecoder.error() != null);
+            }
+            updateStatus();
+        });
+        if (noPicture == 0) {
+            page.heading(getString(R.string.link_check));
+            page.steps(0, getString(R.string.link_check_unlocked), getString(R.string.link_check_question));
+        } else page.text(getString(noPicture));
+        page.space();
+        page.option(IconView.MONITOR, getString(R.string.link_resolution), getString(R.string.link_resolution_note), v -> settings(SettingsActivity.VIDEO));
+        page.option(IconView.ACTIVITY, getString(R.string.cat_diagnostics), getString(R.string.link_diagnostics_note), v -> settings(SettingsActivity.DIAGNOSTICS));
+        page.small(R.string.link_disconnect, v -> disconnect());
+    }
+
+    private void settings(int category) {
+        startActivity(new Intent(this, SettingsActivity.class).putExtra(SettingsActivity.EXTRA_CATEGORY, category));
+    }
+
+    private void setup(SetupActivity.Page target) {
+        cm.stop();
+        SetupActivity.open(this, target);
+        finish();
+    }
+
+    private void disconnect() {
+        cm.stop();
+        finish();
     }
 
     @SuppressWarnings("deprecation") // WifiInfo on old radios
     private void updateMeter(boolean visible, VideoDecoder decoder) {
-        TextView view = (TextView) findViewById(R.id.stats_overlay);
+        View panel = findViewById(R.id.stats_overlay);
         Session session = cm.session();
         if (!visible || !cm.prefs().overlay() || session == null || decoder == null) {
-            view.setVisibility(View.GONE);
+            panel.setVisibility(View.GONE);
             measured = null;
             return;
         }
@@ -664,25 +734,38 @@ public class ProjectionActivity extends LocalizedActivity implements ConnectionM
             nextSignal = 0;
         }
         long now = Session.monotonicMs();
-        String line = meter.sample(now, decoder.framesRendered, measured.bytes());
-        if (line.isEmpty()) return;
+        if (!meter.sample(now, decoder.framesRendered, measured.bytes())) return;
         if (now >= nextSignal) {
             nextSignal = now + 3000;
             signal = session.config().wifi && !cm.isWireless()
-                    ? me.ri3d.openauto.wireless.LinkInfo.station(this).toString() : "";
-            long cpu = android.os.Process.getElapsedCpuTime();
-            if (cpuAt > 0 && now > cpuAt) signal += "  CPU " + (cpu - lastCpu) * 100 / (now - cpuAt) + "%";
+                    ? me.ri3d.openauto.wireless.LinkInfo.station(this).toString().trim() : "";
+            long cpuNow = android.os.Process.getElapsedCpuTime();
+            if (cpuAt > 0 && now > cpuAt) cpu = (cpuNow - lastCpu) * 100 / (now - cpuAt) + " %";
             cpuAt = now;
-            lastCpu = cpu;
+            lastCpu = cpuNow;
         }
-        line += "\n" + (session.config().hevc ? "HEVC" : "AVC") + "  "
-                + Math.max(0, System.currentTimeMillis() - decoder.lastFrameAtMs) + " ms  Q " + decoder.backlog()
-                + "  ↻ " + decoder.restarts;
+        StringBuilder names = new StringBuilder(), values = new StringBuilder();
+        stat(names, values, R.string.stats_picture, meter.fps() + " fps · " + (session.config().hevc ? "HEVC" : "AVC"));
+        stat(names, values, R.string.stats_data, meter.rate() + " Mbit/s");
+        stat(names, values, R.string.stats_delay, Math.max(0, System.currentTimeMillis() - decoder.lastFrameAtMs) + " ms · Q "
+                + decoder.backlog() + " · ↻ " + decoder.restarts);
         if (measured.audio.lastMs != 0 && now - measured.audio.lastMs < 1200) {
-            line += "\nAudio " + cm.media().mediaAudio.bufferedMs + " ms  ↻ " + cm.media().mediaAudio.refills;
+            stat(names, values, R.string.stats_buffer, cm.media().mediaAudio.bufferedMs + " ms · ↻ " + cm.media().mediaAudio.refills);
         }
-        view.setText(line.concat(signal));
-        view.setVisibility(View.VISIBLE);
+        if (!signal.isEmpty()) stat(names, values, R.string.stats_wifi, signal);
+        if (!cpu.isEmpty()) stat(names, values, R.string.stats_cpu, cpu);
+        ((TextView) findViewById(R.id.stats_names)).setText(names);
+        ((TextView) findViewById(R.id.stats_values)).setText(values);
+        panel.setVisibility(View.VISIBLE);
+    }
+
+    private void stat(StringBuilder names, StringBuilder values, int name, String value) {
+        if (names.length() > 0) {
+            names.append('\n');
+            values.append('\n');
+        }
+        names.append(getString(name));
+        values.append(value);
     }
 
     private void updateStatus() {
@@ -692,41 +775,19 @@ public class ProjectionActivity extends LocalizedActivity implements ConnectionM
         VideoDecoder dec = cm.media() == null ? null : cm.media().video;
         boolean videoFlowing = dec != null && (cm.isUsb() ? dec.hasPicture()
                 : dec.framesRendered > 0 && System.currentTimeMillis() - dec.lastFrameAtMs < 2000);
-        boolean panel = cm.isUsb() ? usbVideoStatus(p, dec) : !videoFlowing && wirelessStatus(p);
+        if (cm.isUsb()) usbVideoStatus(p, dec);
+        else usbHelp = false;
+        boolean projecting = p == ConnectionManager.Phase.PROJECTING;
+        // A still picture is no reason to hide it. Over Wi-Fi it may also be a stalled link: say so on top.
+        boolean picture = projecting && dec != null && !usbHelp && (cm.isUsb() ? dec.hasPicture() : dec.framesRendered > 0);
         updateBrightness();
-        findViewById(R.id.quick_button).setVisibility(!panel && !small && p == ConnectionManager.Phase.PROJECTING
+        findViewById(R.id.quick_corner).setVisibility(picture && !small
                 && cm.prefs().raw().getBoolean(Prefs.QUICK, false) ? View.VISIBLE : View.GONE);
-        boolean picture = dec != null && dec.hasPicture() && !panel && !small && p == ConnectionManager.Phase.PROJECTING;
-        updateMeter(picture, dec);
-        findViewById(R.id.close).setVisibility(videoFlowing ? View.GONE : View.VISIBLE);
-        mixerButton.setVisibility(picture && showMixerButton ? View.VISIBLE : View.GONE);
-        findViewById(R.id.wireless_progress).setVisibility(panel ? View.VISIBLE : View.GONE);
-        if (videoFlowing || panel) {
-            status.setVisibility(View.GONE);
-        } else {
-            status.setVisibility(View.VISIBLE);
-            String text;
-            switch (p) {
-                case USB_PERMISSION: text = getString(R.string.wired_permission); break;
-                case USB_SWITCHING: text = getString(R.string.phase_switching); break;
-                case HOTSPOT: text = getString(R.string.phase_hotspot); break;
-                case WIRELESS_WAITING: text = getString(R.string.phase_wireless_waiting) + (cm.detail() == null ? "" : " (" + cm.detail() + ")"); break;
-                case CONNECTING: text = getString(R.string.status_connecting) + (cm.detail() == null ? "" : " " + cm.detail()); break;
-                case VERSION: text = getString(R.string.phase_version); break;
-                case HANDSHAKE: text = getString(R.string.phase_handshake); break;
-                case DISCOVERY: text = getString(R.string.phase_discovery); break;
-                case READY: text = getString(R.string.phase_ready, cm.detail() == null ? "" : cm.detail()); break;
-                case RECONNECTING: text = getString(R.string.phase_reconnecting, cm.detail() == null ? "" : cm.detail()); break;
-                case ERROR: text = getString(R.string.connection_failed, cm.detail() == null ? "" : cm.detail()); break;
-                case PROJECTING:
-                    if (cm.isUsb() && usbVideo.retrying()) text = getString(R.string.usb_video_retrying);
-                    else text = dec != null && dec.error() != null ? getString(R.string.phase_decoder_error, dec.error())
-                            : getString(R.string.phase_waiting_video);
-                    break;
-                default: text = p.toString();
-            }
-            status.setText(text);
-        }
+        updateMeter(picture && !small, dec);
+        mixerButton.setVisibility(picture && !small && showMixerButton ? View.VISIBLE : View.GONE);
+        findViewById(R.id.stalled).setVisibility(picture && !videoFlowing && !small ? View.VISIBLE : View.GONE);
+        if (picture || small) page.setVisibility(View.GONE);
+        else showPage(p, dec);
         ui.postDelayed(statsTick, 500);
     }
 

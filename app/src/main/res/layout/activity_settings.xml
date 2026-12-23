@@ -4,141 +4,127 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@color/ground"
     android:baselineAligned="false"
     android:orientation="horizontal">
 
+    <!-- The selected entry has the colour of the page and runs into it. -->
     <LinearLayout
-        android:layout_width="@dimen/nav_w"
+        android:layout_width="@dimen/rail_w"
         android:layout_height="match_parent"
-        android:background="@color/settings_rail"
         android:orientation="vertical"
-        android:paddingLeft="@dimen/settings_pad"
-        android:paddingRight="@dimen/settings_pad">
+        android:paddingLeft="@dimen/rail_pad"
+        android:paddingTop="@dimen/rail_top">
 
         <LinearLayout
             android:id="@+id/back"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/settings_header"
-            android:background="@drawable/bg_nav"
-            android:clickable="true"
+            android:layout_height="@dimen/rail_head"
+            android:layout_marginRight="@dimen/rail_pad"
             android:contentDescription="@string/back"
             android:focusable="true"
             android:gravity="center_vertical"
-            android:paddingLeft="@dimen/nav_pad"
-            android:paddingRight="0dp">
+            android:paddingLeft="@dimen/rail_pad">
 
             <me.ri3d.openauto.ui.IconView
-                android:layout_width="@dimen/nav_icon"
-                android:layout_height="@dimen/nav_icon"
+                android:layout_width="@dimen/scene_back_icon"
+                android:layout_height="@dimen/scene_back_icon"
+                android:layout_marginRight="@dimen/scene_gap"
                 app:icon="arrow_left"
                 app:iconColor="@color/fg" />
 
-            <me.ri3d.openauto.ui.BarlowText
+            <me.ri3d.openauto.ui.Headline
+                android:id="@+id/rail_title"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginLeft="@dimen/nav_icon_gap"
                 android:includeFontPadding="false"
                 android:text="@string/settings"
                 android:textColor="@color/fg"
-                android:textSize="@dimen/nav_text"
+                android:textSize="@dimen/rail_title"
                 app:font="semibold" />
         </LinearLayout>
 
         <ScrollView
             android:id="@+id/nav_scroll"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:layout_marginBottom="@dimen/settings_pad"
-            android:scrollbars="vertical">
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:scrollbars="none">
 
             <LinearLayout
                 android:id="@+id/nav"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical" />
+                android:orientation="vertical"
+                android:paddingBottom="@dimen/rail_pad" />
         </ScrollView>
+
+        <LinearLayout
+            android:id="@+id/rail_foot"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingRight="@dimen/rail_pad"
+            android:paddingBottom="@dimen/rail_pad"
+            android:visibility="gone">
+
+            <me.ri3d.openauto.ui.BarlowText
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="@dimen/rail_pad"
+                android:text="@string/expert_notice"
+                android:textColor="@color/muted"
+                android:textSize="@dimen/row_note" />
+        </LinearLayout>
     </LinearLayout>
 
     <LinearLayout
         android:layout_width="0dp"
         android:layout_height="match_parent"
         android:layout_weight="1"
-        android:orientation="vertical">
+        android:background="@color/sky"
+        android:orientation="vertical"
+        android:paddingLeft="@dimen/page_pad"
+        android:paddingTop="@dimen/rail_top"
+        android:paddingRight="@dimen/page_pad">
 
         <LinearLayout
+            android:id="@+id/head"
             android:layout_width="match_parent"
-            android:layout_height="@dimen/settings_header"
+            android:layout_height="@dimen/rail_head"
             android:gravity="center_vertical"
-            android:paddingLeft="@dimen/settings_gutter"
-            android:paddingRight="@dimen/settings_gutter">
+            android:orientation="horizontal">
 
             <me.ri3d.openauto.ui.BarlowText
                 android:id="@+id/screen_title"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginLeft="@dimen/row_pad"
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:includeFontPadding="false"
-                android:maxLines="1"
+                android:singleLine="true"
                 android:textColor="@color/fg"
-                android:textSize="@dimen/wordmark"
+                android:textSize="@dimen/page_title"
                 app:font="semibold" />
-
-            <LinearLayout
-                android:id="@+id/expert_button"
-                android:layout_width="wrap_content"
-                android:layout_height="48dp"
-                android:background="@drawable/bg_expert_button"
-                android:clickable="true"
-                android:focusable="true"
-                android:gravity="center"
-                android:paddingLeft="@dimen/nav_pad"
-                android:paddingRight="@dimen/nav_pad">
-
-                <me.ri3d.openauto.ui.IconView
-                    android:id="@+id/expert_icon"
-                    android:layout_width="@dimen/settings_clock"
-                    android:layout_height="@dimen/settings_clock"
-                    app:icon="lock"
-                    app:iconColor="@color/accent" />
-
-                <me.ri3d.openauto.ui.BarlowText
-                    android:id="@+id/expert_label"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginLeft="7dp"
-                    android:includeFontPadding="false"
-                    android:text="@string/expert_button"
-                    android:textColor="@color/fg"
-                    android:textSize="@dimen/seg_text"
-                    app:font="semibold" />
-            </LinearLayout>
-
-            <me.ri3d.openauto.ui.ClockView
-                android:id="@+id/settings_clock"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginLeft="@dimen/settings_gutter"
-                android:includeFontPadding="false"
-                android:textColor="@color/muted"
-                android:textSize="@dimen/settings_clock" />
         </LinearLayout>
 
         <ScrollView
             android:id="@+id/scroll"
             android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:scrollbarStyle="insideOverlay"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            android:paddingBottom="@dimen/page_pad"
+            android:scrollbarStyle="outsideOverlay"
             android:scrollbars="vertical">
 
             <LinearLayout
-                android:id="@+id/rows"
+                android:id="@+id/columns"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingLeft="@dimen/settings_gutter"
-                android:paddingRight="@dimen/settings_gutter"
-                android:paddingBottom="@dimen/settings_gutter" />
+                android:baselineAligned="false"
+                android:orientation="horizontal" />
         </ScrollView>
     </LinearLayout>
 </LinearLayout>

@@ -23,10 +23,12 @@ import me.ri3d.openauto.settings.Prefs;
  */
 public class ClockView extends TextView {
     private TextView date;
+    private Runnable onMinute;
     private final BroadcastReceiver tick = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
             refresh();
+            if (onMinute != null) onMinute.run();
         }
     };
 
@@ -38,19 +40,29 @@ public class ClockView extends TextView {
 
     public void setDateView(TextView date) {
         this.date = date;
+        date.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> showDate(new Date()));
         refresh();
+    }
+
+    public void setOnMinute(Runnable run) { onMinute = run; }
+
+    /** The time the way the user reads it. */
+    public static String now(Context c) {
+        boolean force24 = new Prefs(c).raw().getBoolean(Prefs.CLOCK_24, false);
+        Date now = new Date();
+        return force24 ? new SimpleDateFormat("HH:mm", c.getResources().getConfiguration().locale).format(now)
+                : DateFormat.getTimeFormat(c).format(now);
     }
 
     public void refresh() {
         Date now = new Date();
         boolean force24 = new Prefs(getContext()).raw().getBoolean(Prefs.CLOCK_24, false);
-        Locale locale = getResources().getConfiguration().locale;
-        String time = force24 ? new SimpleDateFormat("HH:mm", locale).format(now) : DateFormat.getTimeFormat(getContext()).format(now);
+        String time = now(getContext());
         if (date == null) {
             setText(time);
             return;
         }
-        date.setText(new SimpleDateFormat("de".equals(locale.getLanguage()) ? "EEEE, d. MMMM" : "EEEE, MMMM d", locale).format(now));
+        showDate(now);
         SpannableString display = new SpannableString(time);
         if (!force24 && !DateFormat.is24HourFormat(getContext())) {
             for (String period : DateFormatSymbols.getInstance().getAmPmStrings()) {
@@ -64,6 +76,31 @@ public class ClockView extends TextView {
             }
         }
         setText(display);
+    }
+
+    /** Ways to write the date, longest first. Android 4.1 cannot be asked for them. */
+    static String[] datePatterns(String language) {
+        switch (language) {
+            case "en": return new String[]{"EEEE, MMMM d", "EEEE, MMM d", "EEE, MMM d"};
+            case "de": return new String[]{"EEEE, d. MMMM", "EEEE, d. MMM", "EEE, d. MMM"};
+            case "es":
+            case "pt": return new String[]{"EEEE, d 'de' MMMM", "EEEE, d 'de' MMM", "EEE, d 'de' MMM"};
+            case "pl": return new String[]{"EEEE, d MMMM", "EEEE, d MMM", "EEE, d MMM"};
+            default: return new String[]{"EEEE d MMMM", "EEEE d MMM", "EEE d MMM"};
+        }
+    }
+
+    /** The longest way to write the date that fits beside the time. */
+    private void showDate(Date now) {
+        Locale locale = getResources().getConfiguration().locale;
+        int room = date.getWidth() - date.getPaddingLeft() - date.getPaddingRight();
+        String text = "";
+        for (String pattern : datePatterns(locale.getLanguage())) {
+            text = new SimpleDateFormat(pattern, locale).format(now);
+            text = text.substring(0, 1).toUpperCase(locale) + text.substring(1); // it stands alone
+            if (date.getWidth() == 0 || date.getPaint().measureText(text) <= room) break; // 0: not laid out yet
+        }
+        if (!text.contentEquals(date.getText())) date.setText(text);
     }
 
     @Override

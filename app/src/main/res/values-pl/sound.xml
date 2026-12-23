@@ -1,0 +1,27 @@
+<resources>
+    <string name="music_output">Muzyka</string>
+    <string name="voice_output">Wskazówki i asystent</string>
+    <string name="alert_output">Dźwięki systemu</string>
+    <string name="stream_music">Muzyka</string>
+    <string name="stream_call">Rozmowa</string>
+    <string name="stream_alert">Alerty</string>
+    <string name="system_focus">Wstrzymuj inne dźwięki</string>
+    <string name="system_focus_desc">Prosi Androida o wyciszenie innych aplikacji. Niektóre radia wyciszają wtedy też FM.</string>
+    <string name="now_playing">Pokazuj utwór w radiu</string>
+    <string name="now_playing_desc">Tytuł, wykonawca i okładka</string>
+    <string name="call_audio">Cisza podczas rozmów</string>
+    <string name="call_audio_desc">Zwalnia też mikrofon</string>
+    <string name="call_screen">Mapa także podczas rozmów</string>
+    <string name="call_screen_desc">Niektóre radia i tak pokażą ekran rozmowy</string>
+    <string name="speed_level">Im szybciej, tym głośniej</string>
+    <string name="speed_level_desc">Używa GPS radia</string>
+    <string name="mic_source">Źródło</string>
+    <string name="mic_source_desc">Wybierz inne, jeśli asystent Cię nie słyszy.</string>
+    <string name="source_speech">Mowa</string>
+    <string name="source_mic">Mikrofon</string>
+    <string name="source_voice">Czat głosowy</string>
+    <string name="echo_cancel">Usuwaj echo</string>
+    <string name="noise_suppress">Redukuj szum</string>
+    <string name="auto_gain">Wyrównuj poziom</string>
+    <string name="mic_effect_desc">Korzystają z procesora dźwięku w radiu, jeśli radio go ma. Wyłącz je, gdy głos jest zniekształcony.</string>
+</resources>

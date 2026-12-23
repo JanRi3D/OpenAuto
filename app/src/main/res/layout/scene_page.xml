@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dashboard, connection and setup pages: where you stand on the left, the next step always in the
+     same place below it, everything else on the right. ScenePage draws the landscape and sets colours. -->
+<me.ri3d.openauto.ui.ScenePage xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:baselineAligned="false"
+    android:orientation="horizontal">
+
+    <LinearLayout
+        android:id="@+id/scene_column"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:id="@+id/scene_sky"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="62"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:orientation="vertical"
+            android:paddingLeft="@dimen/scene_left"
+            android:paddingTop="@dimen/scene_top"
+            android:paddingRight="@dimen/scene_left">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/scene_header"
+                android:clipChildren="false"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/scene_logo"
+                    android:layout_width="@dimen/scene_logo"
+                    android:layout_height="@dimen/scene_logo"
+                    android:layout_marginRight="@dimen/scene_gap"
+                    android:contentDescription="@string/app_name"
+                    android:src="@drawable/ic_mark" />
+
+                <me.ri3d.openauto.ui.ClockView
+                    android:id="@+id/scene_clock"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginRight="@dimen/scene_gap"
+                    android:includeFontPadding="false"
+                    android:singleLine="true"
+                    android:textSize="@dimen/scene_time" />
+
+                <LinearLayout
+                    android:id="@+id/scene_back"
+                    android:layout_width="wrap_content"
+                    android:layout_height="match_parent"
+                    android:layout_marginLeft="-8dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingLeft="8dp"
+                    android:paddingRight="14dp"
+                    android:visibility="gone">
+
+                    <me.ri3d.openauto.ui.IconView
+                        android:id="@+id/scene_back_icon"
+                        android:layout_width="@dimen/scene_back_icon"
+                        android:layout_height="@dimen/scene_back_icon"
+                        android:layout_marginRight="@dimen/scene_gap"
+                        app:icon="arrow_left" />
+
+                    <me.ri3d.openauto.ui.BarlowText
+                        android:id="@+id/scene_title"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:ellipsize="end"
+                        android:includeFontPadding="false"
+                        android:singleLine="true"
+                        android:textSize="@dimen/scene_title"
+                        app:font="semibold" />
+                </LinearLayout>
+
+                <me.ri3d.openauto.ui.BarlowText
+                    android:id="@+id/scene_date"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:singleLine="true"
+                    android:textSize="@dimen/scene_date"
+                    app:font="medium" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/scene_hero"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:gravity="bottom"
+                android:orientation="vertical"
+                android:paddingBottom="@dimen/scene_hero_bottom">
+
+                <me.ri3d.openauto.ui.BarlowText
+                    android:id="@+id/scene_above"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:singleLine="true"
+                    android:textSize="@dimen/scene_above"
+                    app:font="medium" />
+
+                <me.ri3d.openauto.ui.Headline
+                    android:id="@+id/scene_name"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:includeFontPadding="false"
+                    android:lineSpacingMultiplier="0.94"
+                    android:textSize="@dimen/scene_name"
+                    app:font="semibold" />
+
+                <me.ri3d.openauto.ui.BarlowText
+                    android:id="@+id/scene_below"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/scene_below_top"
+                    android:ellipsize="end"
+                    android:includeFontPadding="false"
+                    android:maxLines="2"
+                    android:textSize="@dimen/scene_below"
+                    app:font="medium" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <FrameLayout
+            android:id="@+id/scene_slot"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="38"
+            android:paddingLeft="@dimen/scene_left"
+            android:paddingTop="@dimen/scene_main_top"
+            android:paddingRight="@dimen/scene_left"
+            android:paddingBottom="@dimen/scene_main_bottom" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/scene_side"
+        android:layout_width="@dimen/scene_side"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingLeft="@dimen/scene_side_left"
+        android:paddingTop="@dimen/scene_top"
+        android:paddingRight="@dimen/scene_side_right">
+
+        <LinearLayout
+            android:id="@+id/scene_buttons"
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/scene_header"
+            android:orientation="horizontal" />
+
+        <ScrollView
+            android:id="@+id/scene_scroll"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:fillViewport="true">
+
+            <LinearLayout
+                android:id="@+id/scene_list"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingTop="@dimen/scene_list_top"
+                android:paddingBottom="@dimen/scene_list_bottom" />
+        </ScrollView>
+    </LinearLayout>
+</me.ri3d.openauto.ui.ScenePage>

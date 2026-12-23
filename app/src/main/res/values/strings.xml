@@ -1,48 +1,27 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">OpenAuto</string>
+    <string name="app_name" translatable="false">OpenAuto</string>
     <string name="back">Back</string>
     <string name="settings">Settings</string>
 
     <!-- Launcher tiles -->
     <string name="wireless">Wireless</string>
-    <string name="wired">Wired</string>
-    <string name="self_mode">Self Mode</string>
-    <string name="cp_title">CarPlay</string>
+    <string name="cp_title" translatable="false">CarPlay</string>
     <string name="cp_return">Return to CarPlay</string>
-    <string name="cp_hint">iPhone · USB or Wi-Fi</string>
     <string name="cp_busy">Close CarPlay before starting Android Auto.</string>
     <string name="cp_aa_busy">Disconnect Android Auto before starting CarPlay.</string>
     <string name="cp_notification">CarPlay running</string>
-    <string name="self_mode_sub">Run on this device</string>
-    <string name="video_summary">%1$dp · %2$d fps</string>
-    <string name="audio_both">Media and voice</string>
-    <string name="audio_media_only">Media only</string>
-    <string name="audio_voice_only">Voice only</string>
-    <string name="bt_unavailable">Unavailable</string>
-    <string name="bt_allow">Allow access</string>
-    <string name="connected_to">Connected to %1$s</string>
 
     <!-- Header / tile status lines (only ever set from the real session state) -->
-    <string name="status_no_phone">No phone connected</string>
-    <string name="status_phone_usb">Phone on USB</string>
-    <string name="status_connecting">Connecting…</string>
     <string name="status_connected">Connected</string>
     <string name="status_error">Connection failed</string>
-    <string name="status_error_details">Connection failed · Details</string>
-    <string name="wireless_waiting">Waiting for phone</string>
-    <string name="wired_plug_in">Android or iPhone</string>
     <string name="wired_found">Start Android Auto</string>
     <string name="wired_iphone">Start CarPlay</string>
     <string name="wired_no_host">USB unavailable</string>
-    <string name="wired_no_host_help">This device does not support USB host mode. You can connect over Wi-Fi instead.</string>
-    <string name="wired_permission">Waiting for USB permission</string>
 
     <!-- Self mode -->
-    <string name="self_title">Self Mode</string>
-    <string name="self_unavailable_api">Self Mode needs Android 9 or newer. This device runs Android %1$s.</string>
-    <string name="self_unavailable_app">Install Android Auto on this device to use Self Mode.</string>
-    <string name="self_howto">Open Android Auto settings on this device, enable developer settings (tap the version 10 times) and turn on “Start head unit server”. Then tap Self Mode again.</string>
+    <string name="self_unavailable_api">This needs Android 9. The device runs Android %1$s.</string>
+    <string name="self_unavailable_app">Install Android Auto on this device first.</string>
     <string name="self_open_aa">Open Android Auto</string>
 
     <!-- Settings navigation -->
@@ -50,16 +29,15 @@
     <string name="cat_video">Video</string>
     <string name="cat_audio">Audio</string>
     <string name="cat_input">Input</string>
-    <string name="cat_bluetooth">Bluetooth</string>
+    <string name="cat_bluetooth" translatable="false">Bluetooth</string>
     <string name="cat_wireless">Wireless</string>
     <string name="cat_diagnostics">Diagnostics</string>
 
     <!-- Common -->
-    <string name="on">On</string>
     <string name="off">Off</string>
-    <string name="reconnect_note">Applies the next time a phone connects.</string>
-    <string name="video_reconnect_note">Reconnect to apply changes. Night mode updates immediately.</string>
-    <string name="ok">OK</string>
+    <string name="reconnect_note">Some changes apply the next time a phone connects.</string>
+    <string name="video_reconnect_note">Reconnect your phone to apply changes. Day and night switch right away.</string>
+    <string name="ok" translatable="false">OK</string>
     <string name="cancel">Cancel</string>
     <string name="connect">Connect</string>
     <string name="unknown">Unknown</string>
@@ -67,105 +45,92 @@
     <string name="no">No</string>
 
     <!-- General -->
-    <string name="set_keep_screen_on">Keep screen on</string>
-    <string name="set_keep_screen_on_desc">While using Android Auto or CarPlay</string>
-    <string name="set_auto_start">Start on USB connection</string>
-    <string name="set_auto_start_desc">Open Android Auto or CarPlay when a phone is detected. Choose OpenAuto as the default in the USB prompt.</string>
-    <string name="set_diagnostics">Diagnostics</string>
-    <string name="set_diagnostics_desc">Hardware, memory and decoder information</string>
+    <string name="set_keep_screen_on">Keep the screen on</string>
+    <string name="set_keep_screen_on_desc">For Android Auto and CarPlay</string>
+    <string name="set_auto_start">When a phone is plugged in</string>
+    <string name="set_auto_start_desc">Pick OpenAuto when Android asks</string>
     <string name="set_reset">Reset settings</string>
-    <string name="set_reset_desc">Back to the defaults for this device</string>
+    <string name="set_reset_desc">Back to the defaults for this radio</string>
     <string name="reset_done">Settings reset</string>
-    <string name="set_bars">System bars</string>
-    <string name="bars_notch">Keep the notch clear</string>
-    <string name="bars_status">Hide only the status bar</string>
-    <string name="bars_full">Full screen (all bars hidden)</string>
-    <string name="bars_normal">Normal</string>
-    <string name="bars_note">Keep the notch clear hides both bars too, but draws nothing in a camera cutout. Swipe from the edge to show hidden bars.</string>
-    <string name="bars_old_android">Android 4.1 to 4.3 can only hide the status bar; the navigation bar stays visible.</string>
+    <string name="set_bars">Full screen</string>
+    <string name="bars_notch">Clear of the camera</string>
+    <string name="bars_status">Hide the status bar</string>
+    <string name="bars_full">Everything hidden</string>
+    <string name="bars_normal">Show all bars</string>
     <string name="set_minimize">Minimize button</string>
-    <string name="set_minimize_desc">The button at the top right of the start screen. Close app also ends the phone connection</string>
     <string name="minimize">Minimize</string>
     <string name="minimize_close">Close app</string>
     <string name="minimize_off">Hidden</string>
 
     <!-- Video -->
     <string name="set_resolution">Resolution</string>
-    <string name="set_resolution_desc">Video size sent by the phone</string>
-    <string name="res_480">480p</string>
-    <string name="res_720">720p</string>
-    <string name="res_1080">1080p</string>
+    <string name="set_resolution_desc">Picture size from the phone</string>
+    <string name="res_480" translatable="false">480p</string>
+    <string name="res_720" translatable="false">720p</string>
+    <string name="res_1080" translatable="false">1080p</string>
     <string name="res_unsupported">%1$s: this device’s H.264 decoder did not accept that size</string>
     <string name="set_fit">Screen fit</string>
-    <string name="set_fit_desc">Fill the screen or show the full picture with side bars</string>
+    <string name="set_fit_desc">Bars show the whole picture</string>
     <string name="fit_fill">Fill</string>
     <string name="fit_bars">Bars</string>
     <string name="set_output">Video output</string>
-    <string name="set_output_desc">Try another output if the picture looks stretched or off-centre. Compatible may be slower.</string>
+    <string name="set_output_desc">Try another one if the picture looks stretched or off-centre. Compatible may be slower.</string>
     <string name="output_stream">Direct 2</string>
     <string name="output_auto">Auto</string>
     <string name="output_gpu">Compatible</string>
     <string name="output_direct">Direct</string>
     <string name="set_decoder">Decoder</string>
-    <string name="set_decoder_desc">Use Software if hardware decoding distorts the picture</string>
+    <string name="set_decoder_desc">Use Software if the picture breaks up or shows wrong colours.</string>
     <string name="decoder_hw">Hardware</string>
     <string name="decoder_sw">Software</string>
     <string name="set_fps">Frame rate</string>
-    <string name="set_fps_desc">Smoother motion at 60 fps uses more power</string>
-    <string name="fps_30">30 fps</string>
-    <string name="fps_60">60 fps</string>
+    <string name="set_fps_desc">60 fps uses more power</string>
+    <string name="fps_30" translatable="false">30 fps</string>
+    <string name="fps_60" translatable="false">60 fps</string>
     <string name="set_dpi">Screen DPI</string>
     <string name="set_dpi_desc">Lower values fit more on screen</string>
     <string name="set_night">Night mode</string>
-    <string name="set_night_desc">Colours Android Auto uses</string>
+    <string name="set_night_desc">Colours of the map</string>
     <string name="night_day">Day</string>
     <string name="night_night">Night</string>
     <string name="night_auto">Auto</string>
     <string name="night_system">System</string>
-    <string name="night_auto_desc">Auto uses night colours from 20:00 to 07:00. System follows the radio’s light or dark theme.</string>
+    <string name="night_auto_desc">Auto is dark from 20:00 to 07:00. System follows the radio.</string>
 
     <!-- Audio -->
-    <string name="set_audio_media">Media audio</string>
-    <string name="set_audio_media_desc">Music and podcasts from the phone, 48 kHz stereo</string>
-    <string name="set_audio_speech">Navigation and assistant audio</string>
-    <string name="set_audio_speech_desc">Turn-by-turn guidance and voice replies, 16 kHz</string>
+    <string name="set_audio_media">Music and podcasts</string>
+    <string name="set_audio_speech">Directions and assistant</string>
     <string name="set_mic">Microphone</string>
-    <string name="set_mic_desc">Lets the phone’s assistant hear you, 16 kHz mono</string>
-    <string name="mic_unavailable">This device reports no microphone</string>
+    <string name="set_mic_desc">So the phone’s assistant hears you</string>
+    <string name="mic_unavailable">This radio has no microphone</string>
 
     <!-- Input -->
-    <string name="set_media_keys">Hardware media keys</string>
-    <string name="set_media_keys_desc">Send play, pause, next and previous to the phone</string>
-    <string name="set_back_key">Back key during projection</string>
-    <string name="set_back_key_desc">What the device’s Back key does while Android Auto is shown</string>
+    <string name="set_media_keys">Steering wheel media keys</string>
+    <string name="set_media_keys_desc">Play, pause, next and previous</string>
+    <string name="set_back_key">Back key</string>
     <string name="back_exit">Exit</string>
     <string name="back_phone">Send to phone</string>
 
     <!-- Bluetooth -->
-    <string name="set_bt_state">Bluetooth adapter</string>
-    <string name="set_bt_state_desc">Needed for automatic wireless connection</string>
-    <string name="bt_none">No adapter accessible to apps</string>
-    <string name="bt_off">Off</string>
-    <string name="bt_on">On · %1$s</string>
+    <string name="set_bt_state" translatable="false">Bluetooth</string>
+    <string name="bt_none">Apps can’t use Bluetooth on this radio</string>
+    <string name="bt_off">Off. Tap to turn it on.</string>
+    <string name="bt_on">On, as “%1$s”</string>
     <string name="bt_permission">Allow Bluetooth access</string>
-    <string name="bt_permission_desc">Android 12 and newer ask before an app may use Bluetooth</string>
-    <string name="set_bt_discoverable">Make discoverable</string>
-    <string name="set_bt_discoverable_desc">Pair a new phone from the phone’s Bluetooth settings</string>
+    <string name="bt_permission_desc">Android asks for this once</string>
+    <string name="set_bt_discoverable">Pair a new phone</string>
+    <string name="set_bt_discoverable_desc">Visible to other phones for 2 minutes</string>
     <string name="bt_pair_manually">Open the Bluetooth app on your radio and pair your phone there. You can also use Manual Wi-Fi without Bluetooth.</string>
-    <string name="set_bt_phone">Phone for wireless</string>
+    <string name="set_bt_phone">Phone for automatic pairing</string>
     <string name="bt_phone_any">Any paired phone</string>
-    <string name="bt_pick_title">Choose a paired phone</string>
 
     <!-- Wireless -->
     <string name="wireless_auto_needs_bt">Needs a Bluetooth adapter apps can use</string>
     <string name="wireless_auto_needs_ap">This device cannot start a Wi-Fi hotspot from an app</string>
-    <string name="manual_ip_hint">Phone IP address</string>
-    <string name="manual_port_hint">Port</string>
-    <string name="set_auto_reconnect">Reconnect automatically</string>
-    <string name="set_auto_reconnect_desc">Retry when a connection drops</string>
+    <string name="set_auto_reconnect">After a dropped connection</string>
 
     <!-- Diagnostics labels -->
-    <string name="diag_android">Android</string>
+    <string name="diag_android" translatable="false">Android</string>
     <string name="diag_api">API level</string>
     <string name="diag_device">Device</string>
     <string name="diag_abi">CPU ABI</string>
@@ -183,8 +148,8 @@
     <string name="diag_usb_devices">USB devices attached</string>
     <string name="diag_wifi">Wi-Fi</string>
     <string name="diag_wifi_ap">Wi-Fi hotspot API</string>
-    <string name="diag_wifi_5g">5 GHz</string>
-    <string name="diag_bt">Bluetooth</string>
+    <string name="diag_wifi_5g" translatable="false">5 GHz</string>
+    <string name="diag_bt" translatable="false">Bluetooth</string>
     <string name="diag_mic">Microphone</string>
     <string name="diag_decoders">H.264 decoders</string>
     <string name="diag_decoder_none">None found</string>
@@ -193,46 +158,29 @@
     <string name="diag_ip">IP addresses</string>
 
     <!-- Connection phases and errors -->
-    <string name="phase_switching">Switching the phone to accessory mode…</string>
-    <string name="phase_version">Negotiating protocol version…</string>
-    <string name="phase_handshake">Securing the connection…</string>
-    <string name="phase_discovery">Exchanging capabilities…</string>
-    <string name="phase_ready">Connected to %1$s, starting Android Auto…</string>
     <string name="phase_waiting_video">Waiting for video from the phone…</string>
-    <string name="usb_video_retrying">USB connected. Requesting a fresh picture…</string>
-    <string name="usb_video_missing">USB connected, no picture</string>
-    <string name="usb_video_no_data">No video received from the phone. Unlock it and check for Android Auto prompts.</string>
     <string name="usb_video_no_output">The decoder has no picture. Lower the resolution under Video or change Expert › Video output, then reconnect your phone.</string>
     <string name="usb_video_no_surface">The display is not ready. Try another option under Expert › Video output.</string>
-    <string name="usb_video_retry">Restart video</string>
     <string name="phase_decoder_error">Video decoder problem: %1$s</string>
     <string name="err_no_usb_device">No USB device attached. Plug the phone into the head unit’s USB port.</string>
     <string name="err_aoa">The phone did not accept accessory mode: %1$s</string>
     <string name="err_aoa_timeout">The phone did not reappear in accessory mode. Unlock it and allow Android Auto, then try again.</string>
     <string name="err_usb_permission">USB permission was not granted</string>
     <string name="err_usb_detached">USB cable disconnected</string>
-    <string name="err_tcp">Could not reach %1$s. Check the phone’s IP address, join the same Wi-Fi and turn on “Start head unit server” in Android Auto.</string>
+    <string name="err_tcp">It isn’t answering over Wi-Fi</string>
     <string name="err_self_tcp">Turn on “Start head unit server” in Android Auto settings on this device.</string>
     <string name="err_credentials">Head unit certificate could not be loaded: %1$s</string>
     <string name="stopped_by_user">Stopped</string>
     <string name="notification_text">Android Auto session active</string>
-    <string name="wireless_tap_manual">Connect to %1$s</string>
-    <string name="wireless_setup_first">Set up Android Auto</string>
     <string name="diag_crypto">Encryption speed</string>
     <string name="diag_usb_list">USB devices</string>
     <string name="diag_log">Connection log</string>
     <string name="diag_log_empty">No connection attempts yet</string>
-    <string name="phase_hotspot">Starting the head unit hotspot…</string>
-    <string name="phase_reconnecting">Connection lost (%1$s). Reconnecting…</string>
-    <string name="connection_failed">Connection failed: %1$s. Tap ✕ to go back.</string>
-    <string name="status_reconnecting">Reconnecting…</string>
     <string name="status_return">Return to Android Auto</string>
-    <string name="phase_wireless_waiting">Waiting for the phone over Bluetooth…</string>
     <string name="err_bt_off">Bluetooth is off and could not be turned on</string>
     <string name="err_bt_none">This device has no Bluetooth adapter apps can use</string>
     <string name="err_hotspot_unsupported">This device cannot start a Wi-Fi hotspot from an app</string>
-    <string name="err_location_permission">Open Wireless setup to allow hotspot access</string>
-    <string name="wireless_auto_waiting">Use a paired phone</string>
+    <string name="err_location_permission">OpenAuto isn’t allowed to start a hotspot yet. Allow it under Automatic pairing.</string>
     <string name="mic_permission">Allow microphone access</string>
-    <string name="mic_permission_desc">Needed so the phone’s assistant can hear you</string>
+    <string name="mic_permission_desc">Android asks for this once</string>
 </resources>
