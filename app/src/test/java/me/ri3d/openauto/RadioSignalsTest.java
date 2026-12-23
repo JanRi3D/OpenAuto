@@ -4,10 +4,12 @@ import android.app.Activity;
 import android.app.Application;
 import android.app.Dialog;
 import android.content.Intent;
+import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.view.KeyEvent;
 
+import org.junit.After;
 import org.junit.Before;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -23,6 +25,7 @@ import java.util.concurrent.TimeUnit;
 
 import me.ri3d.openauto.aa.Wire;
 import me.ri3d.openauto.input.RadioKeys;
+import me.ri3d.openauto.settings.AmbientLight;
 import me.ri3d.openauto.settings.ButtonMapping;
 import me.ri3d.openauto.settings.Prefs;
 
@@ -45,6 +48,15 @@ public class RadioSignalsTest {
         ReflectionHelpers.setStaticField(StartupReceiver.class, "lastStart", -30000L);
         SystemClock.setCurrentTimeMillis(60000);
         shadowOf(app).clearNextStartedActivities();
+    }
+
+    /** The next test class has an app of its own, but may share these statics. */
+    @After public void forgetTheApp() {
+        AmbientLight.stop();
+        ConnectionManager manager = ReflectionHelpers.getStaticField(ConnectionManager.class, "instance");
+        if (manager == null) return;
+        ReflectionHelpers.<Handler>getField(manager, "sender").getLooper().quit();
+        ReflectionHelpers.setStaticField(ConnectionManager.class, "instance", null);
     }
 
     private Intent started() {
