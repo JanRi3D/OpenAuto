@@ -14,7 +14,8 @@ import me.ri3d.openauto.settings.Prefs
 /**
  * CarPlay and the local test both fit the video to a sub-rectangle. A smaller SurfaceView
  * can stay black with the Android 4.1 software decoder even while it consumes every frame.
- * Mirror ProjectionActivity's auto policy and retain the fast overlay on old hardware.
+ * Mirror ProjectionActivity's auto policy: the fast overlay on old hardware and on Android 10+,
+ * where no margins have to be cropped here.
  */
 internal class ReceiverSurface(context: Context, private val changed: (Surface?) -> Unit) {
     var surface: Surface? = null
@@ -24,7 +25,7 @@ internal class ReceiverSurface(context: Context, private val changed: (Surface?)
     init {
         val settings = Prefs(context)
         val direct = when (settings.videoOut()) {
-            "auto" -> Build.VERSION.SDK_INT < 21 && settings.decoder() != "sw" && Decoders.hasHardware()
+            "auto" -> Build.VERSION.SDK_INT >= 29 || Build.VERSION.SDK_INT < 21 && settings.decoder() != "sw" && Decoders.hasHardware()
             "gpu" -> false
             else -> true
         }

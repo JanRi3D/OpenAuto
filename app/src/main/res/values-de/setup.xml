@@ -127,7 +127,7 @@
     <string name="trial_playing">Läuft…</string>
     <string name="trial_again">Nochmal testen</string>
     <string name="trial_note_idle">Drei kurze Clips laufen in diesem Fenster. Deine Einstellungen bleiben, bis du ein Ergebnis wählst.</string>
-    <string name="trial_note_good">30 fps reichen für Android Auto. Der Test probiert bis zu 45 fps.</string>
+    <string name="trial_note_good">60 fps wirken flüssiger, 30 fps reichen für Android Auto. Der Test probiert bis zu 75 fps.</string>
     <string name="trial_note_bad">Keine Größe schaffte 30 fps. Schließe andere Apps und versuche es noch einmal.</string>
     <string name="report_none">Noch keine Fahrt</string>
     <string name="report_none_note">Erscheint nach einer Verbindung über WLAN</string>

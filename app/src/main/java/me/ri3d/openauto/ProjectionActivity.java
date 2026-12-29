@@ -38,6 +38,7 @@ import me.ri3d.openauto.settings.Prefs;
 import me.ri3d.openauto.ui.Dialogs;
 import me.ri3d.openauto.ui.ScenePage;
 import me.ri3d.openauto.ui.Skin;
+import me.ri3d.openauto.ui.VideoLayer;
 import me.ri3d.openauto.media.VideoDecoder;
 import me.ri3d.openauto.media.UsbVideoStartup;
 import me.ri3d.openauto.ui.IconView;
@@ -55,6 +56,8 @@ public class ProjectionActivity extends LocalizedActivity implements ConnectionM
     private ConnectionManager cm;
     private FrameLayout stage;
     private View videoView;      // SurfaceView, or TextureView when this app crops the margins itself
+    private VideoLayer layer;    // inside the SurfaceView on Android 10+: the system crops the margins
+    private boolean layered, noLayer;
     private Surface shown;       // the video view's surface while it exists
     private int decoderCrop;     // VideoDecoder.CROP_*: how the decoder removes the margins for a SurfaceView
     private boolean started;
@@ -216,29 +219,34 @@ public class ProjectionActivity extends LocalizedActivity implements ConnectionM
         // "Direct": a SurfaceView, the fast path on old hardware (overlay), with the margins cropped by
         // the codec's scaling mode, or through the stream itself ("Direct 2"). "Compatible": a
         // TextureView that this app crops and draws itself: always the right picture, but a real
-        // Android 4.2 head unit managed only 16 fps that way. Neither Direct variant is honoured
-        // everywhere (see VideoDecoder), so "Auto" takes Direct only where it matters and is likely to
-        // work: old Android with a hardware decoder.
+        // Android 4.2 head unit managed only 16 fps that way, and frames that arrive close together get
+        // lost. Neither Direct variant is honoured everywhere (see VideoDecoder), so "Auto" takes Direct
+        // only where it matters and is likely to work: old Android with a hardware decoder. Android 10+
+        // has a way that is both fast and exact, a VideoLayer.
         boolean plain = !cropped && size[0] == w && size[1] == h;
         String output = cm.prefs().videoOut();
-        if ("auto".equals(output)) {
+        layered = Build.VERSION.SDK_INT >= 29 && "auto".equals(output) && !noLayer;
+        if (layered) output = "layer";
+        else if ("auto".equals(output)) {
             boolean oldWithHardwareDecoder = Build.VERSION.SDK_INT < 21 && !"sw".equals(cm.prefs().decoder())
                     && Decoders.hasHardware();
             output = oldWithHardwareDecoder ? "direct" : "gpu";
         }
         boolean texture = !plain && "gpu".equals(output) && stage.isHardwareAccelerated();
-        int crop = !cropped || texture ? VideoDecoder.CROP_NONE : "stream".equals(output) ? VideoDecoder.CROP_STREAM : VideoDecoder.CROP_SCALE;
+        int crop = !cropped || texture || layered ? VideoDecoder.CROP_NONE : "stream".equals(output) ? VideoDecoder.CROP_STREAM : VideoDecoder.CROP_SCALE;
         if (crop != decoderCrop) {
             decoderCrop = crop;
             if (shown != null && started) cm.setSurface(shown, crop);
         }
+        if (!layered) dropLayer(); // another output was chosen, or the system refused the layer
         if (videoView == null || texture != (videoView instanceof TextureView)) {
+            dropLayer();
             stage.removeAllViews(); // the old view reports its surface as destroyed
             videoView = texture ? textureView() : surfaceView();
             videoView.setOnTouchListener(this::onSurfaceTouch);
             stage.addView(videoView, new FrameLayout.LayoutParams(size[0], size[1], Gravity.CENTER));
             cm.addLog("video output: " + (texture ? "TextureView" : crop == VideoDecoder.CROP_STREAM ? "SurfaceView, stream crop"
-                    : crop == VideoDecoder.CROP_SCALE ? "SurfaceView, scaling-mode crop" : "SurfaceView")
+                    : crop == VideoDecoder.CROP_SCALE ? "SurfaceView, scaling-mode crop" : layered ? "SurfaceView, own layer" : "SurfaceView")
                     + " " + size[0] + "x" + size[1] + " in " + w + "x" + h);
         }
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) videoView.getLayoutParams();
@@ -246,6 +254,11 @@ public class ProjectionActivity extends LocalizedActivity implements ConnectionM
             lp.width = size[0];
             lp.height = size[1];
             videoView.setLayoutParams(lp);
+        }
+        if (layered) placeLayer();
+        else if (!texture && shown == null) {
+            Surface plainSurface = ((SurfaceView) videoView).getHolder().getSurface();
+            if (plainSurface.isValid()) show(plainSurface); // the layer was in its place
         }
         if (texture) {
             // The frame is stretched over the view; enlarge it about the centre until only the content is inside.
@@ -267,15 +280,47 @@ public class ProjectionActivity extends LocalizedActivity implements ConnectionM
 
             @Override
             public void surfaceChanged(SurfaceHolder holder, int format, int width, int height) {
-                show(holder.getSurface());
+                if (v != videoView) return;
+                if (layered) placeLayer(); else show(holder.getSurface());
             }
 
             @Override
             public void surfaceDestroyed(SurfaceHolder holder) {
+                if (v == videoView) dropLayer();
                 hide(holder.getSurface());
             }
         });
         return v;
+    }
+
+    /** Follows the size of the view and the video; a video of another size needs a new layer. */
+    private void placeLayer() {
+        SurfaceView v = (SurfaceView) videoView;
+        if (Build.VERSION.SDK_INT < 29 || v.getWidth() == 0 || !v.getHolder().getSurface().isValid()) return; // surfaceChanged follows
+        Session s = cm.session();
+        Session.Config c = s != null ? s.config() : cm.previewConfig();
+        if (layer != null && (layer.videoWidth != c.videoWidth || layer.videoHeight != c.videoHeight)) dropLayer();
+        try {
+            VideoLayer current = layer != null ? layer : new VideoLayer(v, c.videoWidth, c.videoHeight);
+            current.place(c.marginWidth, c.marginHeight, v.getWidth(), v.getHeight());
+            if (layer == null) {
+                layer = current;
+                show(current.surface);
+            }
+        } catch (RuntimeException e) {
+            cm.addLog("video layer unavailable: " + e);
+            noLayer = true;
+            dropLayer();
+            ui.post(this::layoutVideo);
+        }
+    }
+
+    private void dropLayer() {
+        if (layer == null || Build.VERSION.SDK_INT < 29) return;
+        VideoLayer old = layer;
+        layer = null;
+        hide(old.surface); // stops the decoder before its output goes away
+        old.release();
     }
 
     private TextureView textureView() {

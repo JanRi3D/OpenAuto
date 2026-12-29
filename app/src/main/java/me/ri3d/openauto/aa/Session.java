@@ -48,7 +48,7 @@ public final class Session implements FrameAssembler.Sink {
         /** Run on the reader thread before the TLS engine is chosen (the Android side tries the system library here). */
         public Runnable prepareTls;
         public boolean media = true, speech = true, mic = true;
-        /** Manual Wi-Fi or the radio's hotspot. USB and local Self Mode retain one outstanding packet. */
+        /** Manual Wi-Fi or the radio's hotspot, as opposed to USB and local Self Mode. */
         public boolean wifi;
         public boolean aac, hevc;
         public boolean gps, nowPlaying, calls;
@@ -66,8 +66,13 @@ public final class Session implements FrameAssembler.Sink {
         /** Log every non-media message in both directions with a short hex dump (diagnostics). */
         public boolean trace;
 
-        // Six messages span 200 ms at 30 fps. A message can occupy two decoder slots (config + frame).
-        int videoWindow() { return wifi ? VideoQueue.CAPACITY / 2 : 1; }
+        // How many frames the phone may send ahead. Over Wi-Fi 200 ms at either frame rate; a message can occupy
+        // two decoder slots (config + frame). A cable answers quickly, but with a single frame under way the
+        // phone has to skip the next one whenever an answer takes longer than a frame.
+        int videoWindow() {
+            boolean fast = fpsEnum == Wire.FPS_60;
+            return wifi ? VideoQueue.CAPACITY / (fast ? 2 : 4) : fast ? 3 : 2;
+        }
         // Sixteen 512-frame blocks cover 171 ms at 48 kHz.
         int audioWindow() { return wifi ? 16 : 1; }
 
@@ -161,6 +166,7 @@ public final class Session implements FrameAssembler.Sink {
 
     public void start() {
         reader = new Thread(this::run, "aa-reader");
+        reader.setPriority(7); // Android's display priority: decrypting video must not wait for background work
         reader.start();
     }
 

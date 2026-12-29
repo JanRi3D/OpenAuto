@@ -710,6 +710,7 @@ public final class ConnectionManager implements Session.Listener {
             m.video.setMargins(cfg.marginWidth, cfg.marginHeight);
         };
         cfg.prepareTls = this::prepareNativeTls;
+        media.video.enablePacing(cfg.wifi);
         if (cfg.wifi) media.video.enableStallRecovery();
         if (cfg.wifi && prefs.adaptiveAudio()) media.mediaAudio.enableAdaptiveMusic();
         cfg.dpi = prefs.dpi();

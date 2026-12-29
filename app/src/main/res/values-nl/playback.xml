@@ -7,7 +7,7 @@
     <string name="trial_start">Test voorbereiden…</string>
     <string name="trial_unavailable">Te traag</string>
     <string name="trial_failed">Niets speelde\nvloeiend af</string>
-    <string name="trial_apply">%1$dp met 30 fps gebruiken</string>
+    <string name="trial_apply">%1$dp met %2$d fps gebruiken</string>
     <string name="aac_music">Gecomprimeerde muziek via wifi</string>
     <string name="aac_desc">Bespaart data met AAC. Experimenteel.</string>
     <string name="adaptive_audio">Zwakke wifi opvangen</string>

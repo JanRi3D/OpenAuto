@@ -23,7 +23,7 @@ import me.ri3d.openauto.proto.ProtoWriter;
 /**
  * A scripted phone for one TCP connection, written independently of the production framing code
  * (own frame parser/builder, JSSE TLS server). It plays the phone's half of the startup in {@link Session}.
- * With {@code video} set it streams those H.264 access units at ~30 fps after video START; without
+ * With {@code video} set it streams those H.264 access units at {@code videoFps} after video START; without
  * it sends one random 100 KB "frame". It checks OUR side of the protocol only; it cannot prove what
  * Google's app does.
  */
@@ -57,6 +57,9 @@ final class FakePhone implements Runnable {
     boolean badAacConfig, waitForPlay;
     List<byte[]> aac;
     int ackDelayMs;
+    int videoFps = 30;
+    /** Deliver frames late and in bursts like a busy Wi-Fi network: most by up to a quarter of this, one in eight by all of it. */
+    int videoJitterMs;
     volatile long audioSent, audioAcks;
     // Send AV_START as usual, then withhold video until the receiver requests focus again.
     int silentVideoStarts;
@@ -427,9 +430,9 @@ final class FakePhone implements Runnable {
         streaming = true;
         final int generation = ++streamGeneration;
         streamer = new Thread(() -> {
-            long pts = 0;
             long nextFrame = System.nanoTime();
-            final long period = 1_000_000_000L / 30;
+            final long started = nextFrame;
+            final long period = 1_000_000_000L / videoFps;
             int i = 0;
             try {
                 while (streaming && generation == streamGeneration) {
@@ -444,17 +447,22 @@ final class FakePhone implements Runnable {
                         Thread.sleep(5);
                         continue;
                     }
+                    if (videoJitterMs > 0) { // later frames wait behind a late one, then arrive together
+                        long late = rnd.nextInt(8) == 0 ? videoJitterMs * 1_000_000L : rnd.nextInt(videoJitterMs * 250_000);
+                        long wait = nextFrame + late - System.nanoTime();
+                        if (wait > 0) TimeUnit.NANOSECONDS.sleep(wait);
+                    }
                     byte[] au = video.get(i);
                     byte[] body = new byte[8 + au.length];
-                    long ts = pts;
+                    long ts = (nextFrame - started) / 1000; // the phone's clock runs on while it waits for an acknowledgement
                     for (int k = 0; k < 8; k++) body[k] = (byte) (ts >>> (56 - 8 * k));
                     System.arraycopy(au, 0, body, 8, au.length);
                     videoSent++;
                     send(Wire.CH_VIDEO, false, Wire.AV_MEDIA_WITH_TIMESTAMP, body, true);
-                    pts += 33333;
                     i = (i + 1) % video.size();
                     // No accumulated catch-up burst if the receiver was blocked for many frames.
-                    nextFrame = Math.max(nextFrame + period, System.nanoTime());
+                    long behind = videoJitterMs * 2_000_000L;
+                    nextFrame = Math.max(nextFrame + period, System.nanoTime() - behind);
                 }
             } catch (Exception e) {
                 if (streaming) error = e;

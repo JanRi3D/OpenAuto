@@ -82,6 +82,9 @@ public class FakePhoneServerTest {
             if (System.getenv("FAKE_PHONE_AUDIO_STALL") != null) phone.audioStallMs = Integer.parseInt(System.getenv("FAKE_PHONE_AUDIO_STALL"));
             phone.audioBurst = "1".equals(System.getenv("FAKE_PHONE_AUDIO_BURST"));
             if (System.getenv("FAKE_PHONE_ACK_DELAY_MS") != null) phone.ackDelayMs = Integer.parseInt(System.getenv("FAKE_PHONE_ACK_DELAY_MS"));
+            // FAKE_PHONE_FPS and FAKE_PHONE_JITTER_MS: frame rate, and uneven delivery as over a busy Wi-Fi network
+            if (System.getenv("FAKE_PHONE_FPS") != null) phone.videoFps = Integer.parseInt(System.getenv("FAKE_PHONE_FPS"));
+            if (System.getenv("FAKE_PHONE_JITTER_MS") != null) phone.videoJitterMs = Integer.parseInt(System.getenv("FAKE_PHONE_JITTER_MS"));
             if (System.getenv("FAKE_PHONE_AUDIO_FRAMES") != null) phone.audioFrames = Integer.parseInt(System.getenv("FAKE_PHONE_AUDIO_FRAMES"));
             if (phone.audioFrames <= 0 || phone.audioFrames % 128 != 0 || phone.audioFrames > 8192 || phone.ackDelayMs < 0) {
                 throw new IllegalArgumentException("Expected 128..8192 frames in multiples of 128 and a nonnegative ACK delay");

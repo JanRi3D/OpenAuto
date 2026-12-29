@@ -14,6 +14,13 @@ public class VideoTrialTest {
         assertEquals(0, VideoTrial.recommend(1280, 720, new int[]{18, 12, 0}));
     }
 
+    @Test public void sixtyFpsNeedsADecoderThatKeepsUp() {
+        assertEquals(30, VideoTrial.fps(30));
+        assertEquals(30, VideoTrial.fps(48));
+        assertEquals(60, VideoTrial.fps(56));
+        assertEquals(60, VideoTrial.fps(72));
+    }
+
     @Test public void testClipsHaveAKeyframeAndCompleteRuns() throws Exception {
         for (int height : new int[]{480, 720, 1080}) {
             File f = new File("src/main/assets/trial/" + height + ".h264");

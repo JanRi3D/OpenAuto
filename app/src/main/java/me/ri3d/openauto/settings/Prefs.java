@@ -145,8 +145,8 @@ public final class Prefs {
     }
     public void finishSetup() { sp.edit().putBoolean(SETUP_FINISHED, true).apply(); }
 
-    public void applyVideoTrial(int height) {
-        SharedPreferences.Editor change = sp.edit().putInt(RES, height).putInt(FPS, 30);
+    public void applyVideoTrial(int height, int fps) {
+        SharedPreferences.Editor change = sp.edit().putInt(RES, height).putInt(FPS, fps);
         // A first-run recommendation is independent of finishing connection setup.
         if (shouldShowSetup()) change.putBoolean(SETUP_FINISHED, false);
         change.apply();

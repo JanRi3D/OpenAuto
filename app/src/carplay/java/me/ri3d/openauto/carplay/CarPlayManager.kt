@@ -126,7 +126,8 @@ class CarPlayManager private constructor(private val context:Context) {
             displayHeight=(h*scale/16).toInt().coerceAtLeast(15)*16
             displayWidth=(displayHeight.toDouble()*width.coerceAtLeast(320)/height.coerceAtLeast(240)/16).toInt().coerceIn(20,80)*16
             val media=owner.own(CarPlayDeviceMedia(context,prefs));deviceMedia=media
-            media.setDisplay(displayWidth,displayHeight,30);media.setSurface(surface)
+            media.video.enablePacing(wireless)
+            media.setDisplay(displayWidth,displayHeight,prefs.fps());media.setSurface(surface)
             media.diagnostic={announce(owner,it)}
             media.onFirstFrame={onStartup(owner) { frameRendered() }}
             ProjectionService.start(context,wifiClient)
@@ -140,7 +141,7 @@ class CarPlayManager private constructor(private val context:Context) {
         val bytes=identity.publicKey.takeLast(6).toByteArray();bytes[0]=(bytes[0].toInt() and 0xfe or 2).toByte()
         val id=bytes.joinToString(":") {"%02X".format(it.toInt() and 255)}
         return AirPlayConfig("OpenAuto",id,"", "377.25.6",
-            AirPlayDisplayConfig(displayWidth,displayHeight,fps=30),
+            AirPlayDisplayConfig(displayWidth,displayHeight,fps=prefs.fps()),
             manufacturer="OpenAuto",model="OpenAuto",oemLabel="OpenAuto",hevc=false,
             microphone=prefs.mic() && Perms.hasMic(context),microphoneOpus=media.microphoneOpusSupported,
             mainBufferedAudio=false,disableAudioOutput=!prefs.audioMedia() && !prefs.audioSpeech())

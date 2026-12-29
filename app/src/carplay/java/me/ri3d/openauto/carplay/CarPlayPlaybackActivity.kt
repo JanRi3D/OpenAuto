@@ -99,6 +99,7 @@ class CarPlayPlaybackActivity : LocalizedActivity() {
 
     private fun play(media: CarPlayDeviceMedia, surface: Surface, trial: PlaybackTrial) {
         val screen = 110
+        media.video.enablePacing(false)
         media.setDisplay(WIDTH, HEIGHT, 30)
         media.setSurface(surface)
         media.onScreenStreamActive(screen, true)

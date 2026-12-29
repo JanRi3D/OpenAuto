@@ -32,7 +32,7 @@ Install OpenAuto on the radio and open it while parked. The large coloured butto
 the next step. Everything else is on the right.
 
 To check 480p, 720p and 1080p without a phone, tap **No phone here?** Apply the suggested
-resolution at 30 fps or keep your current settings. You can repeat the test under
+resolution and frame rate or keep your current settings. You can repeat the test under
 **Settings › Video › Test video playback**.
 
 ### Wired USB

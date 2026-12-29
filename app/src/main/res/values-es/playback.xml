@@ -7,7 +7,7 @@
     <string name="trial_start">Preparando la prueba…</string>
     <string name="trial_unavailable">Muy lento</string>
     <string name="trial_failed">Nada se vio\nfluido</string>
-    <string name="trial_apply">Usar %1$dp a 30 fps</string>
+    <string name="trial_apply">Usar %1$dp a %2$d fps</string>
     <string name="aac_music">Música comprimida por Wi-Fi</string>
     <string name="aac_desc">Gasta menos datos con AAC. Experimental.</string>
     <string name="adaptive_audio">Compensar Wi-Fi débil</string>

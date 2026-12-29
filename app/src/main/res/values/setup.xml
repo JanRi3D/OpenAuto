@@ -127,7 +127,7 @@
     <string name="trial_playing">Playing…</string>
     <string name="trial_again">Test again</string>
     <string name="trial_note_idle">Three short clips play in this window. Your settings stay as they are until you choose a result.</string>
-    <string name="trial_note_good">30 fps is enough for Android Auto. The test tries up to 45 fps.</string>
+    <string name="trial_note_good">60 fps looks smoother, 30 fps is enough for Android Auto. The test tries up to 75 fps.</string>
     <string name="trial_note_bad">No size kept a steady 30 fps. Close other apps and try again.</string>
     <string name="report_none">No drive yet</string>
     <string name="report_none_note">Appears after a connection over Wi-Fi</string>

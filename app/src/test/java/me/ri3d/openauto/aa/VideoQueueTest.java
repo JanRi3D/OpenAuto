@@ -161,6 +161,7 @@ public class VideoQueueTest {
         byte[] both = keyframeWithConfig();
         Session.Config cfg = new Session.Config();
         cfg.wifi = true;
+        cfg.fpsEnum = Wire.FPS_60;
         int window = cfg.videoWindow();
         for (int i = 0; i < window; i++) offer(q, both);
         assertEquals(window * 2, q.size());
@@ -250,6 +251,26 @@ public class VideoQueueTest {
         q.setOpen(false);
         assertEquals(2, c.acks);
         assertEquals(0, q.size());
+    }
+
+    @Test
+    public void aLateDiscardLeavesTheReopenedStreamAlone() throws Exception {
+        VideoQueue q = new VideoQueue(6);
+        boolean[] reopened = new boolean[1];
+        q.setFeedback(new Media.VideoOut.Feedback() {
+            public void consumed() { // the network held this up until a new Surface had arrived
+                if (reopened[0]) return;
+                reopened[0] = true;
+                q.setOpen(true);
+                offer(q, IDR);
+            }
+            public void needKeyframe() { }
+        });
+        q.setOpen(true);
+        offer(q, IDR);
+        q.setOpen(false);
+        assertEquals("the new keyframe stays", 1, q.size());
+        assertEquals(IDR.length, q.take(0).len);
     }
 
     private static byte[] hex(String s) {

@@ -1,7 +1,11 @@
 package me.ri3d.openauto.media;
 
+import android.annotation.TargetApi;
 import android.media.MediaCodec;
 import android.media.MediaFormat;
+import android.os.Build;
+import android.os.Looper;
+import android.os.Process;
 import android.util.Log;
 import android.view.Surface;
 
@@ -9,6 +13,7 @@ import java.nio.ByteBuffer;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import java.util.concurrent.TimeUnit;
 
 import me.ri3d.openauto.aa.H264;
 import me.ri3d.openauto.aa.Media;
@@ -17,17 +22,17 @@ import me.ri3d.openauto.diag.Decoders;
 
 /**
  * H.264 to a Surface through the API 16 MediaCodec path (getInputBuffers / dequeue loops). The
- * reader thread hands access units to a {@link VideoQueue}; the decoder thread feeds the codec and
- * renders every output buffer as soon as it is ready (lowest latency on old devices). Parameter sets
- * (SPS/PPS) are submitted with BUFFER_FLAG_CODEC_CONFIG for decoders that need them before the first
- * frame. No coded frame is ever dropped; see VideoQueue for how a slow decoder is handled.
+ * reader thread hands access units to a {@link VideoQueue} and the decoder thread feeds them to the
+ * codec, over Wi-Fi at an even pace (FramePacer). A thread of its own collects the decoded frames and
+ * ScreenClock shows them, one per screen refresh. Parameter sets (SPS/PPS) are submitted with
+ * BUFFER_FLAG_CODEC_CONFIG for decoders that need them before the first frame. No coded frame is ever
+ * dropped; see VideoQueue for how a slow decoder is handled.
  */
 public final class VideoDecoder implements Media.VideoOut {
     private static final String TAG = "VideoDecoder";
 
     private final Object lock = new Object();
     private final VideoQueue queue = new VideoQueue(VideoQueue.CAPACITY);
-    private final MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
 
     /** How the video margins are removed when the Surface has the shape of the content area. */
     public static final int CROP_NONE = 0;   // not here: the view shows the whole frame or crops it itself
@@ -37,15 +42,17 @@ public final class VideoDecoder implements Media.VideoOut {
     private Surface surface;
     private volatile int crop;
     private volatile int marginWidth, marginHeight;
-    private int width, height;
+    private int width, height, fps;
     private boolean opened;
-    private MediaCodec codec;
+    private volatile MediaCodec codec;
     private ByteBuffer[] inputs;
-    private Thread thread;
+    private Thread thread, output;
     private volatile boolean running;
     private volatile String error;
     private boolean configFed; // decoder thread only
     private DecoderProgress progress;
+    private FramePacer arrival; // decoder thread only; null unless frames can come in bursts
+    private boolean paced;
     private String mime = Decoders.AVC;
     public volatile long restarts;
 
@@ -56,9 +63,26 @@ public final class VideoDecoder implements Media.VideoOut {
     public int backlog() { return queue.size(); }
 
     public void enableStallRecovery() { progress = new DecoderProgress(); }
+
+    /**
+     * Shows frames in step with the phone's timestamps and the screen instead of at once. Call before the
+     * stream opens.
+     *
+     * @param wifi keep late frames from Wi-Fi in reserve. They wait before the decoder: an old one has
+     *             only a few buffers for pictures and stands still while those are held back.
+     */
+    public void enablePacing(boolean wifi) {
+        paced = true;
+        if (wifi) arrival = new FramePacer(40_000);
+    }
+
+    /** How long before its time a frame enters the decoder, which takes longer for some than for others. */
+    private static final long AHEAD_US = 12_000, DECODING_US = 8_000;
+
     private volatile int maxInputSize; // 0: the decoder's default; raised when a unit did not fit
 
     public volatile long framesRendered;
+    private volatile long framesSkipped;
     private volatile long framesBeforeSurface;
     public volatile long firstFrameAtMs, lastFrameAtMs;
     public volatile String outputFormat;
@@ -133,6 +157,7 @@ public final class VideoDecoder implements Media.VideoOut {
         synchronized (lock) {
             width = w;
             height = h;
+            this.fps = fps;
             opened = true;
             error = null;
             // Fail SETUP only when the device has no suitable decoder at all; a missing Surface just waits.
@@ -160,27 +185,14 @@ public final class VideoDecoder implements Media.VideoOut {
         }
         String failures = "";
         for (String name : names) {
-            MediaCodec c = null;
-            try {
-                c = MediaCodec.createByCodecName(name);
-                MediaFormat f = MediaFormat.createVideoFormat(mime, width, height);
-                if (maxInputSize > 0) f.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, maxInputSize);
-                c.configure(f, surface, null, 0);
-                c.start();
-                applyScaling(c);
-                codec = c;
-                codecName = name;
-                break;
-            } catch (Throwable t) {
-                failures += name + ": " + t + "; ";
-                Log.w(TAG, "decoder " + name + " failed to start: " + t);
-                if (c != null) {
-                    try { c.release(); } catch (Throwable ignored) { }
-                }
-            }
+            // Some decoders reject hints they do not know: try again without.
+            if (Build.VERSION.SDK_INT >= 23 && start(name, true) == null) break;
+            Throwable failure = start(name, false);
+            if (failure == null) break;
+            failures += name + ": " + failure + "; ";
         }
         if (codec == null) {
-            queue.setOpen(false);
+            closeQueue();
             error = names.isEmpty() ? "no " + mime + " decoder on this device" : "no decoder could start (" + failures + ")";
             Log.e(TAG, error);
             return;
@@ -190,15 +202,59 @@ public final class VideoDecoder implements Media.VideoOut {
             configFed = false;
             running = true;
             queue.setOpen(true); // also reopen after a Surface change or codec restart
-            thread = new Thread(this::loop, "video-decoder");
+            final MediaCodec c = codec;
+            thread = new Thread(() -> run(c, () -> feedLoop(c), Process.THREAD_PRIORITY_DISPLAY), "video-decoder");
+            output = new Thread(() -> run(c, () -> showLoop(c), Process.THREAD_PRIORITY_URGENT_DISPLAY), "video-output");
             thread.start();
+            output.start();
             Log.i(TAG, "decoder started " + width + "x" + height + " using " + codecName + ", input buffers of " + inputs[0].capacity() + " bytes" + (crop == CROP_SCALE ? ", cropping by scaling mode" : crop == CROP_STREAM ? ", cropping through the stream" : ""));
         } catch (Throwable t) {
             error = "decoder start failed: " + t;
             Log.e(TAG, error);
             running = false;
-            queue.setOpen(false);
+            closeQueue();
             releaseCodec();
+        }
+    }
+
+    /** Null when the decoder runs. {@code hints} tell it the frame rate and to give frames out without collecting several. */
+    private Throwable start(String name, boolean hints) {
+        MediaCodec c = null;
+        try {
+            c = MediaCodec.createByCodecName(name);
+            MediaFormat f = MediaFormat.createVideoFormat(mime, width, height);
+            if (maxInputSize > 0) f.setInteger(MediaFormat.KEY_MAX_INPUT_SIZE, maxInputSize);
+            if (hints && Build.VERSION.SDK_INT >= 23) {
+                f.setInteger(MediaFormat.KEY_FRAME_RATE, fps);
+                f.setInteger(MediaFormat.KEY_OPERATING_RATE, fps);
+                if (Build.VERSION.SDK_INT >= 30) f.setInteger(MediaFormat.KEY_LOW_LATENCY, 1);
+            }
+            c.configure(f, surface, null, 0);
+            if (paced && Build.VERSION.SDK_INT >= 30) keepScreenRate();
+            c.start();
+            applyScaling(c);
+            codec = c;
+            codecName = name;
+            return null;
+        } catch (Throwable t) {
+            Log.w(TAG, "decoder " + name + " failed to start" + (hints ? " with hints: " : ": ") + t);
+            if (c != null) {
+                try { c.release(); } catch (Throwable ignored) { }
+            }
+            return t;
+        }
+    }
+
+    /**
+     * Android 11+ guesses the frame rate of a video and may slow the screen down to it. ScreenClock would
+     * follow, show fewer frames and confirm the guess.
+     */
+    @TargetApi(30)
+    private void keepScreenRate() {
+        try {
+            surface.setFrameRate(60, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "frame rate not accepted: " + e);
         }
     }
 
@@ -217,15 +273,28 @@ public final class VideoDecoder implements Media.VideoOut {
         }
     }
 
+    /**
+     * Discarded frames are acknowledged to the phone, and Android forbids network access on the UI thread,
+     * where a Surface goes away. The message would be encrypted but never sent, which ends the session.
+     */
+    private void closeQueue() {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            queue.setOpen(false);
+            return;
+        }
+        Thread t = new Thread(() -> queue.setOpen(false), "video-discard");
+        t.start();
+        try { t.join(1500); } catch (InterruptedException ignored) { }
+    }
+
     private void stopCodec() {
         running = false;
-        queue.setOpen(false);
-        Thread t = thread;
-        if (t != null) {
-            t.interrupt();
-            try { t.join(1500); } catch (InterruptedException ignored) { }
-            thread = null;
+        closeQueue();
+        for (Thread t : new Thread[]{thread, output}) if (t != null) t.interrupt();
+        for (Thread t : new Thread[]{thread, output}) {
+            if (t != null) try { t.join(1500); } catch (InterruptedException ignored) { }
         }
+        thread = output = null;
         releaseCodec();
     }
 
@@ -243,34 +312,50 @@ public final class VideoDecoder implements Media.VideoOut {
         queue.offer(data, off, len, ptsUs);
     }
 
-    private void loop() {
-        MediaCodec c = codec;
+    private interface Loop { void run() throws InterruptedException; }
+
+    /** Both decoder threads. Whichever fails first ends the other. */
+    private void run(MediaCodec c, Loop loop, int priority) {
         try {
-            while (running) {
-                VideoQueue.Unit u = queue.take(20);
-                if (u != null) {
-                    try {
-                        if (u.config) {
-                            feedConfig(c, u.data, u.len);
-                        } else {
-                            // A decoder started after the parameter sets went by gets the remembered ones first.
-                            byte[] config = queue.lastConfig();
-                            if (!configFed && config != null) feedConfig(c, config, config.length);
-                            feed(c, u.data, u.len, u.pts, 0);
-                        }
-                    } finally {
-                        // Keep the full queue capacity even if the surface disappears while feeding a unit.
-                        queue.done(u);
-                    }
-                }
-                drain(c);
-            }
+            Process.setThreadPriority(priority);
+            loop.run();
         } catch (InterruptedException ignored) {
         } catch (Throwable t) {
-            error = "decoder failed: " + t;
-            Log.e(TAG, error);
-            running = false;
-            queue.setOpen(false);
+            failed(c, t);
+        }
+    }
+
+    private void failed(MediaCodec c, Throwable t) {
+        if (!running || codec != c) return; // the codec was taken away while stopping
+        error = "decoder failed: " + t;
+        Log.e(TAG, error);
+        running = false;
+        queue.setOpen(false);
+    }
+
+    private void feedLoop(MediaCodec c) throws InterruptedException {
+        if (arrival != null) arrival.reset();
+        long ahead = Build.VERSION.SDK_INT < 21 ? 0 : AHEAD_US; // see showLoop
+        while (running) {
+            VideoQueue.Unit u = queue.take(200);
+            if (u == null) continue;
+            try {
+                if (u.config) {
+                    feedConfig(c, u.data, u.len);
+                } else {
+                    if (arrival != null) {
+                        long wait = arrival.due(u.pts, u.arrivedNs / 1000) - ahead - System.nanoTime() / 1000;
+                        if (wait > 5000) TimeUnit.MICROSECONDS.sleep(wait); // a sleep overshoots, by 5 ms on average on the emulators
+                    }
+                    // A decoder started after the parameter sets went by gets the remembered ones first.
+                    byte[] config = queue.lastConfig();
+                    if (!configFed && config != null) feedConfig(c, config, config.length);
+                    feed(c, u.data, u.len, u.pts, 0);
+                }
+            } finally {
+                // Keep the full queue capacity even if the surface disappears while feeding a unit.
+                queue.done(u);
+            }
         }
     }
 
@@ -303,19 +388,17 @@ public final class VideoDecoder implements Media.VideoOut {
                 return;
             }
             int idx = c.dequeueInputBuffer(10_000);
-            if (idx >= 0) {
-                ByteBuffer in = inputs[idx];
-                if (len > in.capacity()) {
-                    if (maxInputSize >= len) throw new IllegalStateException(len + " byte unit, decoder kept " + in.capacity() + " byte input buffers");
-                    growInput(c, len, in.capacity());
-                    return;
-                }
-                in.clear();
-                in.put(data, 0, len);
-                c.queueInputBuffer(idx, 0, len, pts, flags);
+            if (idx < 0) continue; // no room until the output thread has shown a frame
+            ByteBuffer in = inputs[idx];
+            if (len > in.capacity()) {
+                if (maxInputSize >= len) throw new IllegalStateException(len + " byte unit, decoder kept " + in.capacity() + " byte input buffers");
+                growInput(c, len, in.capacity());
                 return;
             }
-            drain(c); // input starved because outputs are not consumed yet
+            in.clear();
+            in.put(data, 0, len);
+            c.queueInputBuffer(idx, 0, len, pts, flags);
+            return;
         }
     }
 
@@ -331,7 +414,7 @@ public final class VideoDecoder implements Media.VideoOut {
     }
 
     private void restart(MediaCodec c) {
-        running = false; // this thread ends; the restart joins it
+        running = false; // both decoder threads end; the restart joins them
         new Thread(() -> {
             synchronized (lock) {
                 if (codec != c) return; // replaced or closed meanwhile; a new codec already gets the larger size
@@ -341,34 +424,65 @@ public final class VideoDecoder implements Media.VideoOut {
         }, "video-restart").start();
     }
 
-    @SuppressWarnings("deprecation")
-    private void drain(MediaCodec c) {
-        while (running) {
-            int out = c.dequeueOutputBuffer(info, 0);
-            if (out >= 0) {
-                c.releaseOutputBuffer(out, true);
-                long now = System.currentTimeMillis();
-                if (framesRendered == 0) firstFrameAtMs = now;
-                lastFrameAtMs = now;
-                framesRendered++;
-                if (framesRendered % 300 == 0) Log.i(TAG, stats()); // about every 10 s at 30 fps
-            } else if (out == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
-                outputFormat = String.valueOf(c.getOutputFormat());
-                Log.i(TAG, "output format " + outputFormat);
-                applyScaling(c);
-            } else if (out == MediaCodec.INFO_OUTPUT_BUFFERS_CHANGED) {
-                applyScaling(c); // the scaling mode is reset with new buffers; they are never touched directly
-            } else {
-                return;
+    private void showLoop(MediaCodec c) throws InterruptedException {
+        MediaCodec.BufferInfo info = new MediaCodec.BufferInfo();
+        // Android 4.1 has no picture buffer to spare: a frame that waits for the screen holds up the next
+        // one (48 instead of 60 fps on the emulator). Android 5.0 gives decoders a few more.
+        if (!paced || Build.VERSION.SDK_INT < 21) {
+            while (running) {
+                int frame = nextFrame(c, info);
+                if (frame < 0) continue;
+                c.releaseOutputBuffer(frame, true);
+                rendered();
             }
+            return;
         }
+        FramePacer pacer = new FramePacer(AHEAD_US + DECODING_US);
+        ScreenClock clock = new ScreenClock((frame, show) -> {
+            try {
+                c.releaseOutputBuffer(frame, show);
+                if (show) rendered(); else framesSkipped++;
+            } catch (RuntimeException e) {
+                failed(c, e);
+            }
+        });
+        try {
+            while (running) {
+                int frame = nextFrame(c, info);
+                if (frame >= 0) clock.add(frame, pacer.due(info.presentationTimeUs, System.nanoTime() / 1000) * 1000);
+            }
+        } finally {
+            clock.close();
+        }
+    }
+
+    private void rendered() {
+        long now = System.currentTimeMillis();
+        if (framesRendered == 0) firstFrameAtMs = now;
+        lastFrameAtMs = now;
+        framesRendered++;
+        if (framesRendered % 300 == 0) Log.i(TAG, stats()); // about every 10 s at 30 fps
+    }
+
+    /** The index of the next decoded frame, or a negative number when there is none yet. */
+    @SuppressWarnings("deprecation")
+    private int nextFrame(MediaCodec c, MediaCodec.BufferInfo info) {
+        int out = c.dequeueOutputBuffer(info, 20_000);
+        if (out == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+            outputFormat = String.valueOf(c.getOutputFormat());
+            Log.i(TAG, "output format " + outputFormat);
+            applyScaling(c);
+        } else if (out == MediaCodec.INFO_OUTPUT_BUFFERS_CHANGED) {
+            applyScaling(c); // the scaling mode is reset with new buffers; they are never touched directly
+        }
+        return out;
     }
 
     /** One line of counters for logs and Diagnostics. */
     public String stats() {
         long span = Math.max(1, lastFrameAtMs - firstFrameAtMs);
-        return String.format(Locale.US, "video: in %d units (%d KiB), queued %d, discarded %d, keyframe requests %d, rendered %d (%.1f fps avg), queue %d, %s",
-                queue.unitsIn, queue.bytesIn / 1024, queue.unitsQueued, queue.unitsDiscarded, queue.keyframeRequests, framesRendered,
+        return String.format(Locale.US, "video: in %d units (%d KiB), queued %d, discarded %d, keyframe requests %d, skipped %d, rendered %d (%.1f fps avg), queue %d, %s",
+                queue.unitsIn, queue.bytesIn / 1024, queue.unitsQueued, queue.unitsDiscarded, queue.keyframeRequests, framesSkipped, framesRendered,
                 framesRendered > 1 ? (framesRendered - 1) * 1000.0 / span : 0.0, queue.size(), codecName);
     }
 

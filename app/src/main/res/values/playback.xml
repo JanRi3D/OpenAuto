@@ -10,7 +10,7 @@
     <string name="trial_rate" translatable="false">%1$d fps</string>
     <string name="trial_unavailable">Too slow</string>
     <string name="trial_failed">Nothing ran\nsmoothly</string>
-    <string name="trial_apply">Use %1$dp at 30 fps</string>
+    <string name="trial_apply">Use %1$dp at %2$d fps</string>
     <string name="aac_music">Compressed music over Wi-Fi</string>
     <string name="aac_desc">Uses less data with AAC. Experimental.</string>
     <string name="adaptive_audio">Smooth out weak Wi-Fi</string>

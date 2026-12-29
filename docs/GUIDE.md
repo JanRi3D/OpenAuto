@@ -16,7 +16,8 @@ Other choices are on the right.
 
 1. Park the car and open OpenAuto. Tap **No phone here?** to check how well the radio
    decodes the bundled 480p, 720p and 1080p clips. You can run this without a phone.
-2. Apply the suggested resolution at 30 fps, or tap **Close** to keep your current settings.
+2. Apply the suggested resolution and frame rate, or tap **Close** to keep your current settings.
+   The test suggests 60 fps when the radio keeps up with it.
    Repeat the test anytime under **Settings › Video › Test video playback**.
 3. Tap **Android phone** for Wi-Fi or choose **USB cable**. On Android 9 and later,
    **This device** runs Android Auto on the radio itself. **Skip setup** opens the dashboard.
@@ -332,8 +333,12 @@ by default.
 
 ## Wireless playback
 
-For wireless Android Auto, start with **720p at 30 fps** on a shared network. Reconnect
+For wireless Android Auto, start with **720p at 30 fps** on a shared network. On a strong 5 GHz
+connection, **Video › Frame rate › 60 fps** makes the map and lists move more smoothly. Reconnect
 after changing audio or video options.
+
+OpenAuto holds video from Wi-Fi back by up to 40 ms, and only as long as the connection needs it, so
+that frames which arrive in bursts are shown at an even pace.
 
 - **Audio › Smooth out weak Wi-Fi** is on by default. It adjusts the music buffer for late
   packets and corrects timing gradually.

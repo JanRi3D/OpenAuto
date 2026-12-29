@@ -45,7 +45,9 @@ tap the picture, then press Back. The server logs the video and touch counts. It
 new sessions for 120 seconds by default. Change `FAKE_PHONE_SECONDS` to extend the window.
 
 To try your own H.264 Annex B clip, point `FAKE_PHONE_VIDEO`
-at its absolute path. The server loops the stream at about 30 fps. To start from the
+at its absolute path. The server loops the stream at about 30 fps. `FAKE_PHONE_FPS=60` doubles
+the rate, `FAKE_PHONE_JITTER_MS=40` delivers frames unevenly like a busy Wi-Fi network and
+`FAKE_PHONE_ACK_DELAY_MS` delays the replies. To start from the
 dashboard, save the emulator address under **Type the address** and tap **Connect**.
 The [mixer shortcut](GUIDE.md#audio-and-calls) is off by default.
 

@@ -80,6 +80,8 @@ public class FakePhoneTest {
         Session.Config cfg = new Session.Config();
         cfg.wifi = true;
         checkCadence(cfg.videoWindow(), 1_000_000_000L / 30);
+        cfg.fpsEnum = Wire.FPS_60;
+        checkCadence(cfg.videoWindow(), 1_000_000_000L / 60);
         checkCadence(cfg.audioWindow(), 512_000_000_000L / 48000);
     }
 
@@ -126,7 +128,7 @@ public class FakePhoneTest {
                 assertTrue(phone.audioAcked.await(2, TimeUnit.SECONDS));
                 assertTrue(phone.events.toString(),
                         phone.events.indexOf("video-configured") < phone.events.indexOf("video-focused"));
-                assertEquals(1, phone.videoWindow.limit);
+                assertEquals(2, phone.videoWindow.limit);
                 assertEquals(0, media.videoFrames);
                 session.video.needKeyframe();
                 assertTrue(phone.mediaAcked.await(3, TimeUnit.SECONDS));
@@ -417,7 +419,7 @@ public class FakePhoneTest {
         assertTrue(ready.await(10, TimeUnit.SECONDS));
         assertTrue(phone.mediaAcked.await(5, TimeUnit.SECONDS));
         assertTrue(phone.audioAcked.await(5, TimeUnit.SECONDS));
-        assertEquals(1, phone.videoWindow.limit);
+        assertEquals(2, phone.videoWindow.limit);
         assertEquals(1, phone.audioWindow.limit);
         assertEquals(1, phone.musicCodec);
         session.requestShutdown("stopped by test");

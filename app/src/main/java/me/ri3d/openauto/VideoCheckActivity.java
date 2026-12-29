@@ -121,8 +121,9 @@ public final class VideoCheckActivity extends LocalizedActivity implements Surfa
         if (best == 0) {
             page.main(IconView.RETRY, getText(R.string.setup_retry), null, v -> start());
         } else {
-            page.main(-1, getString(R.string.trial_apply, best), null, v -> {
-                prefs.applyVideoTrial(best);
+            int fps = VideoTrial.fps(rates[Arrays.binarySearch(VideoTrial.HEIGHTS, best)]);
+            page.main(-1, getString(R.string.trial_apply, best, fps), null, v -> {
+                prefs.applyVideoTrial(best, fps);
                 finish();
             });
         }
@@ -180,8 +181,8 @@ public final class VideoCheckActivity extends LocalizedActivity implements Surfa
                 if (cancelled || damaged.get() || !slots.tryAcquire(350, TimeUnit.MILLISECONDS)) return 0;
                 long elapsed = SystemClock.elapsedRealtime() - start;
                 if (elapsed > 3000) return 0;
-                // Bound the load on fast decoders. Feed a little above 30 fps to measure headroom.
-                long wait = i * 1000L / 45 - elapsed;
+                // Bound the load on fast decoders. Feed a little above 60 fps to measure headroom.
+                long wait = i * 1000L / 75 - elapsed;
                 if (wait > 0) Thread.sleep(wait);
                 byte[] frame = clip.get(i % clip.size());
                 decoder.write(frame, 0, frame.length, i * 33333L);

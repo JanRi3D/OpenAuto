@@ -23,6 +23,14 @@ public final class VideoTrial {
         return 0;
     }
 
+    /**
+     * The frame rate to use at a size that ran at {@code rate}. Starting up takes part of the time, so a
+     * decoder that just keeps up with 60 measures a little less.
+     */
+    public static int fps(int rate) {
+        return rate >= 55 ? 60 : 30;
+    }
+
     public static List<byte[]> units(InputStream in) throws IOException {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         byte[] chunk = new byte[8192];

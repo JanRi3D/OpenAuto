@@ -77,10 +77,11 @@ be confirmed on hardware).
   The dashboard checks Wi-Fi association while visible and gives the user three seconds to
   cancel. Losing Wi-Fi restarts the countdown within a 15-second wait budget. A USB phone
   takes precedence. Entering setup, leaving the dashboard or starting a session cancels the timer.
-- Both wireless modes allow six outstanding video messages and sixteen packets per audio
-  channel. This covers 200 ms at 30 fps and 171 ms for 512-frame audio packets at 48 kHz.
+- Both wireless modes allow 200 ms of outstanding video (six messages at 30 fps, twelve at 60)
+  and sixteen packets per audio channel, 171 ms for 512-frame packets at 48 kHz.
   A combined parameter set and video frame can occupy two decoder slots. USB and Self Mode
-  keep the single-message limit.
+  allow two video messages at 30 fps and three at 60, and a single audio packet. With one video
+  message the phone skips a frame whenever an answer takes longer than a frame.
 - A Wi-Fi socket write pending for eight seconds triggers a disconnect. Closing the transport
   first lets blocked writers exit. Manual retries wait 2, 4 and 6 seconds, including after a
   failed redial. Thirty seconds of projection restores the retry budget. A deliberate shutdown
@@ -133,9 +134,23 @@ be confirmed on hardware).
   unsupported car, with an adapter that is recognised as a Desktop Head Unit.
 - The driving status stays unrestricted with this option, as without it. Nothing stops a video while
   driving, so the switch is an Expert setting, asks first and is off by default.
-- The optional video test feeds the projection decoder 72 frames per size at up to 45 fps.
-  It recommends the highest display-appropriate resolution sustaining 30 fps and leaves the
-  choice to the user. It runs offline with a separate Surface.
+- The optional video test feeds the projection decoder 72 frames per size at up to 75 fps.
+  It recommends the highest display-appropriate resolution sustaining 30 fps, at 60 fps if the
+  decoder keeps up with that too, and leaves the choice to the user. It runs offline with a separate
+  Surface.
+- One thread feeds the decoder and another collects its pictures. A single thread that did both
+  noticed a finished picture only when the next frame arrived or after 20 ms.
+- **Observed** (Android 17 emulator). The system shows one frame per screen refresh and drops the older
+  of two that are due in the same one.
+  [ScreenClock](../app/src/main/java/me/ri3d/openauto/media/ScreenClock.java) therefore hands over at
+  most one per refresh. It is off before Android 5.0, where decoders have no picture buffer to spare:
+  holding frames back cut the Android 4.1 emulator from 60 to 48 fps.
+- [FramePacer](../app/src/main/java/me/ri3d/openauto/media/FramePacer.java) spaces frames from Wi-Fi by
+  the phone's timestamps. It delays them just enough for 95 % to be on time, by at most 40 ms, and
+  waits before the decoder, where frames are small. The unit of the timestamps is an
+  **assumption**; unless they advance like a clock in microseconds they are ignored.
+- **Observed** (Android 17 emulator). The system may slow the screen to the frame rate it guesses for a video. The
+  decoder asks for 60 Hz on Android 11 and later, or ScreenClock would follow and confirm a wrong guess.
 - Wi-Fi projection restarts a decoder after 2.5 seconds of continuous input attempts without
   rendered output. A 500 ms gap in attempts breaks that interval. Two consecutive restarts
   are allowed until the decoder has rendered another 150 frames. Music stays on its own thread.
@@ -145,13 +160,22 @@ be confirmed on hardware).
   keyframe while Android creates the Surface. If a keyframe is missing or the queue overflows,
   `VideoQueue` asks the phone to restart through a video focus change and skips to the next keyframe.
 - **Observed.** With video margins the phone lays out for the screen's shape and leaves the rest of
-  the frame black. Three ways to crop the margins exist and none is honoured everywhere, so the
-  method is a setting: a TextureView transform, the codec's scaling mode, or cropping fields written
-  into the stream's SPS.
+  the frame black. Three ways to crop the margins exist before Android 10 and none is honoured
+  everywhere, so the method is a setting: a TextureView transform, the codec's scaling mode, or
+  cropping fields written into the stream's SPS.
+- On Android 10 and later **Auto** uses a layer inside the SurfaceView
+  ([VideoLayer](../app/src/main/java/me/ri3d/openauto/ui/VideoLayer.java)) that the system's compositor
+  crops. A TextureView draws the video through the app's own window and shows at most one frame per
+  redraw. Checked on the Android 17 emulator only, not yet on a radio or on Android 10 to 16.
+- On that emulator a scripted phone sent 720p at 60 fps with up to 40 ms of uneven delivery. The
+  system's compositor counted 60 displayed frames per second, up from 42 to 49 in 0.18.0. With replies
+  delayed by 120 ms it was 60 instead of 38.
+- Discarded frames are acknowledged over the network. When a Surface goes away this must not happen on
+  the UI thread: Android refuses it there, which closed the app in 0.18.0.
 
 ## 8. Playback and memory
 
-- Video uses twelve pooled units with storage allocated on demand. Fixed audio mode uses a
+- Video uses 24 pooled units with storage allocated on demand. Fixed audio mode uses a
   600 ms PCM ring and a 500 ms cushion above the platform minimum in AudioTrack.
 - By default Wi-Fi music uses a 1.4 second PCM ring and a 180 ms AudioTrack cushion above the
   minimum. The combined target above that minimum starts at 500 ms. Packet gaps and underruns

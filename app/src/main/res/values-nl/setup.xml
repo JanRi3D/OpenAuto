@@ -126,7 +126,7 @@
     <string name="trial_playing">Speelt af…</string>
     <string name="trial_again">Opnieuw testen</string>
     <string name="trial_note_idle">In dit venster spelen drie korte clips. Je instellingen veranderen pas als je een resultaat kiest.</string>
-    <string name="trial_note_good">30 fps is genoeg voor Android Auto. De test probeert tot 45 fps.</string>
+    <string name="trial_note_good">60 fps oogt vloeiender, 30 fps is genoeg voor Android Auto. De test probeert tot 75 fps.</string>
     <string name="trial_note_bad">Geen enkel formaat haalde stabiel 30 fps. Sluit andere apps en probeer het opnieuw.</string>
     <string name="report_none">Nog geen rit</string>
     <string name="report_none_note">Verschijnt na een verbinding via wifi</string>

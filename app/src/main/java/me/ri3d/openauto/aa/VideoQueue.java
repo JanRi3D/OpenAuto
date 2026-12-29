@@ -22,13 +22,13 @@ import java.util.concurrent.TimeUnit;
  * </ul>
  */
 public final class VideoQueue {
-    public static final int CAPACITY = 12;
+    public static final int CAPACITY = 24;
 
     /** One access unit, or the parameter sets (SPS/PPS) that precede a keyframe. */
     public static final class Unit {
         public byte[] data = new byte[0]; // allocate storage only for slots actually used
         public int len;
-        public long pts;
+        public long pts, arrivedNs;
         public boolean config;
         boolean ack;
     }
@@ -77,8 +77,12 @@ public final class VideoQueue {
         if (!on) open = false;
         awaitingKeyframe = true;
         unanswered = 0;
-        if (on) open = true;
-        else discardQueued();
+        if (on) {
+            open = true;
+            return;
+        }
+        // Acknowledging can take long on a bad link. Leave the frames alone once the queue is open again.
+        for (Unit u; !open && (u = queue.poll()) != null; ) discard(u);
     }
 
     /** Reader thread: one message from the phone. Always results in exactly one acknowledgement. */
@@ -164,6 +168,7 @@ public final class VideoQueue {
         System.arraycopy(data, off, u.data, 0, len);
         u.len = len;
         u.pts = pts;
+        u.arrivedNs = System.nanoTime();
         u.config = config;
         u.ack = ack;
         queue.offer(u); // cannot fail: a pooled unit was free, so the queue has room
@@ -172,12 +177,14 @@ public final class VideoQueue {
     }
 
     private void discardQueued() {
-        Unit u;
-        while ((u = queue.poll()) != null) {
-            unitsDiscarded++;
-            if (u.ack) acknowledge();
-            pool.offer(u);
-        }
+        for (Unit u; (u = queue.poll()) != null; ) discard(u);
+    }
+
+    private void discard(Unit u) {
+        unitsDiscarded++;
+        boolean ack = u.ack;
+        pool.offer(u);
+        if (ack) acknowledge();
     }
 
     private void acknowledge() {
