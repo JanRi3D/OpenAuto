@@ -77,8 +77,12 @@ public final class VideoQueue {
         if (!on) open = false;
         awaitingKeyframe = true;
         unanswered = 0;
-        if (on) open = true;
-        else discardQueued();
+        if (on) {
+            open = true;
+            return;
+        }
+        // Acknowledging can take long on a bad link. Leave the frames alone once the queue is open again.
+        for (Unit u; !open && (u = queue.poll()) != null; ) discard(u);
     }
 
     /** Reader thread: one message from the phone. Always results in exactly one acknowledgement. */
@@ -172,12 +176,14 @@ public final class VideoQueue {
     }
 
     private void discardQueued() {
-        Unit u;
-        while ((u = queue.poll()) != null) {
-            unitsDiscarded++;
-            if (u.ack) acknowledge();
-            pool.offer(u);
-        }
+        for (Unit u; (u = queue.poll()) != null; ) discard(u);
+    }
+
+    private void discard(Unit u) {
+        unitsDiscarded++;
+        boolean ack = u.ack;
+        pool.offer(u);
+        if (ack) acknowledge();
     }
 
     private void acknowledge() {

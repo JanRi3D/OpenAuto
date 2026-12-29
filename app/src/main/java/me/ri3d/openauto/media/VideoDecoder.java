@@ -2,6 +2,7 @@ package me.ri3d.openauto.media;
 
 import android.media.MediaCodec;
 import android.media.MediaFormat;
+import android.os.Looper;
 import android.util.Log;
 import android.view.Surface;
 
@@ -180,7 +181,7 @@ public final class VideoDecoder implements Media.VideoOut {
             }
         }
         if (codec == null) {
-            queue.setOpen(false);
+            closeQueue();
             error = names.isEmpty() ? "no " + mime + " decoder on this device" : "no decoder could start (" + failures + ")";
             Log.e(TAG, error);
             return;
@@ -197,7 +198,7 @@ public final class VideoDecoder implements Media.VideoOut {
             error = "decoder start failed: " + t;
             Log.e(TAG, error);
             running = false;
-            queue.setOpen(false);
+            closeQueue();
             releaseCodec();
         }
     }
@@ -217,9 +218,23 @@ public final class VideoDecoder implements Media.VideoOut {
         }
     }
 
+    /**
+     * Discarded frames are acknowledged to the phone, and Android forbids network access on the UI thread,
+     * where a Surface goes away. The message would be encrypted but never sent, which ends the session.
+     */
+    private void closeQueue() {
+        if (Looper.myLooper() != Looper.getMainLooper()) {
+            queue.setOpen(false);
+            return;
+        }
+        Thread t = new Thread(() -> queue.setOpen(false), "video-discard");
+        t.start();
+        try { t.join(1500); } catch (InterruptedException ignored) { }
+    }
+
     private void stopCodec() {
         running = false;
-        queue.setOpen(false);
+        closeQueue();
         Thread t = thread;
         if (t != null) {
             t.interrupt();
