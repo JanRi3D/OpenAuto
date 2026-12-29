@@ -159,6 +159,9 @@ be confirmed on hardware).
   them, which makes the phone follow the decoder's pace (`max_unacked`). The queue holds the first
   keyframe while Android creates the Surface. If a keyframe is missing or the queue overflows,
   `VideoQueue` asks the phone to restart through a video focus change and skips to the next keyframe.
+- Discarded frames are acknowledged over the network. When a Surface goes away this must not happen on
+  the UI thread. **Observed.** The Android 17 emulator refuses it there, which closed the app in 0.18.0
+  and 0.19.0. The Android 4.1 emulator allowed it.
 - **Observed.** With video margins the phone lays out for the screen's shape and leaves the rest of
   the frame black. Three ways to crop the margins exist before Android 10 and none is honoured
   everywhere, so the method is a setting: a TextureView transform, the codec's scaling mode, or
@@ -170,8 +173,6 @@ be confirmed on hardware).
 - On that emulator a scripted phone sent 720p at 60 fps with up to 40 ms of uneven delivery. The
   system's compositor counted 60 displayed frames per second, up from 42 to 49 in 0.18.0. With replies
   delayed by 120 ms it was 60 instead of 38.
-- Discarded frames are acknowledged over the network. When a Surface goes away this must not happen on
-  the UI thread: Android refuses it there, which closed the app in 0.18.0.
 
 ## 8. Playback and memory
 
