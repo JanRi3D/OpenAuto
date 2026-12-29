@@ -49,6 +49,8 @@ final class FakePhone implements Runnable {
     volatile int musicCodec;
     final List<Integer> inputCodes = new ArrayList<>();
     volatile boolean gpsOffered;
+    /** What the head unit calls itself: car make 2 and model 3, head unit make 7 and model 8, display name 14. */
+    final java.util.Map<Integer, String> identity = new java.util.concurrent.ConcurrentSkipListMap<>();
     boolean requestGps;
     final CountDownLatch gotFix = new CountDownLatch(1);
     final java.util.concurrent.BlockingQueue<byte[]> inputPackets = new java.util.concurrent.LinkedBlockingQueue<>();
@@ -197,7 +199,6 @@ final class FakePhone implements Runnable {
                 case Wire.SERVICE_DISCOVERY_RESPONSE: {
                     List<Integer> channels = new ArrayList<>();
                     ProtoReader r = new ProtoReader(d, off, len);
-                    String name = null;
                     while (r.next()) {
                         if (r.field() == 1) {
                             ProtoReader cd = r.message(new ProtoReader());
@@ -223,9 +224,11 @@ final class FakePhone implements Runnable {
                                     say("music codec " + musicCodec);
                                 } else cd.skip();
                             }
-                        } else if (r.field() == 2) name = r.string(); else r.skip();
+                        } else if (r.field() == 2 || r.field() == 3 || r.field() == 7 || r.field() == 8 || r.field() == 14) {
+                            identity.put(r.field(), r.string());
+                        } else r.skip();
                     }
-                    assertEquals("OpenAuto", name);
+                    say("car and head unit " + identity);
                     say("discovery: channels " + channels);
                     events.add("channels=" + channels);
                     for (int c : channels) send(c, true, Wire.CHANNEL_OPEN_REQUEST, proto(new ProtoWriter().int32(1, 0).int32(2, c)), true);

@@ -49,6 +49,11 @@
     <string name="res_unsupported">%1$s: niet ondersteund door de H.264-decoder van dit apparaat</string>
     <string name="set_fit">Schermvulling</string>
     <string name="set_fit_desc">Met balken zie je het hele beeld</string>
+    <string name="youtube">YouTube als je geparkeerd staat</string>
+    <string name="youtube_desc">Experimenteel. Je telefoon heeft Android 17 of nieuwer nodig.</string>
+    <string name="youtube_warning_title">Alleen kijken als je geparkeerd staat</string>
+    <string name="youtube_warning">OpenAuto laat je telefoon niet weten dat je rijdt, dus video’s kunnen onderweg doorspelen. Stop ze voordat je wegrijdt.\n\nJe telefoon ziet deze radio dan als Desktop Head Unit van Google. Verbind je telefoon opnieuw om de wijziging toe te passen.</string>
+    <string name="youtube_on">Inschakelen</string>
     <string name="fit_fill">Vullen</string>
     <string name="fit_bars">Balken</string>
     <string name="set_output">Video-uitvoer</string>

@@ -81,7 +81,8 @@ to apply changes.
 
 If a change causes trouble, choose **General › Expert settings are changed**.
 This works without the code and keeps your saved phones and everyday settings.
-See [Expert settings and recovery](docs/GUIDE.md#expert-settings).
+See [Expert settings and recovery](docs/GUIDE.md#expert-settings). The experimental switch for
+[YouTube while parked](docs/GUIDE.md#youtube-while-parked-experimental) is there too.
 
 ## Known issues
 
@@ -106,4 +107,4 @@ On Windows, use `.\gradlew.bat`. The debug and signed release APKs use different
 
 Copyright © 2026 Jan Ried. OpenAuto’s Android Auto code uses the [GNU Affero General Public License v3.0](LICENSE). See [component licenses](docs/DEPENDENCIES.md#credits) for CarPlay and dependencies.
 
-Android Auto is a trademark of Google LLC. OpenAuto is independent of Google.
+Android Auto and YouTube are trademarks of Google LLC. OpenAuto is independent of Google.

@@ -124,6 +124,15 @@ be confirmed on hardware).
   decoder at each size and disables the ones it rejects.
 - **Fact.** A device may list its software decoder first (the test radio does); decoders are chosen
   by name, hardware first.
+- **Fact.** Google documents YouTube in Android Auto for Android 17 phones and a
+  [list of cars](https://support.google.com/androidauto/answer/19093605), without saying how the phone
+  recognises them. **YouTube while parked** reports `Google` / `Desktop Head Unit` as the make and model of
+  the car and the head unit, and OpenAuto as the display name.
+- **Observed.** With that identity, YouTube appears in Android Auto on a real phone.
+  [9to5Google](https://9to5google.com/2026/12/25/android-auto-youtube-app-workaround/) saw the same on an
+  unsupported car, with an adapter that is recognised as a Desktop Head Unit.
+- The driving status stays unrestricted with this option, as without it. Nothing stops a video while
+  driving, so the switch is an Expert setting, asks first and is off by default.
 - The optional video test feeds the projection decoder 72 frames per size at up to 45 fps.
   It recommends the highest display-appropriate resolution sustaining 30 fps and leaves the
   choice to the user. It runs offline with a separate Surface.

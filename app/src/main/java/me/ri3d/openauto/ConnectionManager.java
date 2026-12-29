@@ -732,6 +732,8 @@ public final class ConnectionManager implements Session.Listener {
         cfg.carSerial = Build.SERIAL == null ? "OPENAUTO" : Build.SERIAL;
         cfg.model = Build.MODEL;
         cfg.manufacturer = Build.MANUFACTURER;
+        cfg.desktopHeadUnit = prefs.youTube();
+        if (cfg.desktopHeadUnit) addLog("YouTube is on: shown to the phone as Desktop Head Unit");
         try { cfg.swVersion = app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionName; } catch (Exception ignored) { }
         session = new Session(t, creds, cfg, media, this);
         trackButtons = new TrackButtons();

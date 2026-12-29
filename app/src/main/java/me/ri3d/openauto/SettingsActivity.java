@@ -962,6 +962,19 @@ public class SettingsActivity extends LocalizedActivity {
         add(Rows.choice(this, s(R.string.wifi_codec), s(R.string.wifi_codec_desc), new CharSequence[]{"H.264", "H.265"},
                 prefs.hevc() && hevc ? 1 : 0, hevc ? null : new String[]{null, s(R.string.no_hevc)}, i -> prefs.put(Prefs.HEVC, i == 1)));
         toggle(Prefs.AAC, R.string.aac_music, R.string.aac_desc, prefs.aac());
+        add(Rows.toggle(this, s(R.string.youtube), s(R.string.youtube_desc), prefs.youTube(), null, i -> {
+            if (i == 1) askYouTube();
+            else prefs.put(Prefs.YOUTUBE, false);
+        }));
+    }
+
+    /** Nothing stops a video while driving, so the switch stays off until the warning is accepted. */
+    private void askYouTube() {
+        dialog = Dialogs.box(this, R.string.youtube_warning_title).text(s(R.string.youtube_warning))
+                .button(R.string.cancel, Dialogs.PLAIN, this::refresh)
+                .button(R.string.youtube_on, Dialogs.SAFE, () -> prefs.put(Prefs.YOUTUBE, true));
+        dialog.setOnCancelListener(d -> refresh());
+        dialog.show();
     }
 
     private void stream(String key, int title) {

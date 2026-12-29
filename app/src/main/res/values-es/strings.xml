@@ -49,6 +49,11 @@
     <string name="res_unsupported">%1$s: el decodificador H.264 de esta radio no admite ese tamaño</string>
     <string name="set_fit">Ajuste de imagen</string>
     <string name="set_fit_desc">Con barras se ve toda la imagen</string>
+    <string name="youtube">YouTube al estar aparcado</string>
+    <string name="youtube_desc">Experimental. El teléfono necesita Android 17 o posterior.</string>
+    <string name="youtube_warning_title">Solo con el vehículo aparcado</string>
+    <string name="youtube_warning">OpenAuto no avisa al teléfono cuando conduces, así que los vídeos pueden seguir en marcha durante el viaje. Páralos antes de arrancar.\n\nEl teléfono verá esta radio como Desktop Head Unit de Google. Vuelve a conectarlo para aplicar el cambio.</string>
+    <string name="youtube_on">Activar</string>
     <string name="fit_fill">Rellenar</string>
     <string name="fit_bars">Barras</string>
     <string name="set_output">Salida de video</string>

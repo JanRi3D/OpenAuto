@@ -49,6 +49,11 @@
     <string name="res_unsupported">%1$s: dekoder H.264 tego urządzenia nie obsługuje tego rozmiaru</string>
     <string name="set_fit">Dopasowanie</string>
     <string name="set_fit_desc">Pasy pokazują cały obraz</string>
+    <string name="youtube">YouTube na postoju</string>
+    <string name="youtube_desc">Eksperymentalne. Telefon musi mieć Androida 17 lub nowszego.</string>
+    <string name="youtube_warning_title">Oglądaj tylko na postoju</string>
+    <string name="youtube_warning">OpenAuto nie informuje telefonu, że jedziesz, więc filmy mogą być odtwarzane także podczas jazdy. Zatrzymaj je, zanim ruszysz.\n\nTelefon rozpozna to radio jako Desktop Head Unit firmy Google. Połącz go ponownie, aby zastosować zmianę.</string>
+    <string name="youtube_on">Włącz</string>
     <string name="fit_fill">Wypełnij</string>
     <string name="fit_bars">Pasy</string>
     <string name="set_output">Wyjście wideo</string>

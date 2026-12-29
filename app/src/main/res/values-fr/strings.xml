@@ -49,6 +49,11 @@
     <string name="res_unsupported">%1$s : taille refusée par le décodeur H.264 de cet appareil</string>
     <string name="set_fit">Cadrage</string>
     <string name="set_fit_desc">Bandes : image entière</string>
+    <string name="youtube">YouTube à l’arrêt</string>
+    <string name="youtube_desc">Expérimental. Le téléphone doit avoir Android 17 ou plus récent.</string>
+    <string name="youtube_warning_title">Uniquement en stationnement</string>
+    <string name="youtube_warning">OpenAuto n’indique pas à votre téléphone que vous roulez. Les vidéos peuvent donc continuer pendant la conduite. Arrêtez-les avant de partir.\n\nVotre téléphone verra cette radio comme le Desktop Head Unit de Google. Reconnectez-le pour appliquer le changement.</string>
+    <string name="youtube_on">Activer</string>
     <string name="fit_fill">Remplir</string>
     <string name="fit_bars">Bandes</string>
     <string name="set_output">Sortie vidéo</string>

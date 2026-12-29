@@ -49,6 +49,11 @@
     <string name="res_unsupported">%1$s: o decodificador H.264 deste aparelho recusou esse tamanho</string>
     <string name="set_fit">Ajuste à tela</string>
     <string name="set_fit_desc">Com barras, nada é cortado</string>
+    <string name="youtube">YouTube com o veículo parado</string>
+    <string name="youtube_desc">Experimental. O celular precisa do Android 17 ou mais recente.</string>
+    <string name="youtube_warning_title">Assista só com o veículo estacionado</string>
+    <string name="youtube_warning">O OpenAuto não avisa o celular quando você está dirigindo, então os vídeos podem continuar durante o trajeto. Pare-os antes de sair.\n\nO celular verá este rádio como o Desktop Head Unit do Google. Reconecte o celular para aplicar a mudança.</string>
+    <string name="youtube_on">Ativar</string>
     <string name="fit_fill">Preencher</string>
     <string name="fit_bars">Barras</string>
     <string name="set_output">Saída de vídeo</string>

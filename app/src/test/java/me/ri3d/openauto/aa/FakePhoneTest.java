@@ -217,9 +217,34 @@ public class FakePhoneTest {
         assertTrue(states.indexOf(Session.State.DISCOVERY) < states.indexOf(Session.State.READY));
         assertTrue(states.indexOf(Session.State.READY) < states.indexOf(Session.State.PROJECTING));
         assertEquals("Test Fake Phone", session.phoneBrand + " " + session.phoneName);
+        assertEquals("{2=OpenAuto, 3=Universal, 7=OpenAuto, 8=OpenAuto receiver}", phone.identity.toString());
         phone.close();
         server.close();
         pt.join(2000);
+    }
+
+    @Test(timeout = 15000)
+    public void youTubeOptionReportsTheDesktopHeadUnit() throws Exception {
+        TlsCredentials creds = LoopbackTlsServer.testCredentials();
+        try (ServerSocket server = new ServerSocket(0, 1, InetAddress.getByName("127.0.0.1"))) {
+            FakePhone phone = new FakePhone(creds, server, null, false);
+            new Thread(phone, "fake-phone").start();
+            Session.Config cfg = new Session.Config();
+            cfg.desktopHeadUnit = true;
+            Session session = new Session(TcpTransport.connect("127.0.0.1", server.getLocalPort(), 2000),
+                    creds, cfg, new StubMedia(), new Session.Listener() {
+                        public void onState(Session s, Session.State st, String detail) {}
+                        public void onLog(Session s, String line) {}
+                    });
+            try {
+                session.start();
+                assertTrue(phone.sensors.await(5, TimeUnit.SECONDS));
+                assertEquals("{2=Google, 3=Desktop Head Unit, 7=Google, 8=Desktop Head Unit, 14=OpenAuto}", phone.identity.toString());
+            } finally {
+                session.close("test done");
+                phone.close();
+            }
+        }
     }
 
     @Test(timeout = 15000)

@@ -20,7 +20,7 @@ public class ExpertSettingsTest {
 
     @Test public void recoveryOnlyResetsExpertOverrides() {
         Set<String> expected = new HashSet<>(Arrays.asList(
-                Prefs.VIDEO_OUT, Prefs.DECODER, Prefs.HEVC,
+                Prefs.VIDEO_OUT, Prefs.DECODER, Prefs.HEVC, Prefs.YOUTUBE,
                 Prefs.MUSIC_STREAM, Prefs.VOICE_STREAM, Prefs.ALERT_STREAM, Prefs.AUDIO_FOCUS, Prefs.AAC,
                 Prefs.INPUT_SOURCE, Prefs.ECHO, Prefs.NOISE, Prefs.GAIN,
                 Prefs.DIRECT, Prefs.PREFER_5));

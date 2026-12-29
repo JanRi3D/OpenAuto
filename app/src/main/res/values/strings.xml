@@ -71,6 +71,11 @@
     <string name="res_unsupported">%1$s: this device’s H.264 decoder did not accept that size</string>
     <string name="set_fit">Screen fit</string>
     <string name="set_fit_desc">Bars show the whole picture</string>
+    <string name="youtube">YouTube while parked</string>
+    <string name="youtube_desc">Experimental. Needs a phone with Android 17 or newer.</string>
+    <string name="youtube_warning_title">Only watch while parked</string>
+    <string name="youtube_warning">OpenAuto doesn’t tell your phone when you’re driving, so videos can keep playing on the road. Stop them before you drive off.\n\nYour phone will see this radio as Google’s Desktop Head Unit. Reconnect your phone to apply the change.</string>
+    <string name="youtube_on">Turn on</string>
     <string name="fit_fill">Fill</string>
     <string name="fit_bars">Bars</string>
     <string name="set_output">Video output</string>

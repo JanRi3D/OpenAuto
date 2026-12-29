@@ -49,6 +49,11 @@
     <string name="res_unsupported">Der H.264-Decoder dieses Geräts unterstützt %1$s nicht.</string>
     <string name="set_fit">Bildanpassung</string>
     <string name="set_fit_desc">Balken zeigen das ganze Bild</string>
+    <string name="youtube">YouTube beim Parken</string>
+    <string name="youtube_desc">Experimentell. Das Smartphone braucht Android 17 oder neuer.</string>
+    <string name="youtube_warning_title">Nur im Stand ansehen</string>
+    <string name="youtube_warning">OpenAuto meldet deinem Smartphone nicht, wenn du fährst. Videos können also während der Fahrt weiterlaufen. Stoppe sie, bevor du losfährst.\n\nDein Smartphone sieht dieses Radio dann als Googles Desktop Head Unit. Verbinde dein Smartphone neu, damit die Änderung gilt.</string>
+    <string name="youtube_on">Einschalten</string>
     <string name="fit_fill">Ausfüllen</string>
     <string name="fit_bars">Balken</string>
     <string name="set_output">Videoausgabe</string>

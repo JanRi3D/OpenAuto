@@ -49,6 +49,11 @@
     <string name="res_unsupported">Il decoder H.264 di questo dispositivo non supporta %1$s</string>
     <string name="set_fit">Adatta immagine</string>
     <string name="set_fit_desc">“Barre” mostra tutta l’immagine</string>
+    <string name="youtube">YouTube da fermo</string>
+    <string name="youtube_desc">Sperimentale. Serve un telefono con Android 17 o successivo.</string>
+    <string name="youtube_warning_title">Solo a veicolo parcheggiato</string>
+    <string name="youtube_warning">OpenAuto non segnala al telefono che stai guidando, quindi i video possono continuare durante la marcia. Fermali prima di partire.\n\nIl telefono vedrà questa radio come Desktop Head Unit di Google. Ricollegalo per applicare la modifica.</string>
+    <string name="youtube_on">Attiva</string>
     <string name="fit_fill">Riempi</string>
     <string name="fit_bars">Barre</string>
     <string name="set_output">Uscita video</string>

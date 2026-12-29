@@ -11,7 +11,7 @@ public final class ExpertSettings {
     private ExpertSettings() {}
 
     static final List<String> OVERRIDE_KEYS = Collections.unmodifiableList(Arrays.asList(
-            Prefs.VIDEO_OUT, Prefs.DECODER, Prefs.HEVC,
+            Prefs.VIDEO_OUT, Prefs.DECODER, Prefs.HEVC, Prefs.YOUTUBE,
             Prefs.AAC, Prefs.MUSIC_STREAM, Prefs.VOICE_STREAM, Prefs.ALERT_STREAM, Prefs.AUDIO_FOCUS,
             Prefs.INPUT_SOURCE, Prefs.ECHO, Prefs.NOISE, Prefs.GAIN,
             Prefs.DIRECT, Prefs.PREFER_5));

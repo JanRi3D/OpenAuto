@@ -58,6 +58,8 @@ public final class Session implements FrameAssembler.Sink {
         public String headUnitName = "OpenAuto", carModel = "Universal", carYear = "2026", carSerial = "OPENAUTO0001",
                 manufacturer = "OpenAuto", model = "OpenAuto receiver", swBuild = "1", swVersion = "0.1";
         public boolean leftHandDrive = true;
+        /** Report Google's Desktop Head Unit instead of this radio. Android Auto then offers YouTube (observed). */
+        public boolean desktopHeadUnit;
         public int pingIntervalMs = 5000;
         /** Longest time the phone may take in each startup phase (version, TLS handshake, discovery). */
         public int handshakeTimeoutMs = 10000;

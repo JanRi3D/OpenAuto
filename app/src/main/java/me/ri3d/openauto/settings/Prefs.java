@@ -19,6 +19,7 @@ public final class Prefs {
     public static final String FIT = "video_fit";            // fill | bars
     public static final String DECODER = "video_decoder";    // hw | sw
     public static final String VIDEO_OUT = "video_out";      // auto | direct | stream | gpu
+    public static final String YOUTUBE = "youtube";
     public static final String NIGHT = "night_mode";         // day | night | auto (clock) | sunset | system | sensor
     public static final String NIGHT_FROM = "night_from", NIGHT_TO = "night_to"; // full hours, for the clock
     static final String PLACE = "place";                    // rough position, for sunset
@@ -71,6 +72,7 @@ public final class Prefs {
     public String fit() { return sp.getString(FIT, "fill"); }
     public String decoder() { return sp.getString(DECODER, "hw"); }
     public String videoOut() { return sp.getString(VIDEO_OUT, "auto"); }
+    public boolean youTube() { return sp.getBoolean(YOUTUBE, false); }
     public String night() { return sp.getString(NIGHT, "auto"); }
     public int darkFrom() { return sp.getInt(NIGHT_FROM, NightMode.DARK_FROM); }
     public int lightFrom() { return sp.getInt(NIGHT_TO, NightMode.LIGHT_FROM); }

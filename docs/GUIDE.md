@@ -242,6 +242,22 @@ To disconnect completely, tap **Disconnect** on the dashboard. To do it from the
 On radios with a **Back** key, it disconnects by default. **Settings › Input › Back key**
 can send it to the phone instead.
 
+### YouTube while parked (experimental)
+
+Google offers YouTube in Android Auto on phones with Android 17 or newer, and only for
+[some cars](https://support.google.com/androidauto/answer/19093605). To try it with OpenAuto:
+
+1. Open the [Expert settings](#expert-settings), turn on **Video › YouTube while parked** and confirm the warning.
+2. Update Android Auto and YouTube on the phone, then reconnect it.
+3. Open YouTube from Android Auto’s app grid.
+
+**Only watch while parked.** OpenAuto doesn’t tell the phone when you’re driving, so a video can
+keep playing on the road. Stop it before you drive off.
+
+With this option on, OpenAuto reports itself as Google’s Desktop Head Unit. The phone may list the
+radio as a new car and ask you to set it up again. YouTube appeared this way on a real phone, but
+Google can change which cars get it at any time. Turn the option off and reconnect to go back.
+
 ## Track buttons
 
 Park and disconnect the phone. Open **Settings › Input › Test next and previous**. Press Next
@@ -350,7 +366,7 @@ after changing audio or video options.
 | Wireless | Saved phones, automatic pairing, add a phone, connect when OpenAuto opens, reconnect, open on this Wi-Fi network, lower quality on weak Wi-Fi, resume music, forget addresses |
 | CarPlay | Certificate and private key, screen and touch test, receiver check, connection log |
 | Diagnostics | Last Wi-Fi report, live playback stats, device information, decoder details and connection log |
-| Expert | Video output and decoder, Wi-Fi codecs, audio routing and focus, microphone source and effects, Wi-Fi Direct and band preference |
+| Expert | Video output and decoder, Wi-Fi codecs, YouTube while parked, audio routing and focus, microphone source and effects, Wi-Fi Direct and band preference |
 
 <p align="center">
   <img src="images/settings.png" width="48%" alt="Video settings and category list">
@@ -395,6 +411,7 @@ covers Android Auto.
 |---|---|
 | “The phone accepted the connection but did not answer” | Stop and restart the head unit server in Android Auto’s developer settings. Keep the phone awake. |
 | Sound cuts out or video slows down on Wi-Fi | Enable **Settings › Diagnostics › Live stats while driving**. Check the [wireless playback settings](#wireless-playback) and the last Wi-Fi report. |
+| YouTube is missing in Android Auto | Turn on [YouTube while parked](#youtube-while-parked-experimental) and reconnect. The phone needs Android 17 or newer. |
 | Squeezed or shifted picture, or low frame rate | Try **Video › Screen fit** first, then [Expert › Video output](#settings). |
 | Corrupt or missing picture | Run **Video › Test video playback**, then try **Expert › Video › Decoder › Software**. |
 | USB connects but the screen stays blank | OpenAuto requests a fresh frame after three seconds. If the screen stays blank, tap **Restart video** and check the USB video entries in **Diagnostics › Connection log**. |
