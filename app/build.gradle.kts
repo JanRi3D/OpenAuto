@@ -18,7 +18,7 @@ android {
         minSdk = 16
         targetSdk = 36
         versionCode = 21
-        versionName = "0.19.0"
+        versionName = "0.19.0-smooth"
         ndk {
             abiFilters += listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
         }
